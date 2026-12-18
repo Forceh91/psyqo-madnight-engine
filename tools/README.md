@@ -54,6 +54,14 @@ If you don't have Python and/or ImageMagick installed then there is an alternati
 
 When using this version you can apply complete transparency to your image and it will automatically apply the right settings to the image to make it transparent in your game. Anything that is pure black will be replaced to a dark grey (0x0421), or colour of your choosing.
 
+# Fonts
+
+Use [./font_baker.py] to turn a TTF/OTF into a FONTBIN file: per-glyph metrics plus a 1bpp (or 2bpp) glyph atlas that gets expanded to 4bpp when it is uploaded to VRAM. PNG icons such as controller buttons can be added as extra glyphs. The format is in [docs-site/docs/guides/fontbin.md](../docs-site/docs/guides/fontbin.md).
+
+```
+python3 ./madnight_engine/tools/font_baker.py DejaVuSans.ttf 12 -o cdrom/assets/ui.fontbin --icon 0xE000=cross.png --preview ui-preview.png
+```
+
 # Animations
 
 Load an unskinned animation into Blender, and use the [./blender_animbin.py] script to export it to a very basic version of an ANIMBIN file. The script needs updating to allow for things like marker creation etc.
