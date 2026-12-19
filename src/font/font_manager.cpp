@@ -131,7 +131,7 @@ psyqo::Coroutine<> FontManager::LoadFont(const eastl::string_view& name, uint16_
 	*fontOut = pFont;
 }
 
-FontBin* FontManager::IsFontLoaded(const eastl::string_view& meshName) { return IsFontLoaded(HashName(meshName)); }
+FontBin* FontManager::IsFontLoaded(const eastl::string_view& name) { return IsFontLoaded(HashName(name)); }
 
 FontBin* FontManager::IsFontLoaded(uint64_t nameHash) {
 	for (auto i = 0; i < MAX_LOADED_MESHES; i++) {
@@ -144,4 +144,38 @@ FontBin* FontManager::IsFontLoaded(uint64_t nameHash) {
 
 	// can't find a mesh with this file name
 	return nullptr;
+}
+
+void FontManager::UnloadFont(const eastl::string_view& name) {
+	uint64_t hash = HashName(name);
+	for (auto i = 0; i < MAX_LOADED_FONTS; i++) {
+		auto* font = m_pool.Get(i);
+		if (font && font->isLoaded && hash == font->nameHash) {
+			FreeLoadedFont(font);
+			break;
+		}
+	}
+}
+
+void FontManager::FreeLoadedFont(FontBin* font) {
+	if (!font) {
+		return;
+	}
+
+	m_pool.Free(font->id);
+
+	psyqo_free(font->codepoints);
+	psyqo_free(font->glyphs);
+
+	*font = {};
+}
+
+void FontManager::GetFontFromName(const eastl::string_view& name, FontBin** out) { *out = IsFontLoaded(name); }
+
+void FontManager::Dump(void) {
+	for (auto i = 0; i < m_pool.size(); i++) {
+		FreeLoadedFont(m_pool.Get(i));
+	}
+
+	m_pool.Dump();
 }

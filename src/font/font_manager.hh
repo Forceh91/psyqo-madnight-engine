@@ -65,8 +65,9 @@ struct FontBin {
 
 class FontManager final {
 	static constexpr uint32_t FONTBIN_MAGIC = 0x42544E46; // FNTB
+	static constexpr uint8_t MAX_LOADED_FONTS = 10;
 
-	Pool<FontBin> m_pool;
+	Pool<FontBin, MAX_LOADED_FONTS> m_pool;
 
 	FontBin* IsFontLoaded(const eastl::string_view& fontName);
 	FontBin* IsFontLoaded(const uint64_t fontNameHash);
@@ -74,10 +75,10 @@ class FontManager final {
   public:
 	psyqo::Coroutine<> LoadFont(const eastl::string_view& fontName, uint16_t x, uint16_t y, uint16_t clutX,
 								uint16_t clutY, FontBin** fontOut);
-	void GetFontFromName(const eastl::string_view& fontName, FontBin** fontOut) {};
-	void UnloadFont(const eastl::string_view& fontName) {};
+	void GetFontFromName(const eastl::string_view& fontName, FontBin** fontOut);
+	void UnloadFont(const eastl::string_view& fontName);
 
 	// NOTE: dangerous as it wont check you're not using anything
-	void Dump(void) {};
-	void FreeLoadedFont(FontBin* font) {};
+	void Dump(void);
+	void FreeLoadedFont(FontBin* font);
 };
