@@ -110,7 +110,7 @@ psyqo::Coroutine<> FontManager::LoadFont(const eastl::string_view& name, uint16_
 	*/
 	auto bpp = pFont->header.bpp;
 	uint16_t planeCount = 4 / bpp;
-	uint16_t clutData[4][16] = {};
+	alignas(4) static uint16_t clutData[4][16] = {};
 	auto fontShades = bpp == 1 ? c_fontShades1bpp : c_fontShades2bpp;
 	auto mask = (1 << bpp) - 1;
 
