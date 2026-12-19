@@ -291,7 +291,7 @@ psyqo::Coroutine<> MeshManager::LoadMesh(const eastl::string_view& meshName, Mes
 	__builtin_memcpy(uvData, ptr, uvSize);
 	ptr += uvSize;
 
-	for (int i = 0, quadFace = 0, triFace = 0; i < mesh.facesCount; i++) {
+	for (int i = 0; i < mesh.facesCount; i++) {
 		int16_t indices[4] = {};
 
 		// load in the 4 indicies
@@ -300,23 +300,24 @@ psyqo::Coroutine<> MeshManager::LoadMesh(const eastl::string_view& meshName, Mes
 			ptr += sizeof(int16_t);
 		}
 
-		const bool isQuad = indices[1] != -1;
+		// a mesh without uvs has every uv index set to -1, so those uvs stay blank
+		auto uv = [&](int j) -> psyqo::PrimPieces::UVCoords {
+			return indices[j] == -1 ? psyqo::PrimPieces::UVCoords{} : uvData[indices[j]];
+		};
 
-		if (isQuad) {
-			mesh.quads[quadFace].uvA = uvData[indices[0]];
-			mesh.quads[quadFace].uvB = uvData[indices[1]];
-			mesh.quads[quadFace].uvC = {uvData[indices[2]].u, uvData[indices[2]].v, 0};
-			mesh.quads[quadFace].uvD = {uvData[indices[3]].u, uvData[indices[3]].v, 0};
+		// quad or tri comes from the vertex indices, the uv indices can't tell us
+		const auto& face = mesh.facesData[i];
+		if (face.isQuad) {
+			auto& quad = mesh.quads[face.rendererFaceIx];
+			quad.uvA = uv(0);
+			quad.uvB = uv(1);
+			quad.uvC = {uv(2).u, uv(2).v, 0};
+			quad.uvD = {uv(3).u, uv(3).v, 0};
 		} else {
-			mesh.tris[triFace].uvA = uvData[indices[0]];
-			mesh.tris[triFace].uvB = uvData[indices[2]];
-			mesh.tris[triFace].uvC = {uvData[indices[3]].u, uvData[indices[3]].v, 0};
-		}
-
-		if (isQuad) {
-			quadFace++;
-		} else {
-			triFace++;
+			auto& tri = mesh.tris[face.rendererFaceIx];
+			tri.uvA = uv(0);
+			tri.uvB = uv(2);
+			tri.uvC = {uv(3).u, uv(3).v, 0};
 		}
 	}
 
