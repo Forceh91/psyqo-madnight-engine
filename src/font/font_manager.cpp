@@ -119,6 +119,8 @@ psyqo::Coroutine<> FontManager::LoadFont(const eastl::string_view& name, uint16_
 			auto value = (i >> (bpp * p)) & mask; // at 1bpp this is 0 or 1, at 2bpp is 0-3
 			clutData[p][i] = fontShades[value];
 		}
+
+		font->clut[p] = {clutX, static_cast<uint16_t>(clutY + p)};
 	}
 
 	// now we upload the clut data we generated
