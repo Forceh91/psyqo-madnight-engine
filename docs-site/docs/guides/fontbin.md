@@ -1,0 +1,95 @@
+---
+title: FONTBIN Format
+sidebar_position: 6
+---
+
+# FONTBIN
+
+A proportional bitmap font: per-glyph metrics, a sorted codepoint table, and a 4bpp atlas
+that holds 4 planes of 1bpp glyphs (or 2 planes of 2bpp glyphs) on top of each other.
+Produced by `tools/font_baker.py` from a TTF/OTF, plus optional PNG icons for things like
+controller buttons.
+
+Every multi-byte field is little-endian. The layout has no implicit padding except the one
+alignment step noted below.
+
+## Header
+
+| Field | Type | Bytes | Notes |
+|---|---|---|---|
+| magic | char[4] | 4 | `FNTB`, no terminator. |
+| version | uint8_t | 1 | `1`. |
+| bpp | uint8_t | 1 | Bits per glyph pixel: `1` (4 planes) or `2` (2 planes). |
+| glyphCount | uint16_t | 2 | Number of glyphs, and of entries in both tables below. |
+| atlasWidth | uint16_t | 2 | Pixels. Always `256`, one texture page at 4bpp. |
+| atlasHeight | uint16_t | 2 | Pixels, at most `256`. Every plane has this size. |
+| lineHeight | uint8_t | 1 | Distance from one line's top to the next. |
+| baseline | uint8_t | 1 | Distance from a line's top to its baseline. |
+| reserved | uint16_t | 2 | `0`. |
+
+16 bytes.
+
+## Codepoint table
+
+`uint16_t codepoints[glyphCount]`, sorted ascending. Glyph `i` in the next table is the glyph
+for `codepoints[i]`, so a lookup is a binary search (or a direct index for a contiguous range
+such as printable ASCII). Codepoints are Unicode, BMP only. Icons conventionally go in the
+private use area from `0xE000`.
+
+The table is followed by zero padding up to a 4-byte boundary.
+
+## Glyph table
+
+```cpp
+struct GlyphInfo {
+    uint8_t u, v;              // top-left of the glyph in the atlas
+    uint8_t w, h;              // size of the glyph's rectangle; 0x0 for a space
+    int8_t  xOffset, yOffset;  // where that rectangle goes, from the pen position;
+                               // the pen is at the top of the line, not the baseline
+    uint8_t advance;           // how far the pen moves right after this glyph
+    uint8_t plane;             // which plane of the atlas holds this glyph
+};
+```
+
+8 bytes each, `glyphCount` of them. Rectangles are cropped to the glyph's ink, which is why
+the offsets exist. `u + w` never crosses the 256-pixel edge, so every glyph can be drawn as one
+sprite out of a single texture page.
+
+## Atlas
+
+A plain 4bpp texture: `atlasHeight` rows of `atlasWidth / 2` bytes, left pixel in the low
+nibble, ready to upload as is. It occupies `atlasWidth / 4` = 64 VRAM halfwords per row.
+
+The 4-bit index is split into planes, each a separate atlas of `bpp`-bit glyphs: at 1bpp,
+plane `p` is bit `p` of the index; at 2bpp, plane 0 is bits 0-1 and plane 1 is bits 2-3.
+Glyphs in different planes share texels, so the atlas is a quarter (or half) the size of one
+holding the same glyphs at 4bpp.
+
+A plane is selected by its CLUT. Upload one 16-entry CLUT per plane, where entry `i` looks only
+at that plane's bits of `i`: at 1bpp, entry `i` of plane `p`'s CLUT is the text colour if bit `p`
+of `i` is set and `0x0000` (transparent) if not. At 2bpp the plane's 2-bit value picks
+transparent or one of three shades. A glyph is drawn with the CLUT of its `plane`; everything
+else about the sprite is the same. With white (`0x7FFF`) CLUT colours, the sprite's own colour
+tints the text.
+
+## Baking
+
+```
+python3 tools/font_baker.py DejaVuSans.ttf 12 -o cdrom/assets/ui.fontbin --preview ui-preview.png
+```
+
+| Option | Meaning |
+|---|---|
+| `size` | Pixel size given to the rasteriser. |
+| `--bpp 1\|2` | Bits per glyph pixel. 1 thresholds the rasterised coverage (4 planes); 2 keeps 4 levels for smoother edges (2 planes). |
+| `--chars` | Codepoints to include, e.g. `0x20-0x7E,0xC0-0xFF`. Default is printable ASCII. Codepoints the font lacks are skipped and listed. |
+| `--icon CP=PNG` | Adds a PNG as the glyph for codepoint `CP`, sitting on the baseline. Repeatable. |
+| `--threshold` | 1bpp only: coverage (0-255) at or above which a pixel is on. Default 128. |
+| `--line-height` | Overrides the font's own line height. |
+| `--preview` | Writes a PNG drawn back from the output file, sample text plus the atlas. |
+
+Small sizes of outline fonts threshold roughly at 1bpp. A pixel font at its native size gives
+clean 1bpp output; otherwise try `--bpp 2`. The native size is the font's em in pixels
+(`unitsPerEm` divided by the units per pixel), which is not always the cell height: an 8x14 font
+drawn on a 16-pixel em needs `16`, and a wrong size silently drops or doubles rows. Check the
+preview.
