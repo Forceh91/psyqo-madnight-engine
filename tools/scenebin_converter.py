@@ -35,6 +35,7 @@ TYPE_MAP = {
     "colbin": 4,
     "vag": 5,
 	"texture_extra": 6,
+	"font": 7,
 }
 
 MAX_ARCHIVE_FILE_NAME_LEN = 255  # keep in sync with the C++ constant
@@ -95,7 +96,7 @@ def parse_source(path: Path):
 
             entry = {"type": type_name, "name": name, "lineno": lineno}
 
-            if type_name == "texture":
+            if type_name == "texture" or type_name == "font":
                 if len(extra_fields) != 4:
                     raise SourceError(
                         f"line {lineno}: texture requires 4 extra fields "
@@ -210,7 +211,7 @@ def pack_binary(entries) -> bytes:
         out += struct.pack("<BB", type_val, len(name_bytes))
         out += name_bytes
 
-        if entry["type"] == "texture":
+        if entry["type"] == "texture" or entry["type"] == "font":
             vram_x, vram_y, clut_x, clut_y = entry["placement"]
             out += struct.pack("<HHHH", vram_x, vram_y, clut_x, clut_y)
 
