@@ -10,22 +10,41 @@
 
 #include <EASTL/string_view.h>
 
+#include <cstdint>
 #include <psyqo/primitives/common.hh>
 #include <psyqo/vector.hh>
+
+enum class TextAlignment : uint8_t { LEFT = 0, CENTRE, RIGHT };
 
 class FontRenderer final {
   public:
 	FontRenderer(FontBin* font) : m_font(font) {};
+	FontRenderer(FontBin* font, TextAlignment alignment) : m_font(font), m_alignment(alignment) {};
 	FontRenderer(FontBin* font, psyqo::Color colour) : m_font(font), m_colour(colour) {};
 	FontRenderer(FontBin* font, psyqo::Color colour, uint32_t zIndex)
 		: m_font(font), m_colour(colour), m_zIndex(zIndex) {};
+	FontRenderer(FontBin* font, psyqo::Color colour, TextAlignment alignment, uint32_t zIndex)
+		: m_font(font), m_colour(colour), m_alignment(alignment), m_zIndex(zIndex) {};
 
 	// if you specify z index as 0 (the default) then its classed as HUD, otherwise its drawn in the world
-	void Print(const eastl::string_view& text, const psyqo::Vertex& pos, psyqo::Color colour, uint32_t zIndex = 0);
+	// make sure you call `Renderer::Instance().Render` AFTER this
+	void Print(const eastl::string_view& text, const psyqo::Vertex& pos, const psyqo::Color colour,
+			   const uint32_t zIndex = 0);
 	void Print(const eastl::string_view& text, const psyqo::Vertex& pos);
 
+	// left/right/centre aligned text
+	void SetTextAlignment(const TextAlignment alignment) { m_alignment = alignment; }
+
+	// breaks words, doesn't keep them intact
+	void SetAutoWrap(const bool wrap) { m_autoWrap = wrap; }
+
   private:
+	// returns the length of the current line
+	uint16_t Measure(const eastl::string_view& text);
+
 	FontBin* m_font = nullptr;
-	psyqo::Color m_colour = {0, 0, 0};
+	psyqo::Color m_colour = {200, 200, 200};
 	uint32_t m_zIndex = 0;
+	TextAlignment m_alignment = TextAlignment::LEFT;
+	bool m_autoWrap = false;
 };
