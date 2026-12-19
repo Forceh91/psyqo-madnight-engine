@@ -56,7 +56,7 @@ When using this version you can apply complete transparency to your image and it
 
 # Fonts
 
-Use [./font_baker.py] to turn a TTF/OTF into a FONTBIN file: per-glyph metrics plus a 1bpp (or 2bpp) glyph atlas that gets expanded to 4bpp when it is uploaded to VRAM. PNG icons such as controller buttons can be added as extra glyphs. The format is in [docs-site/docs/guides/fontbin.md](../docs-site/docs/guides/fontbin.md).
+Use [./font_baker.py] to turn a TTF/OTF into a FONTBIN file: per-glyph metrics plus a 4bpp atlas holding 4 planes of 1bpp glyphs (or 2 of 2bpp), each plane picked by its own CLUT. PNG icons such as controller buttons can be added as extra glyphs. The format is in [docs-site/docs/guides/fontbin.md](../docs-site/docs/guides/fontbin.md).
 
 ```
 python3 ./madnight_engine/tools/font_baker.py DejaVuSans.ttf 12 -o cdrom/assets/ui.fontbin --icon 0xE000=cross.png --preview ui-preview.png
