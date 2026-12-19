@@ -43,10 +43,10 @@ struct FontHeader {
 static_assert(sizeof(FontHeader) == 16);
 
 struct GlyphInfo {
-	uint8_t u = 0, v = 0;											   // top left in the atlas
-	uint8_t w = 0, h = 0;											   // glyph rectangle
-	int8_t xOffset = 0 /* from pen position / baseline*/, yOffset = 0; // from pen position / top of line
-	uint8_t advance = 0;											   // how far the pen moves
+	uint8_t u = 0, v = 0;			   // top left in the atlas
+	uint8_t w = 0, h = 0;			   // glyph rectangle
+	int8_t xOffset = 0, yOffset = 0;   // from pen position / top of line
+	uint8_t advance = 0;			   // how far the pen moves
 	FontPlane plane = FontPlane::Bit0; // which CLUT draws this glyph, used as `clut[glyph.plane]`
 };
 static_assert(sizeof(GlyphInfo) == 8);
@@ -74,10 +74,10 @@ class FontManager final {
   public:
 	psyqo::Coroutine<> LoadFont(const eastl::string_view& fontName, uint16_t x, uint16_t y, uint16_t clutX,
 								uint16_t clutY, FontBin** fontOut);
-	void GetFontFromName(const eastl::string_view& fontName, FontBin** fontOut);
-	void UnloadFont(const eastl::string_view& fontName);
+	void GetFontFromName(const eastl::string_view& fontName, FontBin** fontOut) {};
+	void UnloadFont(const eastl::string_view& fontName) {};
 
 	// NOTE: dangerous as it wont check you're not using anything
-	void Dump(void);
-	void FreeLoadedFont(FontBin* font);
+	void Dump(void) {};
+	void FreeLoadedFont(FontBin* font) {};
 };

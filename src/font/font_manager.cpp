@@ -1,7 +1,8 @@
 #include "font_manager.hh"
 #include "../madnight.hh"
 #include "../render/renderer.hh"
-#include "psyqo/primitives/common.hh"
+
+#include <psyqo/xprintf.h>
 
 #include <EASTL/string_view.h>
 
@@ -57,6 +58,14 @@ psyqo::Coroutine<> FontManager::LoadFont(const eastl::string_view& name, uint16_
 		co_return;
 	}
 
+	if (pFont->header.bpp != 1 || pFont->header.bpp != 2) {
+		printf("FONT: Invalid BPP, aborting load.\n");
+		*pFont = {};
+		buffer.clear();
+		m_pool.Free(fontIx);
+		co_return;
+	}
+
 	ptr += sizeof(FontHeader);
 
 	// codepoints
@@ -79,6 +88,9 @@ psyqo::Coroutine<> FontManager::LoadFont(const eastl::string_view& name, uint16_
 	__builtin_memcpy(pFont->glyphs, ptr, glyphInfoSize);
 
 	ptr += glyphInfoSize;
+
+	printf("base&3=%d off=%d count=%d\n", (int)((uintptr_t)data & 3), (int)(ptr - (uint8_t*)data),
+		   pFont->header.glyphCount);
 
 	// upload the font to vram
 	Renderer::Instance().VRamUpload((uint16_t*)ptr, x, y, pFont->header.atlasWidth / 4, pFont->header.atlasHeight);
@@ -122,4 +134,19 @@ psyqo::Coroutine<> FontManager::LoadFont(const eastl::string_view& name, uint16_
 
 	buffer.clear();
 	*fontOut = pFont;
+}
+
+FontBin* FontManager::IsFontLoaded(const eastl::string_view& meshName) { return IsFontLoaded(HashName(meshName)); }
+
+FontBin* FontManager::IsFontLoaded(uint64_t nameHash) {
+	for (auto i = 0; i < MAX_LOADED_MESHES; i++) {
+		// find the first loaded mesh that matches this mesh_name
+		auto* loadedFont = m_pool.Get(i);
+		if (loadedFont && loadedFont->isLoaded && loadedFont->nameHash == nameHash) {
+			return loadedFont;
+		}
+	}
+
+	// can't find a mesh with this file name
+	return nullptr;
 }
