@@ -89,4 +89,7 @@ python3 tools/font_baker.py DejaVuSans.ttf 12 -o cdrom/assets/ui.fontbin --previ
 | `--preview` | Writes a PNG drawn back from the output file, sample text plus the atlas. |
 
 Small sizes of outline fonts threshold roughly at 1bpp. A pixel font at its native size gives
-clean 1bpp output; otherwise try `--bpp 2`.
+clean 1bpp output; otherwise try `--bpp 2`. The native size is the font's em in pixels
+(`unitsPerEm` divided by the units per pixel), which is not always the cell height: an 8x14 font
+drawn on a 16-pixel em needs `16`, and a wrong size silently drops or doubles rows. Check the
+preview.
