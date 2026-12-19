@@ -2,8 +2,6 @@
 #include "../madnight.hh"
 #include "../render/renderer.hh"
 
-#include <psyqo/xprintf.h>
-
 #include <EASTL/string_view.h>
 
 psyqo::Coroutine<> FontManager::LoadFont(const eastl::string_view& name, uint16_t x, uint16_t y, uint16_t clutX,
@@ -58,7 +56,7 @@ psyqo::Coroutine<> FontManager::LoadFont(const eastl::string_view& name, uint16_
 		co_return;
 	}
 
-	if (pFont->header.bpp != 1 || pFont->header.bpp != 2) {
+	if (pFont->header.bpp != 1 && pFont->header.bpp != 2) {
 		printf("FONT: Invalid BPP, aborting load.\n");
 		*pFont = {};
 		buffer.clear();
@@ -88,9 +86,6 @@ psyqo::Coroutine<> FontManager::LoadFont(const eastl::string_view& name, uint16_
 	__builtin_memcpy(pFont->glyphs, ptr, glyphInfoSize);
 
 	ptr += glyphInfoSize;
-
-	printf("base&3=%d off=%d count=%d\n", (int)((uintptr_t)data & 3), (int)(ptr - (uint8_t*)data),
-		   pFont->header.glyphCount);
 
 	// upload the font to vram
 	Renderer::Instance().VRamUpload((uint16_t*)ptr, x, y, pFont->header.atlasWidth / 4, pFont->header.atlasHeight);
