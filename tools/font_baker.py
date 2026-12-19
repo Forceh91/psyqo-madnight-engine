@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Bake a TTF/OTF (plus optional PNG icons) into a FONTBIN file.
 
-The atlas is stored at 1 or 2 bits per pixel and is meant to be expanded to
-4bpp while it is uploaded to VRAM. The format is documented in
+Glyphs are 1 or 2 bits per pixel, packed as 4 or 2 planes of one 4bpp texture; a CLUT
+per plane selects which glyphs a sprite draws. The format is documented in
 docs-site/docs/guides/fontbin.md.
 
     python3 tools/font_baker.py DejaVuSans.ttf 12 -o cdrom/assets/ui.fontbin \
@@ -90,29 +90,39 @@ def render_icon(path, bpp, threshold, ascent):
     return rows, 1, ascent - h, w + 2
 
 
-def pack(glyphs, line_height):
-    """Shelf packer, tallest first. glyphs: dict cp -> dict with 'rows'."""
-    order = sorted(glyphs, key=lambda cp: (-len(glyphs[cp]["rows"]), cp))
-    x = y = shelf = 0
+def pack_into(glyphs, order, height, planes):
+    """Shelf-pack into `planes` planes of ATLAS_WIDTH x height. False if it does not fit."""
+    plane = x = y = shelf = 0
     for cp in order:
         g = glyphs[cp]
         h = len(g["rows"])
         w = len(g["rows"][0]) if h else 0
         if w == 0:
-            g["u"] = g["v"] = 0
+            g["u"] = g["v"] = g["plane"] = 0
             continue
-        if w > ATLAS_WIDTH:
-            raise SystemExit(f"glyph U+{cp:04X} is {w}px wide, wider than the atlas")
         if x + w > ATLAS_WIDTH:
             x, y, shelf = 0, y + shelf, 0
-        g["u"], g["v"] = x, y
+        if y + h > height:
+            plane, x, y, shelf = plane + 1, 0, 0, 0
+            if plane == planes:
+                return False
+        g["u"], g["v"], g["plane"] = x, y, plane
         x += w
         shelf = max(shelf, h)
-    height = y + shelf
-    if height > 256:
-        raise SystemExit(f"atlas is {height}px tall; it must fit one texture page (256). "
-                         "Use a smaller size or fewer glyphs.")
-    return height
+    return True
+
+
+def pack(glyphs, planes):
+    """Smallest height whose `planes` planes hold every glyph."""
+    order = sorted(glyphs, key=lambda cp: (-len(glyphs[cp]["rows"]), cp))
+    for cp in order:
+        if glyphs[cp]["rows"] and len(glyphs[cp]["rows"][0]) > ATLAS_WIDTH:
+            raise SystemExit(f"glyph U+{cp:04X} is wider than the atlas")
+    tallest = max((len(g["rows"]) for g in glyphs.values()), default=1)
+    for height in range(max(tallest, 1), 257):
+        if pack_into(glyphs, order, height, planes):
+            return height
+    raise SystemExit("glyphs do not fit one 256x256 texture page; use a smaller size or fewer glyphs")
 
 
 def check_s8(name, cp, v):
@@ -154,12 +164,17 @@ def build(args):
     if len(glyphs) > 0xFFFF or max(glyphs) > 0xFFFF:
         raise SystemExit("codepoints must be in the BMP (<= 0xFFFF)")
 
-    height = pack(glyphs, line_height)
+    planes = 4 // args.bpp
+    height = pack(glyphs, planes)
 
+    # One 4bpp texture holding `planes` independent atlases, each in its own bpp-wide slice of
+    # the 4-bit index. A per-plane CLUT that only looks at that slice picks the plane at draw time.
     atlas = [[0] * ATLAS_WIDTH for _ in range(height)]
     for g in glyphs.values():
+        shift = g["plane"] * args.bpp
         for dy, row in enumerate(g["rows"]):
-            atlas[g["v"] + dy][g["u"]:g["u"] + len(row)] = row
+            for dx, lv in enumerate(row):
+                atlas[g["v"] + dy][g["u"] + dx] |= lv << shift
 
     cps = sorted(glyphs)
     out = bytearray(HEADER.pack(MAGIC, VERSION, args.bpp, len(cps), ATLAS_WIDTH, height,
@@ -175,21 +190,17 @@ def build(args):
         w = len(g["rows"][0]) if h else 0
         out += GLYPH.pack(g["u"], g["v"], w, h,
                           check_s8("xOffset", cp, g["x"]), check_s8("yOffset", cp, g["y"]),
-                          check_u8("advance", cp, g["advance"]), 0)
-    # Atlas: row-major, LSB first (pixel 0 in the low bits), like the PS1's 4bpp nibble order.
-    per_byte = 8 // args.bpp
+                          check_u8("advance", cp, g["advance"]), g["plane"])
+    # Atlas: plain 4bpp texture data, row-major, left pixel in the low nibble. Uploads as is.
     for row in atlas:
-        for x in range(0, ATLAS_WIDTH, per_byte):
-            b = 0
-            for i in range(per_byte):
-                b |= row[x + i] << (i * args.bpp)
-            out.append(b)
+        for x in range(0, ATLAS_WIDTH, 2):
+            out.append(row[x] | (row[x + 1] << 4))
 
     with open(args.output, "wb") as f:
         f.write(out)
-    atlas_bytes = ATLAS_WIDTH * height * args.bpp // 8
-    print(f"{args.output}: {len(cps)} glyphs, atlas {ATLAS_WIDTH}x{height} at {args.bpp}bpp "
-          f"({atlas_bytes} bytes, {ATLAS_WIDTH * height // 2} bytes once expanded to 4bpp in VRAM), "
+    print(f"{args.output}: {len(cps)} glyphs in {planes} planes of {args.bpp}bpp, "
+          f"4bpp texture {ATLAS_WIDTH}x{height} ({ATLAS_WIDTH * height // 2} bytes, "
+          f"{ATLAS_WIDTH // 4}x{height} in VRAM), "
           f"file {len(out)} bytes, lineHeight {line_height}, baseline {ascent}")
     return bytes(out)
 
@@ -208,15 +219,13 @@ def read_fontbin(data):
     for cp in cps:
         glyphs[cp] = GLYPH.unpack_from(data, off)
         off += GLYPH.size
-    per_byte = 8 // bpp
-    mask = (1 << bpp) - 1
     atlas = []
     for y in range(ah):
         row = []
-        for x in range(aw // per_byte):
+        for x in range(aw // 2):
             b = data[off]
             off += 1
-            row.extend((b >> (i * bpp)) & mask for i in range(per_byte))
+            row.extend((b & 15, b >> 4))
         atlas.append(row)
     if off != len(data):
         raise SystemExit(f"trailing bytes: read {off} of {len(data)}")
@@ -237,11 +246,12 @@ def preview(data, path, text, scale):
         x = 4
         for ch in line:
             g = f["glyphs"].get(ord(ch), f["glyphs"].get(ord("?")))
-            u, v, w, h, xo, yo, adv, _ = g
+            u, v, w, h, xo, yo, adv, plane = g
             c = colours[li % len(colours)]
             for dy in range(h):
                 for dx in range(w):
-                    lv = f["atlas"][v + dy][u + dx]
+                    # What the plane's CLUT does: look only at this plane's bits.
+                    lv = (f["atlas"][v + dy][u + dx] >> (plane * f["bpp"])) & levels
                     X, Y = x + xo + dx, y + yo + dy
                     if lv and 0 <= X < width and 0 <= Y < img.height:
                         bg = px[X, Y]
@@ -253,7 +263,7 @@ def preview(data, path, text, scale):
     for ay, row in enumerate(f["atlas"]):
         for ax, lv in enumerate(row):
             if ay + y < img.height and ax < width:
-                g = 255 * lv // levels
+                g = 255 * lv // 15
                 px[ax, ay + y] = (g, g, g) if lv else (50, 40, 40)
     img = img.crop((0, 0, width, min(img.height, y + len(f["atlas"]))))
     img = img.resize((img.width * scale, img.height * scale), Image.NEAREST)
