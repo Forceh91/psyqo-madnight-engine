@@ -120,7 +120,7 @@ psyqo::Coroutine<> FontManager::LoadFont(const eastl::string_view& name, uint16_
 			clutData[p][i] = fontShades[value];
 		}
 
-		font->clut[p] = {clutX, static_cast<uint16_t>(clutY + p)};
+		pFont->clut[p] = {clutX, static_cast<uint16_t>(clutY + p)};
 	}
 
 	// now we upload the clut data we generated

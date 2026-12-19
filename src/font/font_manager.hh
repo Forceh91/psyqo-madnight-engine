@@ -1,3 +1,9 @@
+/*
+ * Copyright (C) 2025-2026 Matt Hadden / Madnight Games
+ *
+ * SPDX-License-Identifier: LGPL-2.1-or-later
+ */
+
 #pragma once
 
 #include <cstdint>
@@ -59,8 +65,8 @@ struct FontBin {
 	GlyphInfo* glyphs = {};
 
 	bool isLoaded = false;
-	psyqo::PrimPieces::TPageAttr tpage;	  // page the atlas was uploaded to, as Tex4Bits
-	psyqo::PrimPieces::ClutIndex clut[4]; // one per plane, or 2 for 2bpp
+	psyqo::PrimPieces::TPageAttr tpage = {}; // page the atlas was uploaded to, as Tex4Bits
+	psyqo::PrimPieces::ClutIndex clut[4];	 // one per plane, or 2 for 2bpp
 };
 
 class FontManager final {
