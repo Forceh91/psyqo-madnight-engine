@@ -16,10 +16,10 @@
 #include <psyqo/primitives/common.hh>
 
 enum class FontPlane : uint8_t {
-	Bit0 = 0, // 1bpp: bit 0      2bpp: bits 0-1
-	Bit1 = 1, // 1bpp: bit 1      2bpp: bits 2-3
-	Bit2 = 2, // 1bpp: bit 2      (unused at 2bpp)
-	Bit3 = 3, // 1bpp: bit 3      (unused at 2bpp)
+	Bit0 = 0, // 1bpp: bit 0      2bpp: bits 0-1	4bpp: bits 0-3
+	Bit1 = 1, // 1bpp: bit 1      2bpp: bits 2-3	(unused at 4bpp)
+	Bit2 = 2, // 1bpp: bit 2      (unused at 2bpp)	(unused at 4bpp)
+	Bit3 = 3, // 1bpp: bit 3      (unused at 2bpp)	(unused at 4bpp)
 };
 
 // CLUT colour for each plane value: 0 is transparent, the highest value is white.
@@ -38,7 +38,7 @@ static constexpr uint16_t c_fontShades2bpp[4] = {
 struct FontHeader {
 	uint32_t magic = 0;	 // bytes 'F','N','T','B' -> 0x42544E46 when read as a little-endian
 	uint8_t version = 0; // 1
-	uint8_t bpp = 0;	 // 1 or 2
+	uint8_t bpp = 0;	 // 1, 2, or 4
 	uint16_t glyphCount = 0;
 	uint16_t atlasWidth = 0;
 	uint16_t atlasHeight = 0;

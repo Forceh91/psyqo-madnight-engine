@@ -56,7 +56,7 @@ psyqo::Coroutine<> FontManager::LoadFont(const eastl::string_view& name, uint16_
 		co_return;
 	}
 
-	if (pFont->header.bpp != 1 && pFont->header.bpp != 2) {
+	if (pFont->header.bpp != 1 && pFont->header.bpp != 2 && pFont->header.bpp != 4) {
 		printf("FONT: Invalid BPP, aborting load.\n");
 		*pFont = {};
 		buffer.clear();
@@ -114,17 +114,24 @@ psyqo::Coroutine<> FontManager::LoadFont(const eastl::string_view& name, uint16_
 	auto fontShades = bpp == 1 ? c_fontShades1bpp : c_fontShades2bpp;
 	auto mask = (1 << bpp) - 1;
 
-	for (int p = 0; p < planeCount; p++) {
-		for (int i = 0; i < 16; i++) {
-			auto value = (i >> (bpp * p)) & mask; // at 1bpp this is 0 or 1, at 2bpp is 0-3
-			clutData[p][i] = fontShades[value];
+	if (bpp != 4) {
+		for (int p = 0; p < planeCount; p++) {
+			for (int i = 0; i < 16; i++) {
+				auto value = (i >> (bpp * p)) & mask; // at 1bpp this is 0 or 1, at 2bpp is 0-3
+				clutData[p][i] = fontShades[value];
+			}
+
+			pFont->clut[p] = {clutX, static_cast<uint16_t>(clutY + p)};
 		}
 
-		pFont->clut[p] = {clutX, static_cast<uint16_t>(clutY + p)};
-	}
+		// now we upload the clut data we generated
+		Renderer::Instance().VRamUpload((uint16_t*)clutData, clutX, clutY, 16, planeCount);
+	} else {
+		pFont->clut[0] = {clutX, clutY};
 
-	// now we upload the clut data we generated
-	Renderer::Instance().VRamUpload((uint16_t*)clutData, clutX, clutY, 16, planeCount);
+		// load the clut data from the file
+		Renderer::Instance().VRamUpload((uint16_t*)ptr, clutX, clutY, 16, planeCount);
+	}
 
 	// font is loaded
 	pFont->isLoaded = true;
