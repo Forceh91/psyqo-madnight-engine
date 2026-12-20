@@ -157,7 +157,7 @@ psyqo::Coroutine<> FontManager::LoadFont(const eastl::string_view& name, uint16_
 FontBin* FontManager::IsFontLoaded(const eastl::string_view& name) { return IsFontLoaded(HashName(name)); }
 
 FontBin* FontManager::IsFontLoaded(uint64_t nameHash) {
-	for (auto i = 0; i < MAX_LOADED_MESHES; i++) {
+	for (auto i = 0; i < MAX_LOADED_FONTS; i++) {
 		// find the first loaded mesh that matches this mesh_name
 		auto* loadedFont = m_pool.Get(i);
 		if (loadedFont && loadedFont->isLoaded && loadedFont->nameHash == nameHash) {
