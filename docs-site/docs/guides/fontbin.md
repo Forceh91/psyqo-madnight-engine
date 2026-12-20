@@ -6,7 +6,8 @@ sidebar_position: 6
 # FONTBIN
 
 A proportional bitmap font: per-glyph metrics, a sorted codepoint table, and a 4bpp atlas
-that holds 4 planes of 1bpp glyphs (or 2 planes of 2bpp glyphs) on top of each other.
+that holds either 4 planes of 1bpp glyphs (or 2 planes of 2bpp glyphs) on top of each other,
+or one plane of full 4bpp glyphs with the font's own 16-colour palette.
 Produced by `tools/font_baker.py` from a TTF/OTF, plus optional PNG icons for things like
 controller buttons.
 
@@ -19,7 +20,7 @@ alignment step noted below.
 |---|---|---|---|
 | magic | char[4] | 4 | `FNTB`, no terminator. |
 | version | uint8_t | 1 | `1`. |
-| bpp | uint8_t | 1 | Bits per glyph pixel: `1` (4 planes) or `2` (2 planes). |
+| bpp | uint8_t | 1 | Bits per glyph pixel: `1` (4 planes), `2` (2 planes) or `4` (1 plane, own palette). |
 | glyphCount | uint16_t | 2 | Number of glyphs, and of entries in both tables below. |
 | atlasWidth | uint16_t | 2 | Pixels. Always `256`, one texture page at 4bpp. |
 | atlasHeight | uint16_t | 2 | Pixels, at most `256`. Every plane has this size. |
@@ -72,6 +73,15 @@ transparent or one of three shades. A glyph is drawn with the CLUT of its `plane
 else about the sprite is the same. With white (`0x7FFF`) CLUT colours, the sprite's own colour
 tints the text.
 
+### 4bpp: one plane, own palette
+
+At `bpp` 4 every glyph has `plane` 0 and each texel is a plain palette index. The palette comes
+after the atlas: `uint16_t clut[16]`, PS1 15-bit colours, entry 0 transparent (`0x0000`). An
+opaque black is stored as `0x8000`, because `0x0000` would be transparent. Upload it as the
+font's single CLUT, straight from the file buffer (it starts on a 4-byte boundary). Draw the
+sprites with colour `0x80, 0x80, 0x80` so the palette comes out unchanged; any other sprite
+colour tints it.
+
 ## Baking
 
 ```
@@ -81,10 +91,14 @@ python3 tools/font_baker.py DejaVuSans.ttf 12 -o cdrom/assets/ui.fontbin --previ
 | Option | Meaning |
 |---|---|
 | `size` | Pixel size given to the rasteriser. |
-| `--bpp 1\|2` | Bits per glyph pixel. 1 thresholds the rasterised coverage (4 planes); 2 keeps 4 levels for smoother edges (2 planes). |
+| `--bpp 1\|2\|4` | Bits per glyph pixel. 1 thresholds the rasterised coverage (4 planes); 2 keeps 4 levels for smoother edges (2 planes); 4 bakes colours into the font's own palette (1 plane). |
+| `--fill RRGGBB` | 4bpp: glyph colour, the top of the gradient if `--gradient` is given. Default white. |
+| `--gradient RRGGBB` | 4bpp: fill colour at the bottom of the line, blended top to bottom. |
+| `--outline PX`, `--outline-colour RRGGBB` | 4bpp: outline thickness and colour. The outline widens each glyph's advance by `PX`. |
+| `--shadow RRGGBB`, `--shadow-offset PX` | 4bpp: drop shadow down and right. |
 | `--chars` | Codepoints to include, e.g. `0x20-0x7E,0xC0-0xFF`. Default is printable ASCII. Codepoints the font lacks are skipped and listed. |
-| `--icon CP=PNG` | Adds a PNG as the glyph for codepoint `CP`, sitting on the baseline. Repeatable. |
-| `--threshold` | 1bpp only: coverage (0-255) at or above which a pixel is on. Default 128. |
+| `--icon CP=PNG` | Adds a PNG as the glyph for codepoint `CP`, sitting on the baseline. Repeatable. At 4bpp it keeps its own colours. |
+| `--threshold` | 1bpp and 4bpp: coverage (0-255) at or above which a pixel is on. Default 128. |
 | `--line-height` | Overrides the font's own line height. |
 | `--preview` | Writes a PNG drawn back from the output file, sample text plus the atlas. |
 
@@ -93,3 +107,6 @@ clean 1bpp output; otherwise try `--bpp 2`. The native size is the font's em in 
 (`unitsPerEm` divided by the units per pixel), which is not always the cell height: an 8x14 font
 drawn on a 16-pixel em needs `16`, and a wrong size silently drops or doubles rows. Check the
 preview.
+
+At 4bpp, every colour used by the glyphs and icons shares the 15 palette slots. If there are
+more, the tool quantises them down and says so; check the preview.
