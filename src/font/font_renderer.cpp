@@ -106,6 +106,43 @@ void FontRenderer::Print(const eastl::string_view& text, const psyqo::Vertex& po
 	Print(text, pos, m_colour, m_zIndex);
 }
 
+void FontRenderer::PrintWorld(const eastl::string_view& text, const psyqo::Vec3& pos, const psyqo::Color colour) {
+	auto& renderInstance = Renderer::Instance();
+	auto* renderActiveCamera = renderInstance.ActiveCamera();
+	if (!renderActiveCamera) {
+		return;
+	}
+
+	// one time setup that wont change
+	psyqo::GTE::writeSafe<psyqo::GTE::PseudoRegister::Rotation>(renderActiveCamera->rotationMatrix());
+	psyqo::GTE::writeSafe<psyqo::GTE::PseudoRegister::Translation>(psyqo::Vec3{0, 0, 0});
+
+	auto textPos = pos - renderActiveCamera->pos();
+
+	// we dont need to offset it
+	psyqo::GTE::writeSafe<psyqo::GTE::PseudoRegister::V0>(textPos);
+
+	// single point rotation/translation
+	psyqo::GTE::Kernels::rtps();
+
+	auto sz = psyqo::GTE::readRaw<psyqo::GTE::Register::SZ3>();
+	auto zIndex = ((ORDERING_TABLE_SIZE / 3) * 3 * sz) >> 12;
+	if (IsOutsideOrderingTable(zIndex)) {
+		return;
+	}
+
+	// read in sxy2
+	psyqo::Vertex vertex;
+	psyqo::GTE::read<psyqo::GTE::Register::SXY2>(&vertex.packed);
+
+	Print(text, vertex, colour, zIndex);
+}
+
+// make sure you call `Renderer::Instance().Render` AFTER this.
+void FontRenderer::PrintWorld(const eastl::string_view& text, const psyqo::Vec3& pos) {
+	PrintWorld(text, pos, m_colour);
+}
+
 uint16_t FontRenderer::Measure(const eastl::string_view& text) {
 	auto* first = m_font->codepoints;
 	auto* last = m_font->codepoints + m_font->header.glyphCount;
