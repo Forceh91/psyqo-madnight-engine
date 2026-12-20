@@ -67,6 +67,7 @@ struct FontBin {
 	bool isLoaded = false;
 	psyqo::PrimPieces::TPageAttr tpage = {}; // page the atlas was uploaded to, as Tex4Bits
 	psyqo::PrimPieces::ClutIndex clut[4];	 // one per plane, or 2 for 2bpp
+	uint8_t uOffset = 0, vOffset = 0;		 // glyph uvs are atlas relative, but sprites are tpage specific
 };
 
 class FontManager final {

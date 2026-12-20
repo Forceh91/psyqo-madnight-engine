@@ -155,7 +155,9 @@ void FontRenderer::DrawLine(const eastl::string_view& line, const psyqo::Vertex 
 									 static_cast<int16_t>(cursor.y + glyph.yOffset)};
 		sprite.primitive.size = {glyph.w, glyph.h};
 		sprite.primitive.setColor(m_font->header.bpp != 4 ? colour : psyqo::Color{0x80, 0x80, 0x80});
-		sprite.primitive.texInfo = {glyph.u, glyph.v, m_font->clut[(uint8_t)glyph.plane]};
+		sprite.primitive.texInfo = {static_cast<uint8_t>(glyph.u + m_font->uOffset),
+									static_cast<uint8_t>(glyph.v + m_font->vOffset),
+									m_font->clut[(uint8_t)glyph.plane]};
 
 		renderInstance.CurrentOrderingTable().insert(sprite, zIndex);
 

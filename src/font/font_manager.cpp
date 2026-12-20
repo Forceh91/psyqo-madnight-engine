@@ -66,6 +66,15 @@ psyqo::Coroutine<> FontManager::LoadFont(const eastl::string_view& name, uint16_
 
 	ptr += sizeof(FontHeader);
 
+	// sanity checks for tpage
+	if ((y % 256) + pFont->header.atlasHeight > 256) {
+		printf("FONT: Atlas would bleed off of tpage, aborting load.\n");
+		*pFont = {};
+		buffer.clear();
+		m_pool.Free(fontIx);
+		co_return;
+	}
+
 	// codepoints
 	size_t codepointsSize = sizeof(uint16_t) * pFont->header.glyphCount;
 	pFont->codepoints = (uint16_t*)psyqo_malloc(codepointsSize);
@@ -110,11 +119,12 @@ psyqo::Coroutine<> FontManager::LoadFont(const eastl::string_view& name, uint16_
 	*/
 	auto bpp = pFont->header.bpp;
 	uint16_t planeCount = 4 / bpp;
-	alignas(4) static uint16_t clutData[4][16] = {};
-	auto fontShades = bpp == 1 ? c_fontShades1bpp : c_fontShades2bpp;
-	auto mask = (1 << bpp) - 1;
-
 	if (bpp != 4) {
+
+		alignas(4) static uint16_t clutData[4][16] = {};
+		auto fontShades = bpp == 1 ? c_fontShades1bpp : c_fontShades2bpp;
+		auto mask = (1 << bpp) - 1;
+
 		for (int p = 0; p < planeCount; p++) {
 			for (int i = 0; i < 16; i++) {
 				auto value = (i >> (bpp * p)) & mask; // at 1bpp this is 0 or 1, at 2bpp is 0-3
@@ -132,6 +142,10 @@ psyqo::Coroutine<> FontManager::LoadFont(const eastl::string_view& name, uint16_
 		// load the clut data from the file
 		Renderer::Instance().VRamUpload((uint16_t*)ptr, clutX, clutY, 16, planeCount);
 	}
+
+	// u/v offsets
+	pFont->uOffset = (x % 64) * 4;
+	pFont->vOffset = (y % 256);
 
 	// font is loaded
 	pFont->isLoaded = true;
