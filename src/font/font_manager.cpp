@@ -67,7 +67,7 @@ psyqo::Coroutine<> FontManager::LoadFont(const eastl::string_view& name, uint16_
 	ptr += sizeof(FontHeader);
 
 	// sanity checks for tpage
-	if ((y % 256) + pFont->header.atlasHeight > 256) {
+	if ((y % 256) + pFont->header.atlasHeight > 256 || (clutX % 16) != 0) {
 		printf("FONT: Atlas would bleed off of tpage, aborting load.\n");
 		*pFont = {};
 		buffer.clear();
