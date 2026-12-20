@@ -54,7 +54,9 @@ struct GlyphInfo {
 
 8 bytes each, `glyphCount` of them. Rectangles are cropped to the glyph's ink, which is why
 the offsets exist. `u + w` never crosses the 256-pixel edge, so every glyph can be drawn as one
-sprite out of a single texture page.
+sprite out of a single texture page. `u, v` are relative to the atlas: when the atlas is
+uploaded somewhere other than the top of its texture page, add its offset within the page
+(`y % 256`) to `v` before drawing, and keep `y % 256 + atlasHeight <= 256`.
 
 ## Atlas
 
