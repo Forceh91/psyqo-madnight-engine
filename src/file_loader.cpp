@@ -7,6 +7,7 @@
 #include "file_loader.hh"
 #include "animation/animation_manager.hh"
 #include "core/object/gameobject_manager.hh"
+#include "font/font_manager.hh"
 #include "helpers/load_queue.hh"
 #include "madnight.hh"
 #include "mesh/colbin_manager.hh"
@@ -47,44 +48,50 @@ psyqo::Coroutine<> FileLoader::LoadFiles(eastl::vector<LoadQueue>&& files, bool 
 
 		auto const& file = m_queue[m_loadedFiles];
 		switch (file.type) {
-		case OBJECT: {
+		case LoadFileType::OBJECT: {
 			MeshBin* out = nullptr;
 			co_await g_madnightEngine.m_meshManager.LoadMesh(file.name, &out);
 			break;
 		}
 
-		case TEXTURE:
-		case TEXTURE_EXTRA: {
+		case LoadFileType::TEXTURE:
+		case LoadFileType::TEXTURE_EXTRA: {
 			TimFile* out = nullptr;
 			co_await g_madnightEngine.m_textureManager.LoadTIM(file.name, file.x, file.y, file.clutX, file.clutY, &out,
 															   file.flags);
 			break;
 		}
 
-		case MOD_FILE: {
+		case LoadFileType::MOD_FILE: {
 			ModSoundFile* out = nullptr;
 			co_await g_madnightEngine.m_modSoundManager.LoadMODSound(file.name, &out);
 			break;
 		}
 
-		case ANIMATION: {
+		case LoadFileType::ANIMATION: {
 			co_await g_madnightEngine.m_animationManager.LoadAnimation(file.name);
 			break;
 		}
 
-		case COLBIN: {
+		case LoadFileType::COLBIN: {
 			ColBin* out = nullptr;
 			co_await g_madnightEngine.m_colbinManager.LoadColbin(file.name, &out);
 			break;
 		}
 
-		case VAG: {
+		case LoadFileType::VAG: {
 			VagEntry* out = nullptr;
 			co_await g_madnightEngine.m_soundManager.LoadVAGFile(file.name, &out);
 			break;
 		}
 
-		case SCENE: {
+		case LoadFileType::FONT: {
+			FontBin* out = nullptr;
+			co_await g_madnightEngine.m_fontManager.LoadFont(file.name, file.x, file.y, file.clutX, file.clutY, &out);
+			break;
+		}
+
+		case LoadFileType::SCENE: {
 			auto before = m_totalFiles;
 			co_await m_sceneLoader.LoadScene(file.name, m_queue);
 			m_totalFiles += m_queue.size() - before;

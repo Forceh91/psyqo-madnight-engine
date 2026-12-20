@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "../core/collision_types.hh"
+#include "../font/font_manager.hh"
 #include "../mesh/mesh_manager.hh"
 #include "../textures/texture_manager.hh"
 #include "camera.hh"
@@ -168,4 +168,7 @@ class Renderer final {
 	static Renderer& Instance() { return *m_instance; }
 	psyqo::GPU& GPU() { return m_gpu; }
 	psyqo::Font<100>* SystemFont() { return &m_systemFont; }
+
+	BA& CurrentBumpAllocator(void) { return m_allocators[m_gpu.getParity()]; }
+	OT& CurrentOrderingTable(void) { return m_orderingTables[m_gpu.getParity()]; }
 };

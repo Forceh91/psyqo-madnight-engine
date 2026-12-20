@@ -79,7 +79,7 @@ psyqo::Coroutine<> SceneLoader::LoadScene(const eastl::string_view& sceneFile, e
 		ptr += nameLen;
 
 		// if its a tim then we have extra data like x, y, clutx, cluty, and flags
-		if (type == TEXTURE || type == TEXTURE_EXTRA) {
+		if (type == LoadFileType::TEXTURE || type == LoadFileType::TEXTURE_EXTRA || type == LoadFileType::FONT) {
 			uint16_t vramX = 0, vramY = 0, clutX = 0, clutY = 0;
 			uint32_t flags = 0;
 
@@ -95,7 +95,7 @@ psyqo::Coroutine<> SceneLoader::LoadScene(const eastl::string_view& sceneFile, e
 			__builtin_memcpy(&clutY, ptr, sizeof(uint16_t));
 			ptr += sizeof(uint16_t);
 
-			if (type == TEXTURE_EXTRA) {
+			if (type == LoadFileType::TEXTURE_EXTRA) {
 				__builtin_memcpy(&flags, ptr, sizeof(uint32_t));
 				ptr += sizeof(uint32_t);
 			}

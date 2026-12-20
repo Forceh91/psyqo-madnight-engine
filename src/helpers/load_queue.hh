@@ -9,11 +9,11 @@
 #include "archive.hh"
 #include <EASTL/fixed_string.h>
 
-enum LoadFileType { OBJECT, TEXTURE, MOD_FILE, ANIMATION, COLBIN, VAG, TEXTURE_EXTRA, SCENE = 255 };
+enum class LoadFileType { OBJECT, TEXTURE, MOD_FILE, ANIMATION, COLBIN, VAG, TEXTURE_EXTRA, FONT, SCENE = 255 };
 
 struct LoadQueue {
 	eastl::fixed_string<char, MAX_ARCHIVE_FILE_NAME_LEN> name = "";
-	LoadFileType type = SCENE;
+	LoadFileType type = LoadFileType::SCENE;
 	// used for textures (type == TEXTURE)
 	union {
 		struct {

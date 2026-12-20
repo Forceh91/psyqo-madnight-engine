@@ -15,6 +15,7 @@
 #include "core/particles/particle_manager.hh"
 #include "core/raycast.hh"
 #include "file_loader.hh"
+#include "font/font_manager.hh"
 #include "helpers/archive.hh"
 #include "helpers/cdrom.hh"
 #include "helpers/load_queue.hh"
@@ -59,6 +60,7 @@ class MadnightEngine final : public psyqo::Application {
 	FileLoader m_fileLoader;	   // loading screens use this to load a queue of files from an archive
 	ArchiveHelper m_archiveHelper; // used for loading a single file from an archive
 	MemoryCard m_memoryCardHelper;
+	FontManager m_fontManager; // used for loading fonts and rendering them
 
 	// helpers for various things like controller, collisions, etc.
 	ControllerHelper m_controllerHelper;
