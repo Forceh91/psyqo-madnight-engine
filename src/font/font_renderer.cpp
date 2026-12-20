@@ -80,11 +80,12 @@ void FontRenderer::Print(const eastl::string_view& text, const psyqo::Vertex& po
 
 		auto remaining = line.substr(visualLineStartPos);
 
-		// handle text alignment
+		// handle text alignment, left aligned text does not need measuring
+		auto remainingWidth = m_alignment == TextAlignment::LEFT ? 0 : Measure(remaining);
 		if (m_alignment == TextAlignment::RIGHT) {
-			cursor.x -= Measure(remaining);
+			cursor.x -= remainingWidth;
 		} else if (m_alignment == TextAlignment::CENTRE) {
-			cursor.x -= (Measure(remaining) / 2);
+			cursor.x -= (remainingWidth / 2);
 		}
 
 		DrawLine(remaining, cursor, colour, zIndex);
@@ -115,33 +116,28 @@ void FontRenderer::Print(const eastl::string_view& text, const psyqo::Vertex& po
 }
 
 void FontRenderer::Printf(const psyqo::Vertex& pos, const psyqo::Color colour, const char* format, ...) {
-	char text[PRINTF_MAX_LENGTH];
-
 	va_list args;
 	va_start(args, format);
-	int length = vsnprintf(text, sizeof(text), format, args);
+	VPrintf(pos, colour, format, args);
 	va_end(args);
+}
 
+void FontRenderer::Printf(const psyqo::Vertex& pos, const char* format, ...) {
+	va_list args;
+	va_start(args, format);
+	VPrintf(pos, m_colour, format, args);
+	va_end(args);
+}
+
+void FontRenderer::VPrintf(const psyqo::Vertex& pos, const psyqo::Color colour, const char* format, va_list args) {
+	char text[PRINTF_MAX_LENGTH];
+
+	int length = vsnprintf(text, sizeof(text), format, args);
 	if (length < 0) {
 		return;
 	}
 
 	Print(eastl::string_view(text, eastl::min(size_t(length), sizeof(text) - 1)), pos, colour, m_zIndex);
-}
-
-void FontRenderer::Printf(const psyqo::Vertex& pos, const char* format, ...) {
-	char text[PRINTF_MAX_LENGTH];
-
-	va_list args;
-	va_start(args, format);
-	int length = vsnprintf(text, sizeof(text), format, args);
-	va_end(args);
-
-	if (length < 0) {
-		return;
-	}
-
-	Print(eastl::string_view(text, eastl::min(size_t(length), sizeof(text) - 1)), pos, m_colour, m_zIndex);
 }
 
 void FontRenderer::PrintWorld(const eastl::string_view& text, const psyqo::Vec3& pos, const psyqo::Color colour) {

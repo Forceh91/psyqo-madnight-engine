@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <psyqo/primitives/common.hh>
 #include <psyqo/vector.hh>
+#include <stdarg.h>
 
 enum class TextAlignment : uint8_t { LEFT = 0, CENTRE, RIGHT };
 
@@ -69,6 +70,8 @@ class FontRenderer final {
   private:
 	// returns the length of the current line
 	uint16_t Measure(const eastl::string_view& text);
+	// what both `Printf`s do once they have their va_list
+	void VPrintf(const psyqo::Vertex& pos, const psyqo::Color colour, const char* format, va_list args);
 	// the glyph for a codepoint, or nullptr if the font does not have it
 	const GlyphInfo* FindGlyph(const uint16_t codepoint) const;
 	void DrawLine(const eastl::string_view& text, const psyqo::Vertex cursorPos, const psyqo::Color colour,

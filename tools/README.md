@@ -63,7 +63,11 @@ python3 ./madnight_engine/tools/font_baker.py DejaVuSans.ttf 12 -o cdrom/assets/
 python3 ./madnight_engine/tools/font_baker.py --grid keys.png --cell 6x8 --first 0x20 -o cdrom/assets/keys.fontbin --preview keys-preview.png
 ```
 
-`--header PATH` also writes the font as a C++ byte array (named by `--header-name`), for a font compiled into the executable instead of loaded from the disc. That is how the engine's system font, `src/font/system_font.inc`, is made.
+`--header PATH` also writes the font as a C++ byte array (named by `--header-name`), for a font compiled into the executable instead of loaded from the disc. That is how the engine's system font, `src/font/system_font.inc` (DejaVu Sans, licence in `src/font/LICENSE-DejaVu.txt`), is made:
+
+```
+python3 tools/font_baker.py DejaVuSans.ttf 12 -o system.fontbin --header src/font/system_font.inc --header-name c_systemFontBin
+```
 
 # Animations
 

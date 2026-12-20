@@ -11,9 +11,6 @@
 #include "../core/object/gameobject_manager.hh"
 #include "../core/particles/particle_manager.hh"
 #include "../defs.hh"
-// DejaVu Sans (licence in src/font/LICENSE-DejaVu.txt), made with
-//   python3 tools/font_baker.py DejaVuSans.ttf 12 -o system.fontbin --header src/font/system_font.inc
-//     --header-name c_systemFontBin
 #include "../font/system_font.inc"
 #include "../madnight.hh"
 #include "../math/matrix.hh"
