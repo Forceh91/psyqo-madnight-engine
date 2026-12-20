@@ -27,11 +27,14 @@ class FontRenderer final {
 	FontRenderer(FontBin* font, psyqo::Color colour, TextAlignment alignment, uint32_t zIndex)
 		: m_font(font), m_colour(colour), m_alignment(alignment), m_zIndex(zIndex) {};
 
-	// if you specify z index as 0 (the default) then its classed as HUD, otherwise its drawn in the world
-	// make sure you call `Renderer::Instance().Render` AFTER this
-	// note that `colour` has no impact on 4bpp fonts as those will come with their own baked in colours
+	// if you specify z index as 0 (the default) then its classed as HUD, otherwise its drawn in the world.
+	// make sure you call `Renderer::Instance().Render` AFTER this.
+	// note that `colour` has no impact on 4bpp fonts as those will come with their own baked in colours.
 	void Print(const eastl::string_view& text, const psyqo::Vertex& pos, const psyqo::Color colour,
 			   const uint32_t zIndex = 0);
+
+	// if you specify z index as 0 (the default) then its classed as HUD, otherwise its drawn in the world.
+	// make sure you call `Renderer::Instance().Render` AFTER this.
 	void Print(const eastl::string_view& text, const psyqo::Vertex& pos);
 
 	// left/right/centre aligned text

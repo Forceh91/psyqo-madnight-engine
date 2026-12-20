@@ -1,8 +1,8 @@
 #include "font_renderer.hh"
 #include "../render/renderer.hh"
-#include "EASTL/string_view.h"
 
 #include <EASTL/algorithm.h>
+#include <EASTL/string_view.h>
 
 #include <psyqo/primitives/common.hh>
 #include <psyqo/primitives/control.hh>
