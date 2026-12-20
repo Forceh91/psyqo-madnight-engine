@@ -5,11 +5,12 @@
  */
 
 #include "text_hud_element.hh"
+#include "../../font/font_renderer.hh"
 #include "../../render/renderer.hh"
 
 void TextHUDElement::Render(const psyqo::Rect& parentRect) { Render(parentRect, nullptr); }
 
-void TextHUDElement::Render(const psyqo::Rect& parentRect, psyqo::Font<100>* fallbackFont) {
+void TextHUDElement::Render(const psyqo::Rect& parentRect, FontBin* fallbackFont) {
 	if (!m_isEnabled) {
 		return;
 	}
@@ -22,5 +23,5 @@ void TextHUDElement::Render(const psyqo::Rect& parentRect, psyqo::Font<100>* fal
 
 	psyqo::Vertex posInParent = {static_cast<int16_t>(parentRect.pos.x + m_rect.pos.x),
 								 static_cast<int16_t>(parentRect.pos.y + m_rect.pos.y)};
-	m_font->chainprint(rendererInstance.GPU(), m_displayText, posInParent, m_colour);
+	FontRenderer(m_font).Print({m_displayText.data(), m_displayText.size()}, posInParent, m_colour);
 }

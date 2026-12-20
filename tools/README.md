@@ -63,6 +63,8 @@ python3 ./madnight_engine/tools/font_baker.py DejaVuSans.ttf 12 -o cdrom/assets/
 python3 ./madnight_engine/tools/font_baker.py --grid keys.png --cell 6x8 --first 0x20 -o cdrom/assets/keys.fontbin --preview keys-preview.png
 ```
 
+`--header PATH` also writes the font as a C++ byte array (named by `--header-name`), for a font compiled into the executable instead of loaded from the disc. That is how the engine's system font, `src/font/system_font.inc`, is made.
+
 # Animations
 
 Load an unskinned animation into Blender, and use the [./blender_animbin.py] script to export it to a very basic version of an ANIMBIN file. The script needs updating to allow for things like marker creation etc.

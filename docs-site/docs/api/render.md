@@ -172,6 +172,8 @@ public:
 
   void StartScene(void);
   void VRamUpload(const uint16_t *data, int16_t x, int16_t y, int16_t width, int16_t height);
+  // same, written by the cpu instead of dma, for uploads during `prepare` where dma never completes
+  void VRamUploadImmediate(const uint16_t *data, int16_t x, int16_t y, int16_t width, int16_t height);
 
   // must be called once per scene frame; returns the delta time.
   // if deltaTime comes back 0, it's recommended to early-return rather than render.
@@ -189,7 +191,7 @@ public:
   const bool& IsSimpleFogEnabled(void) const;
 
   psyqo::GPU &GPU();
-  psyqo::Font<100> *SystemFont();
+  FontBin *SystemFont();
 };
 ```
 
@@ -232,6 +234,7 @@ void GameplayScene::frame() {
 ### Frame timing, draw order and sprites
 
 - `Process()` diffs `m_gpu.getFrameCount()` against the last call and returns 0 if nothing's changed yet — that's the "early return on 0" the header comment recommends, and it's how the engine avoids doing GTE/render work more than once per actual display refresh.
+- `Process()` also starts the frame's bump allocator again, so anything drawn from it (text, for instance) can be added anywhere between `Process()` and the end of the frame, including in scenes that never call `Render()`.
 - `Render()` walks game objects, then billboards, then particles, all against the _same_ per-frame ordering table — draw order between those three categories is fixed, not something you control per-call.
 - `RenderSprite` draws a single 2D sprite, a region of a `TimFile` given by `uv` and placed at `rect`, straight to the screen, outside the ordering table. Up to 40 `RenderSprite` calls are supported per frame: `m_tpages`/`m_sprites` are fixed 40-entry arrays, indexed by `m_currentSpriteFragment`, which resets once per frame inside `Process()`.
 
@@ -240,8 +243,21 @@ void GameplayScene::frame() {
 :::
 
 :::note[Removed]
-`RenderLoadingScreen` is gone — the built-in loading scene now just calls `Clear()` and prints its own percentage text via `SystemFont()->chainprintf(...)` directly, rather than the renderer owning a dedicated loading-screen draw call. See [Helpers → FileLoader](./helpers#fileloader) for the loading flow this feeds into.
+`RenderLoadingScreen` is gone — the built-in loading scene now just calls `Clear()` and prints its own percentage text with a `FontRenderer` on `SystemFont()`, rather than the renderer owning a dedicated loading-screen draw call. See [Helpers → FileLoader](./helpers#fileloader) for the loading flow this feeds into.
 :::
+
+### Text and the system font
+
+Text is drawn with a `FontRenderer` (`src/font/font_renderer.hh`) over a `FontBin`, either one you loaded with `FontManager::LoadFont` (see [FONTBIN](../guides/fontbin)) or `SystemFont()`, a DejaVu Sans font built into the engine. It is uploaded in `Renderer::Init`, with its atlas at `{960, 256}` and its CLUTs at `{960, 300}`, so keep that 64x48 block of VRAM free.
+
+```cpp
+FontRenderer text(Renderer::Instance().SystemFont());
+text.Print("PAUSED", {10, 10}, COLOUR_WHITE);
+text.Printf({10, 24}, COLOUR_YELLOW, "Score: %d", score);
+```
+
+At z index 0 (the default) the text is HUD: it goes straight onto the GPU's chain, so it draws on top of whatever was chained before it. Print it after `Render()`, or it ends up under the world. This also works in a frame that only calls `Clear()`, like a loading scene. Any other z index puts the text in the ordering table with the world, and `Render()` comes after it. For a 1bpp or 2bpp font the colour is the colour you see, `0xFF` full brightness and `0x80` half. `Printf` formats into a 128-character buffer and cuts anything longer.
+
 
 ## Lighting
 

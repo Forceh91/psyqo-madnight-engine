@@ -10,8 +10,8 @@
 #include "../../render/colour.hh"
 #include "../../render/renderer.hh"
 
+#include "../../font/font_renderer.hh"
 #include "psyqo/advancedpad.hh"
-#include "psyqo/font.hh"
 
 static constexpr uint8_t debugInputMask = (1 << 0) | (1 << 1) | (1 << 2) | (1 << 3);
 
@@ -99,15 +99,14 @@ void DebugMenu::Draw(psyqo::GPU& gpu) {
 		return;
 	}
 
-	auto font = Renderer::Instance().SystemFont();
-	font->chainprintf(gpu, {.x = 3, .y = 3}, COLOUR_WHITE, "Debug Menu");
-	font->chainprintf(gpu, {.x = 3, .y = 18}, m_selectedDebugOption == 0 ? COLOUR_YELLOW : COLOUR_WHITE,
-					  "Raycast Distance:");
-	font->chainprintf(gpu, {.x = 3, .y = 33}, m_selectedDebugOption == 0 ? COLOUR_YELLOW : COLOUR_WHITE, "   < %d >",
-					  m_raycastDistance);
-	font->chainprintf(gpu, {.x = 3, .y = 48}, m_selectedDebugOption == 1 ? COLOUR_YELLOW : COLOUR_WHITE, "Debug HUD:");
-	font->chainprintf(gpu, {.x = 3, .y = 63}, m_selectedDebugOption == 1 ? COLOUR_YELLOW : COLOUR_WHITE, "   < %d >",
-					  m_displayDebugHUD);
+	FontRenderer font(Renderer::Instance().SystemFont());
+	font.Print("Debug Menu", {.x = 3, .y = 3}, COLOUR_WHITE);
+	font.Print("Raycast Distance:", {.x = 3, .y = 18}, m_selectedDebugOption == 0 ? COLOUR_YELLOW : COLOUR_WHITE);
+	font.Printf({.x = 3, .y = 33}, m_selectedDebugOption == 0 ? COLOUR_YELLOW : COLOUR_WHITE, "   < %d >",
+				m_raycastDistance);
+	font.Print("Debug HUD:", {.x = 3, .y = 48}, m_selectedDebugOption == 1 ? COLOUR_YELLOW : COLOUR_WHITE);
+	font.Printf({.x = 3, .y = 63}, m_selectedDebugOption == 1 ? COLOUR_YELLOW : COLOUR_WHITE, "   < %d >",
+				m_displayDebugHUD);
 }
 
 void DebugMenu::ResetInputCapture(void) {

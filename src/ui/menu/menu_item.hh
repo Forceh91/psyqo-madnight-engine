@@ -53,10 +53,10 @@ class MenuItem {
 	void Enable() { m_isEnabled = true; }
 	void Disable() { m_isEnabled = false; }
 	constexpr bool IsEnabled() { return m_isEnabled; }
-	void Render(const psyqo::Rect parentRect, const bool isSelected, psyqo::Font<100>* fallbackFont);
+	void Render(const psyqo::Rect parentRect, const bool isSelected, FontBin* fallbackFont);
 
 	void SetSpriteElement(const SpriteHUDElement& sprite) { m_sprite = sprite; }
-	void SetFont(psyqo::Font<100>* font) { m_text.SetFont(font); }
+	void SetFont(FontBin* font) { m_text.SetFont(font); }
 	void SetTextElement(const TextHUDElement& text) { m_text = text; }
 	void SetText(const eastl::string_view& text) { m_text.SetDisplayText(text); }
 	void SetTextColour(const psyqo::Color colour) { m_text.SetColour(colour); }

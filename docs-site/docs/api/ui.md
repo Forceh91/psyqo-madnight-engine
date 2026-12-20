@@ -59,7 +59,7 @@ lives->SetDisplayText("Lives: 3");
 lives->SetColour(COLOUR_WHITE);
 ```
 
-The colour defaults to [`COLOUR_WHITE`](./render#colour-constants). If you never call `SetFont`, the element uses the menu's default font, or the system font (`Renderer::Instance().SystemFont()`), and keeps using it from then on. `SetPositionSize` moves it, and `Enable()`/`Disable()` show and hide it.
+The colour defaults to [`COLOUR_WHITE`](./render#colour-constants). `SetFont` takes a `FontBin*`, from `FontManager::LoadFont` or `Renderer::Instance().SystemFont()`. If you never call it, the element uses the menu's default font (`Menu::SetDefaultFont`), or the [system font](./render#text-and-the-system-font), and keeps using it from then on. The text is drawn as HUD (z index 0), so render the HUD after `Renderer::Render()`. `SetPositionSize` moves it, and `Enable()`/`Disable()` show and hide it.
 
 Limits:
 
