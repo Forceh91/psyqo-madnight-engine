@@ -61,7 +61,7 @@ void FontRenderer::Print(const eastl::string_view& text, const psyqo::Vertex& po
 				cursor.y += m_font->header.lineHeight;
 			}
 
-			visualLineLength += spaceAdvance + wordLength;
+			visualLineLength += visualLineLength > 0 ? spaceAdvance + wordLength : wordLength;
 
 			if (wordEndPos == eastl::string_view::npos) {
 				break;
