@@ -30,16 +30,16 @@ Then `fileCount` entries, each:
 | type | uint8_t | 1 | A `LoadFileType` value, see below. |
 | nameLen | uint8_t | 1 | Length of `name` in bytes. |
 | name | char[nameLen] | nameLen | Archive-relative path. **Not** null-terminated on the wire. |
-| vramX | uint16_t | 2 | TEXTURE and TEXTURE_EXTRA entries only. `0xFFFF` means take it from the TIM. |
-| vramY | uint16_t | 2 | TEXTURE and TEXTURE_EXTRA entries only. `0xFFFF` means take it from the TIM. |
-| clutX | uint16_t | 2 | TEXTURE and TEXTURE_EXTRA entries only. `0xFFFF` means take it from the TIM. |
-| clutY | uint16_t | 2 | TEXTURE and TEXTURE_EXTRA entries only. `0xFFFF` means take it from the TIM. |
+| vramX | uint16_t | 2 | TEXTURE, TEXTURE_EXTRA and FONT entries only. For textures, `0xFFFF` means take it from the TIM. |
+| vramY | uint16_t | 2 | TEXTURE, TEXTURE_EXTRA and FONT entries only. For textures, `0xFFFF` means take it from the TIM. |
+| clutX | uint16_t | 2 | TEXTURE, TEXTURE_EXTRA and FONT entries only. For textures, `0xFFFF` means take it from the TIM. |
+| clutY | uint16_t | 2 | TEXTURE, TEXTURE_EXTRA and FONT entries only. For textures, `0xFFFF` means take it from the TIM. |
 | flags | uint32_t | 4 | TEXTURE_EXTRA entries only. Passed to `LoadTIM` as `userFlags`, see below. |
 
 ### Texture placement
 
-The four placement values are present only when `type` is TEXTURE or TEXTURE_EXTRA. Every other
-type ends its entry after the name.
+The four placement values are present only when `type` is TEXTURE, TEXTURE_EXTRA or FONT. Every
+other type ends its entry after the name. Font placement is described [below](#font-placement).
 
 `vramX`/`vramY` are where the image goes in VRAM, `clutX`/`clutY` where its palette goes.
 They are passed straight through to `TextureManager::LoadTIM`, which does no automatic
@@ -60,6 +60,15 @@ Set `flags` to 1 for a texture with holes (transparent texels you can see throug
 fog is drawn on the texels and not on the holes. Textures used by an object with
 `RF_QUICK_ADVANCED_FOG` need it too, holes or not; see [quick advanced fog](../api/render#quick-advanced-fog)
 for why.
+
+### Font placement
+
+For a FONT entry, `vramX`/`vramY` are where the glyph atlas goes and `clutX`/`clutY` where its
+first CLUT goes; there is no TIM to take them from, so `0xFFFF` is not allowed. `vramX` must be a
+multiple of 64 (the atlas is a full texture page wide) and the atlas must not cross the bottom of
+its page (`vramY % 256` plus the atlas height at most 256). `clutX` must be a multiple of 16. A
+1bpp font uses 4 CLUT rows from `clutY` down, a 2bpp font 2, and a 4bpp font 1. See the
+[FONTBIN format](fontbin) for the rest.
 
 ## Types
 
