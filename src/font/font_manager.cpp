@@ -30,6 +30,13 @@ psyqo::Coroutine<> FontManager::LoadFont(const eastl::string_view& name, uint16_
 		co_return;
 	}
 
+	if (size < sizeof(FontHeader)) {
+		buffer.clear();
+		m_pool.Free(fontIx);
+		printf("FONT: File size is smaller than expected for this font, aborting load.\n");
+		co_return;
+	}
+
 	auto* pFont = m_pool.Get(fontIx);
 	*pFont = {};
 
@@ -61,6 +68,15 @@ psyqo::Coroutine<> FontManager::LoadFont(const eastl::string_view& name, uint16_
 		*pFont = {};
 		buffer.clear();
 		m_pool.Free(fontIx);
+		co_return;
+	}
+
+	auto expected = sizeof(FontHeader) + 10 * pFont->header.glyphCount + (pFont->header.glyphCount & 1 ? 2 : 0) +
+					pFont->header.atlasWidth / 2 * pFont->header.atlasHeight + (pFont->header.bpp == 4 ? 32 : 0);
+	if (size < expected) {
+		buffer.clear();
+		m_pool.Free(fontIx);
+		printf("FONT: File size is smaller than expected for this font, aborting load.\n");
 		co_return;
 	}
 
