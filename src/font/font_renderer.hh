@@ -36,7 +36,7 @@ class FontRenderer final {
 	// left/right/centre aligned text
 	void SetTextAlignment(const TextAlignment alignment) { m_alignment = alignment; }
 
-	// breaks words, doesn't keep them intact
+	// wraps when it finds a word that won't fit
 	void SetAutoWrap(const bool wrap) { m_autoWrap = wrap; }
 
 	void SetMaxWidth(const uint16_t width) { m_maxWidth = width; }

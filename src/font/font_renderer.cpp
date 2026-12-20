@@ -1,5 +1,4 @@
 #include "font_renderer.hh"
-#include "../render/clip.hh"
 #include "../render/renderer.hh"
 #include "EASTL/string_view.h"
 
@@ -18,6 +17,13 @@ void FontRenderer::Print(const eastl::string_view& text, const psyqo::Vertex& po
 	auto* first = m_font->codepoints;
 	auto* last = m_font->codepoints + m_font->header.glyphCount;
 
+	// find how much a space advances things by
+	auto* it = eastl::binary_search_i(first, last, (uint16_t)(uint8_t)' ');
+	auto spaceAdvance = 0;
+	if (it != last) {
+		spaceAdvance = m_font->glyphs[it - first].advance;
+	}
+
 	// first step is break this down into line by line
 	size_t lineStartPos = 0, lineEndPos = 0;
 	while (lineStartPos <= text.length()) {
@@ -25,8 +31,7 @@ void FontRenderer::Print(const eastl::string_view& text, const psyqo::Vertex& po
 		auto line = (lineEndPos == eastl::string_view::npos) ? text.substr(lineStartPos)
 															 : text.substr(lineStartPos, lineEndPos - lineStartPos);
 
-		auto visualLineStartPos = 0, spaceAdvance = 0, visualLineLength = 0, wordStartPos = 0, wordEndPos = 0,
-			 prevWordEndPos = 0;
+		size_t visualLineStartPos = 0, visualLineLength = 0, wordStartPos = 0, wordEndPos = 0, prevWordEndPos = 0;
 		while (wordStartPos <= line.length()) {
 			wordEndPos = line.find(' ', wordStartPos);
 			auto word = (wordEndPos == eastl::string_view::npos) ? line.substr(wordStartPos)
@@ -54,10 +59,9 @@ void FontRenderer::Print(const eastl::string_view& text, const psyqo::Vertex& po
 
 				cursor.x = pos.x;
 				cursor.y += m_font->header.lineHeight;
-
-			} else {
-				visualLineLength += spaceAdvance + wordLength;
 			}
+
+			visualLineLength += spaceAdvance + wordLength;
 
 			if (wordEndPos == eastl::string_view::npos) {
 				break;
@@ -115,12 +119,6 @@ uint16_t FontRenderer::Measure(const eastl::string_view& text) {
 		}
 
 		auto& glyph = m_font->glyphs[it - first];
-
-		// handle the auto wrap creating new lines
-		if (m_autoWrap && (width + glyph.advance) > SCREEN_SPACE.size.w) {
-			break;
-		}
-
 		width += glyph.advance;
 	}
 
