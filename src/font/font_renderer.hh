@@ -29,6 +29,7 @@ class FontRenderer final {
 
 	// if you specify z index as 0 (the default) then its classed as HUD, otherwise its drawn in the world
 	// make sure you call `Renderer::Instance().Render` AFTER this
+	// note that `colour` has no impact on 4bpp fonts as those will come with their own baked in colours
 	void Print(const eastl::string_view& text, const psyqo::Vertex& pos, const psyqo::Color colour,
 			   const uint32_t zIndex = 0);
 	void Print(const eastl::string_view& text, const psyqo::Vertex& pos);
