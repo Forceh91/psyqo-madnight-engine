@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "../render/clip.hh"
 #include "font_manager.hh"
 
 #include <EASTL/string_view.h>
@@ -38,13 +39,18 @@ class FontRenderer final {
 	// breaks words, doesn't keep them intact
 	void SetAutoWrap(const bool wrap) { m_autoWrap = wrap; }
 
+	void SetMaxWidth(const uint16_t width) { m_maxWidth = width; }
+
   private:
 	// returns the length of the current line
 	uint16_t Measure(const eastl::string_view& text);
+	void DrawLine(const eastl::string_view& text, const psyqo::Vertex cursorPos, const psyqo::Color colour,
+				  const uint32_t zIndex);
 
 	FontBin* m_font = nullptr;
 	psyqo::Color m_colour = {200, 200, 200};
 	uint32_t m_zIndex = 0;
 	TextAlignment m_alignment = TextAlignment::LEFT;
 	bool m_autoWrap = false;
+	uint16_t m_maxWidth = SCREEN_SPACE.size.w;
 };

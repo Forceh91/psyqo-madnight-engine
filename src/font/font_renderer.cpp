@@ -1,6 +1,7 @@
 #include "font_renderer.hh"
 #include "../render/clip.hh"
 #include "../render/renderer.hh"
+#include "EASTL/string_view.h"
 
 #include <EASTL/algorithm.h>
 
@@ -10,6 +11,7 @@
 
 void FontRenderer::Print(const eastl::string_view& text, const psyqo::Vertex& pos, const psyqo::Color colour,
 						 const uint32_t zIndex) {
+
 	auto& renderInstance = Renderer::Instance();
 
 	auto cursor = pos;
@@ -17,59 +19,69 @@ void FontRenderer::Print(const eastl::string_view& text, const psyqo::Vertex& po
 	auto* last = m_font->codepoints + m_font->header.glyphCount;
 
 	// first step is break this down into line by line
-	size_t startPos = 0, endPos = 0;
-	while (startPos <= text.length()) {
-		endPos = text.find('\n', startPos);
-		auto line =
-			(endPos == eastl::string_view::npos) ? text.substr(startPos) : text.substr(startPos, endPos - startPos);
+	size_t lineStartPos = 0, lineEndPos = 0;
+	while (lineStartPos <= text.length()) {
+		lineEndPos = text.find('\n', lineStartPos);
+		auto line = (lineEndPos == eastl::string_view::npos) ? text.substr(lineStartPos)
+															 : text.substr(lineStartPos, lineEndPos - lineStartPos);
 
-		// measure how long the line is
-		auto length = Measure(line);
+		auto visualLineStartPos = 0, spaceAdvance = 0, visualLineLength = 0, wordStartPos = 0, wordEndPos = 0,
+			 prevWordEndPos = 0;
+		while (wordStartPos <= line.length()) {
+			wordEndPos = line.find(' ', wordStartPos);
+			auto word = (wordEndPos == eastl::string_view::npos) ? line.substr(wordStartPos)
+																 : line.substr(wordStartPos, wordEndPos - wordStartPos);
+
+			auto wordLength = Measure(word);
+
+			// are we auto wrapping?
+			if (m_autoWrap && visualLineLength > 0 && (visualLineLength + spaceAdvance + wordLength) > m_maxWidth) {
+				auto visuaLine = line.substr(visualLineStartPos, prevWordEndPos - visualLineStartPos);
+				auto visualLineWidth = Measure(visuaLine);
+
+				// handle text alignment
+				if (m_alignment == TextAlignment::RIGHT) {
+					cursor.x -= visualLineWidth;
+				} else if (m_alignment == TextAlignment::CENTRE) {
+					cursor.x -= (visualLineWidth / 2);
+				}
+
+				DrawLine(visuaLine, cursor, colour, zIndex);
+
+				// prepare the next line
+				visualLineStartPos = wordStartPos;
+				visualLineLength = 0;
+
+				cursor.x = pos.x;
+				cursor.y += m_font->header.lineHeight;
+
+			} else {
+				visualLineLength += spaceAdvance + wordLength;
+			}
+
+			if (wordEndPos == eastl::string_view::npos) {
+				break;
+			}
+
+			// ready for the next word
+			wordStartPos = wordEndPos + 1;
+			prevWordEndPos = wordEndPos;
+		}
+
+		auto remaining = line.substr(visualLineStartPos);
+		auto remainingWidth = Measure(remaining);
 
 		// handle text alignment
 		if (m_alignment == TextAlignment::RIGHT) {
-			cursor.x -= length;
+			cursor.x -= remainingWidth;
 		} else if (m_alignment == TextAlignment::CENTRE) {
-			cursor.x -= (length / 2);
+			cursor.x -= (remainingWidth / 2);
 		}
 
-		// then we can go character by character
-		for (auto c : line) {
-			// make sure the character exists
-			auto* it = eastl::binary_search_i(first, last, (uint16_t)(uint8_t)c);
-			if (it == last) {
-				continue;
-			}
-
-			auto& glyph = m_font->glyphs[it - first];
-
-			// we dont draw anything for a space, just skip the cursor ahead
-			if (glyph.w == 0) {
-				cursor.x += glyph.advance;
-				continue;
-			}
-
-			// if the cursor will end past the screen, wrap around
-			if (m_autoWrap && (cursor.x + glyph.advance) > SCREEN_SPACE.size.w) {
-				cursor.x = m_alignment == TextAlignment::LEFT ? pos.x : pos.x - length;
-				cursor.y += m_font->header.lineHeight;
-			}
-
-			// setup the sprite in the ordering table, and move the cursor ahead
-			auto& sprite = renderInstance.CurrentBumpAllocator().allocateFragment<psyqo::Prim::Sprite>();
-			sprite.primitive.position = {static_cast<int16_t>(cursor.x + glyph.xOffset),
-										 static_cast<int16_t>(cursor.y + glyph.yOffset)};
-			sprite.primitive.size = {glyph.w, glyph.h};
-			sprite.primitive.setColor(colour);
-			sprite.primitive.texInfo = {glyph.u, glyph.v, m_font->clut[(uint8_t)glyph.plane]};
-
-			renderInstance.CurrentOrderingTable().insert(sprite, zIndex);
-
-			cursor.x += glyph.advance;
-		}
+		DrawLine(remaining, cursor, colour, zIndex);
 
 		// reached the end, nothing left to do
-		if (endPos == eastl::string_view::npos) {
+		if (lineEndPos == eastl::string_view::npos) {
 			break;
 		}
 
@@ -78,7 +90,7 @@ void FontRenderer::Print(const eastl::string_view& text, const psyqo::Vertex& po
 		cursor.y += m_font->header.lineHeight;
 
 		// and the string pos onto the next character
-		startPos = endPos + 1;
+		lineStartPos = lineEndPos + 1;
 	}
 
 	auto& tpage = renderInstance.CurrentBumpAllocator().allocateFragment<psyqo::Prim::TPage>();
@@ -113,4 +125,42 @@ uint16_t FontRenderer::Measure(const eastl::string_view& text) {
 	}
 
 	return width;
+}
+
+void FontRenderer::DrawLine(const eastl::string_view& line, const psyqo::Vertex cursorPos, const psyqo::Color colour,
+							const uint32_t zIndex) {
+	auto& renderInstance = Renderer::Instance();
+	auto cursor = cursorPos;
+
+	auto* first = m_font->codepoints;
+	auto* last = m_font->codepoints + m_font->header.glyphCount;
+
+	// then we can go character by character
+	for (auto c : line) {
+		// make sure the character exists
+		auto* it = eastl::binary_search_i(first, last, (uint16_t)(uint8_t)c);
+		if (it == last) {
+			continue;
+		}
+
+		auto& glyph = m_font->glyphs[it - first];
+
+		// we dont draw anything for a space, just skip the cursor ahead
+		if (glyph.w == 0) {
+			cursor.x += glyph.advance;
+			continue;
+		}
+
+		// setup the sprite in the ordering table, and move the cursor ahead
+		auto& sprite = renderInstance.CurrentBumpAllocator().allocateFragment<psyqo::Prim::Sprite>();
+		sprite.primitive.position = {static_cast<int16_t>(cursor.x + glyph.xOffset),
+									 static_cast<int16_t>(cursor.y + glyph.yOffset)};
+		sprite.primitive.size = {glyph.w, glyph.h};
+		sprite.primitive.setColor(colour);
+		sprite.primitive.texInfo = {glyph.u, glyph.v, m_font->clut[(uint8_t)glyph.plane]};
+
+		renderInstance.CurrentOrderingTable().insert(sprite, zIndex);
+
+		cursor.x += glyph.advance;
+	}
 }
