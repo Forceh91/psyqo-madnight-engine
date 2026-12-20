@@ -99,7 +99,7 @@ def parse_source(path: Path):
             if type_name == "texture" or type_name == "font":
                 if len(extra_fields) != 4:
                     raise SourceError(
-                        f"line {lineno}: texture requires 4 extra fields "
+                        f"line {lineno}: {type_name} requires 4 extra fields "
                         f"(vramX vramY clutX clutY), got {len(extra_fields)}"
                     )
                 def placement(v):

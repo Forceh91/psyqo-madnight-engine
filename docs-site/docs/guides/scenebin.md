@@ -74,6 +74,7 @@ for why.
 | 4 | COLBIN | `colbin` | `.colbin` | `ColbinManager::LoadColbin` |
 | 5 | VAG | `vag` | `.VAG` | `SoundManager::LoadVAGFile` |
 | 6 | TEXTURE_EXTRA | `texture_extra` | `.TIM` | `TextureManager::LoadTIM` |
+| 7 | FONT | `font` | `.fontbin` | `FontManager::LoadFont` |
 | 255 | SCENE | not emitted, see below | `.scenebin` | `SceneLoader::LoadScene`, recursively |
 
 "Loaded by" names the method that ultimately handles each type; as of v0.0.1 these are instance methods on `MadnightEngine`'s manager members (e.g. `g_madnightEngine.m_meshManager.LoadMesh`), not static calls — see [Updating the Engine → v0.0.1](../getting-started/updating-the-engine#v001-instance-based-managers).
