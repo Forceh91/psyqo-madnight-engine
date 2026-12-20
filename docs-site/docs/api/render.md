@@ -162,7 +162,7 @@ m_camera->SetAngle(eastl::clamp(pitch, -0.3_pi, 0.3_pi), angle->y + (rotationY >
 
 `src/render/renderer.hh`
 
-Singleton owning the GPU ordering tables, per-frame bump allocator, and all high-level draw calls. Built around `psyqo::OrderingTable` (depth-sorted draw commands) and a per-frame [`psyqo::BumpAllocator`](https://github.com/grumpycoders/pcsx-redux) (no per-frame heap allocation — everything is carved out of a fixed 125,000-byte arena, doubled across the two frame buffers).
+Singleton owning the GPU ordering tables, per-frame bump allocator, and all high-level draw calls. Built around `psyqo::OrderingTable` (depth-sorted draw commands) and a per-frame [`psyqo::BumpAllocator`](https://github.com/grumpycoders/pcsx-redux) (no per-frame heap allocation — everything is carved out of a fixed 130,000-byte arena, doubled across the two frame buffers).
 
 ```cpp
 class Renderer final {
@@ -200,7 +200,7 @@ Key constants (`src/render/renderer.hh`):
 | Constant | Value | Purpose |
 | --- | --- | --- |
 | `ORDERING_TABLE_SIZE` | 3,000 | Depth buckets in each frame's ordering table |
-| `BUMP_ALLOCATOR_BYTES` | 125,000 | Per-frame draw-command arena (x2 for double buffering) |
+| `BUMP_ALLOCATOR_BYTES` | 130,000 | Per-frame draw-command arena (x2 for double buffering). 5,000 of it is for text: 20 bytes per glyph drawn and 8 per `Print` |
 | `SUBDIVISION_MIN_DISTANCE` | 1 | A face is only subdivided if at least one corner's view-space depth is this or more |
 | `SUBDIVISION_MAX_DISTANCE` | 750 | and at least one corner's view-space depth is this or less. Subdivision reduces perspective warping on large textured quads/tris |
 | `SUBDIVISION_SCREEN_CUTOFF` | 32 | A node whose longer side on screen is under this many pixels is not split further (0 turns it off) |
@@ -239,7 +239,7 @@ void GameplayScene::frame() {
 - `RenderSprite` draws a single 2D sprite, a region of a `TimFile` given by `uv` and placed at `rect`, straight to the screen, outside the ordering table. Up to 40 `RenderSprite` calls are supported per frame: `m_tpages`/`m_sprites` are fixed 40-entry arrays, indexed by `m_currentSpriteFragment`, which resets once per frame inside `Process()`.
 
 :::caution[Bump allocator exhaustion is unguarded outside the subdivision path]
-`OrderingTable::insert` clamps silently to a valid bucket in its default `Safe` mode. `BumpAllocator::allocateFragment`, used for the per-frame 125,000-byte arena, behaves the opposite way in its default `Safe` mode: it calls `Kernel::assert` and hard-crashes once the arena is exhausted. `SubdivideTexturedQuad`/`SubdivideTexturedTriangle` check `remaining()` first and fall back to inserting the polygon unsubdivided when there isn't room; the plain per-object, per-billboard, and per-particle fragment allocations elsewhere in `RenderGameObjects`/`RenderBillboards`/`RenderParticles` don't, so a scene that overflows the arena outside the subdivision path will assert.
+`OrderingTable::insert` clamps silently to a valid bucket in its default `Safe` mode. `BumpAllocator::allocateFragment`, used for the per-frame 130,000-byte arena, behaves the opposite way in its default `Safe` mode: it calls `Kernel::assert` and hard-crashes once the arena is exhausted. `SubdivideTexturedQuad`/`SubdivideTexturedTriangle` check `remaining()` first and fall back to inserting the polygon unsubdivided when there isn't room; the plain per-object, per-billboard, and per-particle fragment allocations elsewhere in `RenderGameObjects`/`RenderBillboards`/`RenderParticles` don't, so a scene that overflows the arena outside the subdivision path will assert.
 :::
 
 :::note[Removed]
@@ -463,7 +463,7 @@ How it draws, and what that means for you:
 - An untextured face is always a single primitive, with its colour already blended as `vertex * (1 - t) + fog * t`.
 - A texture with holes (transparent texels) has to be loaded with flag 1, so the fog is drawn on its texels and not over the holes. Each partly fogged face using it costs eight GPU commands, three of them polygons, instead of two. See [Textures](./textures) for how to load with flag 1, and the [SCENEBIN guide](../guides/scenebin#texture-extra-placement) for doing it from a manifest.
 
-The extra commands come out of the same 125,000-byte per-frame arena as everything else, so a scene that fits without fog may not fit with it (see the bump allocator note under [Renderer](#renderer)). For detailed models, [quick advanced fog](#quick-advanced-fog) trades some accuracy for a much lower cost.
+The extra commands come out of the same 130,000-byte per-frame arena as everything else, so a scene that fits without fog may not fit with it (see the bump allocator note under [Renderer](#renderer)). For detailed models, [quick advanced fog](#quick-advanced-fog) trades some accuracy for a much lower cost.
 
 ### Quick advanced fog
 

@@ -241,7 +241,12 @@ uint32_t Renderer::Process(void) {
 	// start this frame's allocator again. it is reset here rather than in `Render` so that anything allocated from
 	// it between `Process` and `Render` (text from a `FontRenderer`, for instance) is not written over, and so that
 	// scenes which never call `Render` (loading screens) still get a fresh one each frame
-	m_allocators[m_gpu.getParity()].reset();
+	auto& allocator = m_allocators[m_gpu.getParity()];
+
+	// it still holds everything the last frame drawn to this buffer allocated, so that is the whole frame's usage
+	m_lastFrameAllocatorBytes = allocator.used();
+	m_peakAllocatorBytes = eastl::max(m_peakAllocatorBytes, m_lastFrameAllocatorBytes);
+	allocator.reset();
 
 	// give back the delta time
 	return deltaTime;
