@@ -772,7 +772,8 @@ void Renderer::RenderParticles(uint32_t deltaTime, const psyqo::Matrix33& camera
 				if (texture) {
 					auto& sprite = allocator.allocateFragment<psyqo::Prim::Sprite>();
 					// update sprite with clut/uv data
-					sprite.primitive.texInfo.clut = psyqo::PrimPieces::ClutIndex(texture->clutX, texture->clutY);
+					sprite.primitive.texInfo.clut = psyqo::PrimPieces::ClutIndex(
+						psyqo::Vertex{{.x = int16_t(texture->clutX), .y = int16_t(texture->clutY)}});
 
 					// as particles can be quads they have 4 lots of uv data, so just take the first one
 					sprite.primitive.texInfo.u = particle.uv()[0].u;
@@ -959,7 +960,8 @@ void Renderer::RenderSprite(const TimFile* texture, const psyqo::Rect rect, cons
 
 	// set its clut if it has one
 	if (texture->hasClut) {
-		sprite.primitive.texInfo.clut = psyqo::PrimPieces::ClutIndex(texture->clutX, texture->clutY);
+		sprite.primitive.texInfo.clut =
+			psyqo::PrimPieces::ClutIndex(psyqo::Vertex{{.x = int16_t(texture->clutX), .y = int16_t(texture->clutY)}});
 	}
 
 	// set the uv data
