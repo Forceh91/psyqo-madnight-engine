@@ -8,8 +8,8 @@ sidebar_position: 6
 A proportional bitmap font: per-glyph metrics, a sorted codepoint table, and a 4bpp atlas
 that holds either 4 planes of 1bpp glyphs (or 2 planes of 2bpp glyphs) on top of each other,
 or one plane of full 4bpp glyphs with the font's own 16-colour palette.
-Produced by `tools/font_baker.py` from a TTF/OTF, plus optional PNG icons for things like
-controller buttons.
+Produced by `tools/font_baker.py` from a TTF/OTF or a hand-drawn PNG glyph grid, plus optional
+PNG icons for things like controller buttons.
 
 Every multi-byte field is little-endian. The layout has no implicit padding except the one
 alignment step noted below.
@@ -112,3 +112,30 @@ preview.
 
 At 4bpp, every colour used by the glyphs and icons shares the 15 palette slots. If there are
 more, the tool quantises them down and says so; check the preview.
+
+### From a PNG grid
+
+A hand-drawn bitmap font is a PNG with one glyph per cell, left to right then top to bottom,
+the top left cell being `--first`. Give `--grid` and `--cell` instead of a font and a size:
+
+```
+python3 tools/font_baker.py --grid keys.png --cell 6x8 --first 0x20 -o cdrom/assets/keys.fontbin --preview keys-preview.png
+```
+
+A pixel is on where its alpha is at or above `--threshold`, or its luminance when the PNG has no
+alpha. At `--bpp 2` partial alpha keeps its level, and at `--bpp 4` the glyphs keep the PNG's own
+colours. Each glyph is cropped to its ink and keeps its row in the cell as `yOffset`. Empty cells
+are skipped, except the space, which is always in the font.
+
+| Option | Meaning |
+|---|---|
+| `--grid PNG` | The glyph sheet. |
+| `--cell WxH` | Cell size in pixels. `lineHeight` is `H` unless `--line-height` is given. |
+| `--first CP` | Codepoint of the top left cell. Default `0x20`. |
+| `--columns N` | Cells per row. Default: as many as fit the PNG's width. |
+| `--spacing PX` | Proportional: a glyph advances its ink width plus this. Default 1. |
+| `--fixed-advance PX` | Monospace: every glyph advances `PX` and keeps its column in the cell. |
+| `--space-advance PX` | The space's advance. Default `--fixed-advance`, else half the cell width. |
+| `--baseline PX` | `baseline` in the header, where `--icon` glyphs sit. Default the cell height. |
+
+`--chars`, `--gradient`, `--outline` and `--shadow` do not apply to a grid.

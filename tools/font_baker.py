@@ -13,6 +13,11 @@ Extra glyphs (button icons and so on) are PNGs given as CODEPOINT=PATH. Any
 pixel with alpha >= 128 (or, without alpha, luminance >= 128) is "on".
 
     --icon 0xE000=icons/cross.png --icon 0xE001=icons/circle.png
+
+A hand-drawn bitmap font is a PNG grid instead of a TTF: one glyph per cell, left to right
+then top to bottom, starting at --first. Each glyph is cropped to its ink.
+
+    python3 tools/font_baker.py --grid keys.png --cell 6x8 --first 0x20 -o keys.fontbin
 """
 
 import argparse
@@ -224,7 +229,85 @@ def check_u8(name, cp, v):
     return v
 
 
+def parse_cell(text):
+    try:
+        w, h = (int(v) for v in text.lower().split("x"))
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r}: expected WxH")
+    if w < 1 or h < 1:
+        raise argparse.ArgumentTypeError(f"{text!r}: cell must be at least 1x1")
+    return w, h
+
+
+def grid_glyphs(args):
+    """Glyphs cut from a PNG grid: one per cell, left to right then top to bottom from --first.
+    Empty cells are skipped, except the space, which gets --space-advance."""
+    cw, ch = args.cell
+    src = Image.open(args.grid)
+    has_alpha = src.mode in ("RGBA", "LA") or "transparency" in src.info
+    rgba = src.convert("RGBA")
+    mask = rgba.getchannel("A") if has_alpha else src.convert("L")
+    columns = args.columns or src.width // cw
+    if columns < 1 or columns * cw > src.width:
+        raise SystemExit(f"{args.grid}: {columns} columns of {cw} pixels do not fit its width {src.width}")
+    count = columns * (src.height // ch)
+    if args.fixed_advance:
+        space_advance = args.space_advance or args.fixed_advance
+    else:
+        space_advance = args.space_advance or cw // 2
+    glyphs = {}
+    for i in range(count):
+        cp = args.first + i
+        x0, y0 = (i % columns) * cw, (i // columns) * ch
+        box = (x0, y0, x0 + cw, y0 + ch)
+        if args.bpp == 4:
+            cell, cell_mask = rgba.crop(box), mask.crop(box)
+            pixels = {(x, y): cell.getpixel((x, y))[:3] for y in range(ch) for x in range(cw)
+                      if cell_mask.getpixel((x, y)) >= args.threshold}
+            rows, dx, dy = grid_from_pixels(pixels) if pixels else ([], 0, 0)
+        else:
+            rows, dx, dy = trim(quantize(mask.crop(box), args.bpp, args.threshold))
+        if not rows:
+            if cp == 0x20:
+                glyphs[cp] = dict(rows=[], x=0, y=0, advance=space_advance)
+            continue
+        if args.fixed_advance:
+            # Monospace: the glyph keeps its place in the cell.
+            x, advance = dx, args.fixed_advance
+        else:
+            x, advance = 0, len(rows[0]) + args.spacing
+        if cp == 0x20:
+            advance = space_advance
+        glyphs[cp] = dict(rows=rows, x=x, y=dy, advance=advance)
+    if 0x20 not in glyphs:
+        glyphs[0x20] = dict(rows=[], x=0, y=0, advance=space_advance)
+    return glyphs
+
+
 def build(args):
+    if args.grid:
+        cw, ch = args.cell
+        ascent = args.baseline or ch
+        line_height = args.line_height or ch
+        glyphs = grid_glyphs(args)
+    else:
+        glyphs, ascent, line_height = ttf_glyphs(args)
+    for spec in args.icon:
+        cp_text, path = spec.split("=", 1)
+        cp = int(cp_text, 0)
+        if args.bpp == 4:
+            rows, xo, yo, adv = render_icon_colour(path, ascent)
+        else:
+            rows, xo, yo, adv = render_icon(path, args.bpp, args.threshold, ascent)
+        glyphs[cp] = dict(rows=rows, x=xo, y=yo, advance=adv)
+    if not glyphs:
+        raise SystemExit("no glyphs")
+    if len(glyphs) > 0xFFFF or max(glyphs) > 0xFFFF:
+        raise SystemExit("codepoints must be in the BMP (<= 0xFFFF)")
+    return write(args, glyphs, ascent, line_height)
+
+
+def ttf_glyphs(args):
     font = ImageFont.truetype(args.font, args.size)
     ascent, descent = font.getmetrics()
     line_height = args.line_height or (ascent + descent)
@@ -244,19 +327,12 @@ def build(args):
         else:
             rows, xo, yo, adv = render_ttf_glyph(font, ch, args.bpp, args.threshold)
         glyphs[cp] = dict(rows=rows, x=xo, y=yo, advance=adv)
-    for spec in args.icon:
-        cp_text, path = spec.split("=", 1)
-        cp = int(cp_text, 0)
-        if args.bpp == 4:
-            rows, xo, yo, adv = render_icon_colour(path, ascent)
-        else:
-            rows, xo, yo, adv = render_icon(path, args.bpp, args.threshold, ascent)
-        glyphs[cp] = dict(rows=rows, x=xo, y=yo, advance=adv)
     if missing:
         print("skipped (not in font): " + " ".join(f"U+{c:04X}" for c in missing), file=sys.stderr)
-    if len(glyphs) > 0xFFFF or max(glyphs) > 0xFFFF:
-        raise SystemExit("codepoints must be in the BMP (<= 0xFFFF)")
+    return glyphs, ascent, line_height
 
+
+def write(args, glyphs, ascent, line_height):
     planes = 4 // args.bpp
     height = pack(glyphs, planes)
 
@@ -383,8 +459,8 @@ def preview(data, path, text, scale):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("font", help="TTF/OTF file")
-    p.add_argument("size", type=int, help="pixel size passed to the rasteriser")
+    p.add_argument("font", nargs="?", help="TTF/OTF file (not with --grid)")
+    p.add_argument("size", nargs="?", type=int, help="pixel size passed to the rasteriser")
     p.add_argument("-o", "--output", required=True)
     p.add_argument("--bpp", type=int, choices=(1, 2, 4), default=1,
                    help="1 or 2: CLUT-selected planes, coloured at draw time. 4: one plane with the "
@@ -402,10 +478,32 @@ def main():
     p.add_argument("--threshold", type=int, default=128,
                    help="1bpp and 4bpp: coverage at or above this is 'on' (default 128)")
     p.add_argument("--line-height", type=int, default=0, help="override the font's line height")
+    g = p.add_argument_group("PNG grid source, instead of a TTF")
+    g.add_argument("--grid", metavar="PNG", help="glyphs drawn one per cell, left to right then top to bottom")
+    g.add_argument("--cell", type=parse_cell, metavar="WxH", help="cell size in pixels")
+    g.add_argument("--first", type=lambda v: int(v, 0), default=0x20, metavar="CODEPOINT",
+                   help="codepoint of the top left cell (default 0x20)")
+    g.add_argument("--columns", type=int, default=0, help="cells per row (default: as many as fit the width)")
+    g.add_argument("--spacing", type=int, default=1, metavar="PX", help="added to each glyph's ink width (default 1)")
+    g.add_argument("--fixed-advance", type=int, default=0, metavar="PX",
+                   help="monospace: every glyph advances this far and keeps its place in the cell")
+    g.add_argument("--space-advance", type=int, default=0, metavar="PX",
+                   help="advance of the space (default: --fixed-advance, else half the cell width)")
+    g.add_argument("--baseline", type=int, default=0, metavar="PX",
+                   help="baseline from the top of the cell, where --icon glyphs sit (default: cell height)")
     p.add_argument("--preview", help="write a PNG drawn back from the output file")
     p.add_argument("--preview-text", default="The quick brown fox jumps\nover the lazy dog. 0123456789\n!?@#$%&*()[]{}<>+-=/\\\"'")
     p.add_argument("--preview-scale", type=int, default=3)
     args = p.parse_args()
+    if args.grid:
+        if args.font is not None:
+            p.error("give either a TTF/OTF and a size or --grid, not both")
+        if not args.cell:
+            p.error("--grid needs --cell")
+        if args.gradient or args.outline or args.shadow:
+            p.error("--gradient, --outline and --shadow apply to TTF fonts; a grid keeps its own colours")
+    elif args.font is None or args.size is None:
+        p.error("give a TTF/OTF and a size, or --grid")
     data = build(args)
     if args.preview:
         preview(data, args.preview, args.preview_text, args.preview_scale)
