@@ -659,7 +659,8 @@ void Renderer::RenderBillboards(uint32_t deltaTime, const psyqo::Matrix33& camer
 
 			quad.primitive.tpage = tpage;
 			if (texture->hasClut) {
-				quad.primitive.clutIndex = {texture->clutX, texture->clutY};
+				quad.primitive.clutIndex = psyqo::PrimPieces::ClutIndex(
+					psyqo::Vertex{{.x = int16_t(texture->clutX), .y = int16_t(texture->clutY)}});
 			}
 
 			auto uvA = billboard->uv()[0];
@@ -897,7 +898,8 @@ void Renderer::RenderParticles(uint32_t deltaTime, const psyqo::Matrix33& camera
 
 					// set its clut if it has one
 					if (texture->hasClut) {
-						quad.primitive.clutIndex = {texture->clutX, texture->clutY};
+						quad.primitive.clutIndex = psyqo::PrimPieces::ClutIndex(
+							psyqo::Vertex{{.x = int16_t(texture->clutX), .y = int16_t(texture->clutY)}});
 					}
 
 					// set its uv coords
@@ -1213,7 +1215,8 @@ void Renderer::ProcessMeshQuad(const RendererQuad& quad, int8_t depth, const Fac
 				quadPrim.primitive.tpage = faceData.tpage;
 
 				if (faceData.texture->hasClut) {
-					quadPrim.primitive.clutIndex = {faceData.texture->clutX, faceData.texture->clutY};
+					quadPrim.primitive.clutIndex = psyqo::PrimPieces::ClutIndex(
+						psyqo::Vertex{{.x = int16_t(faceData.texture->clutX), .y = int16_t(faceData.texture->clutY)}});
 				}
 
 				quadPrim.primitive.uvA = {static_cast<uint8_t>(faceData.uvOffset.pos.x + quad.uvA.u),
@@ -1285,7 +1288,8 @@ void Renderer::ProcessMeshQuad(const RendererQuad& quad, int8_t depth, const Fac
 
 				textured.primitive.tpage = faceData.tpage;
 				if (faceData.texture->hasClut) {
-					textured.primitive.clutIndex = {faceData.texture->clutX, faceData.texture->clutY};
+					textured.primitive.clutIndex = psyqo::PrimPieces::ClutIndex(
+						psyqo::Vertex{{.x = int16_t(faceData.texture->clutX), .y = int16_t(faceData.texture->clutY)}});
 				}
 
 				textured.primitive.uvA = {static_cast<uint8_t>(faceData.uvOffset.pos.x + quad.uvA.u),
@@ -1527,7 +1531,8 @@ void Renderer::ProcessQuadNode(FaceCorner* const* corners, uint8_t subDivisionDe
 			quadPrim.primitive.tpage = faceData.tpage;
 
 			if (faceData.texture->hasClut) {
-				quadPrim.primitive.clutIndex = {faceData.texture->clutX, faceData.texture->clutY};
+				quadPrim.primitive.clutIndex = psyqo::PrimPieces::ClutIndex(
+					psyqo::Vertex{{.x = int16_t(faceData.texture->clutX), .y = int16_t(faceData.texture->clutY)}});
 			}
 
 			quadPrim.primitive.uvA = {corners[0]->uv.u,
@@ -1598,7 +1603,8 @@ void Renderer::ProcessQuadNode(FaceCorner* const* corners, uint8_t subDivisionDe
 
 			textured.primitive.tpage = faceData.tpage;
 			if (faceData.texture->hasClut) {
-				textured.primitive.clutIndex = {faceData.texture->clutX, faceData.texture->clutY};
+				textured.primitive.clutIndex = psyqo::PrimPieces::ClutIndex(
+					psyqo::Vertex{{.x = int16_t(faceData.texture->clutX), .y = int16_t(faceData.texture->clutY)}});
 			}
 
 			textured.primitive.uvA = {corners[0]->uv.u,
@@ -1867,7 +1873,8 @@ void Renderer::ProcessMeshTri(const RendererTri& tri, int8_t depth, const FaceDa
 				triPrim.primitive.tpage = faceData.tpage;
 
 				if (faceData.texture->hasClut) {
-					triPrim.primitive.clutIndex = {faceData.texture->clutX, faceData.texture->clutY};
+					triPrim.primitive.clutIndex = psyqo::PrimPieces::ClutIndex(
+						psyqo::Vertex{{.x = int16_t(faceData.texture->clutX), .y = int16_t(faceData.texture->clutY)}});
 				}
 
 				triPrim.primitive.uvA = {static_cast<uint8_t>(faceData.uvOffset.pos.x + tri.uvA.u),
@@ -1931,7 +1938,8 @@ void Renderer::ProcessMeshTri(const RendererTri& tri, int8_t depth, const FaceDa
 
 				textured.primitive.tpage = faceData.tpage;
 				if (faceData.texture->hasClut) {
-					textured.primitive.clutIndex = {faceData.texture->clutX, faceData.texture->clutY};
+					textured.primitive.clutIndex = psyqo::PrimPieces::ClutIndex(
+						psyqo::Vertex{{.x = int16_t(faceData.texture->clutX), .y = int16_t(faceData.texture->clutY)}});
 				}
 
 				textured.primitive.uvA = {static_cast<uint8_t>(faceData.uvOffset.pos.x + tri.uvA.u),
@@ -2125,7 +2133,8 @@ void Renderer::ProcessTriNode(FaceCorner* const* corners, uint8_t subDivisionDep
 			triPrim.primitive.tpage = faceData.tpage;
 
 			if (faceData.texture->hasClut) {
-				triPrim.primitive.clutIndex = {faceData.texture->clutX, faceData.texture->clutY};
+				triPrim.primitive.clutIndex = psyqo::PrimPieces::ClutIndex(
+					psyqo::Vertex{{.x = int16_t(faceData.texture->clutX), .y = int16_t(faceData.texture->clutY)}});
 			}
 
 			triPrim.primitive.uvA = {corners[0]->uv.u,
@@ -2188,7 +2197,8 @@ void Renderer::ProcessTriNode(FaceCorner* const* corners, uint8_t subDivisionDep
 
 			textured.primitive.tpage = faceData.tpage;
 			if (faceData.texture->hasClut) {
-				textured.primitive.clutIndex = {faceData.texture->clutX, faceData.texture->clutY};
+				textured.primitive.clutIndex = psyqo::PrimPieces::ClutIndex(
+					psyqo::Vertex{{.x = int16_t(faceData.texture->clutX), .y = int16_t(faceData.texture->clutY)}});
 			}
 
 			textured.primitive.uvA = {corners[0]->uv.u,
