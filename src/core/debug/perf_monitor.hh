@@ -24,6 +24,7 @@ class PerfMonitor final {
 	GameplayHUD m_perfMontiorHUD = GameplayHUD("Perf Monitor", {.pos = {5, 10}, .size = {100, 100}});
 	TextHUDElement* m_heapSizeText = nullptr;
 	TextHUDElement* m_fpsText = nullptr;
+	TextHUDElement* m_allocatorText = nullptr;
 
 	uint32_t m_deltaTimeAccum = 0;
 	uint32_t m_frameCount = 0;

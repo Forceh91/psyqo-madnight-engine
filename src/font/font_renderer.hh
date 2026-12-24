@@ -14,11 +14,14 @@
 #include <cstdint>
 #include <psyqo/primitives/common.hh>
 #include <psyqo/vector.hh>
+#include <stdarg.h>
 
 enum class TextAlignment : uint8_t { LEFT = 0, CENTRE, RIGHT };
 
 class FontRenderer final {
   public:
+	static constexpr size_t PRINTF_MAX_LENGTH = 128;
+
 	FontRenderer(FontBin* font) : m_font(font) {};
 	FontRenderer(FontBin* font, TextAlignment alignment) : m_font(font), m_alignment(alignment) {};
 	FontRenderer(FontBin* font, psyqo::Color colour) : m_font(font), m_colour(colour) {};
@@ -27,15 +30,23 @@ class FontRenderer final {
 	FontRenderer(FontBin* font, psyqo::Color colour, TextAlignment alignment, uint32_t zIndex)
 		: m_font(font), m_colour(colour), m_alignment(alignment), m_zIndex(zIndex) {};
 
-	// if you specify z index as 0 (the default) then its classed as HUD, otherwise its mixed in with game objects etc.
-	// make sure you call `Renderer::Instance().Render` AFTER this.
-	// note that `colour` has no impact on 4bpp fonts as those will come with their own baked in colours.
+	// if you specify z index as 0 (the default) then its classed as HUD: it goes straight onto the gpu's chain, so it
+	// is drawn on top of everything chained before it. print HUD text AFTER `Renderer::Instance().Render`, or it ends
+	// up underneath the world. it also works in scenes that only `Clear` the screen, like a loading scene. any other z
+	// index mixes it in with game objects etc. through the ordering table, so call `Render` after it. either way, call
+	// `Renderer::Instance().Process` first that frame, it starts the allocator the glyphs come from. note that `colour`
+	// has no impact on 4bpp fonts as those will come with their own baked in colours.
 	void Print(const eastl::string_view& text, const psyqo::Vertex& pos, const psyqo::Color colour,
 			   const uint32_t zIndex = 0);
 
-	// if you specify z index as 0 (the default) then its classed as HUD, otherwise its drawn in the world.
-	// make sure you call `Renderer::Instance().Render` AFTER this.
+	// as above, with the colour and z index this renderer was made with
 	void Print(const eastl::string_view& text, const psyqo::Vertex& pos);
+
+	// printf style formatting into a buffer of `PRINTF_MAX_LENGTH` (longer text is cut short), then `Print`ed at this
+	// renderer's z index
+	void Printf(const psyqo::Vertex& pos, const psyqo::Color colour, const char* format, ...)
+		__attribute__((format(printf, 4, 5)));
+	void Printf(const psyqo::Vertex& pos, const char* format, ...) __attribute__((format(printf, 3, 4)));
 
 	// make sure you call `Renderer::Instance().Render` AFTER this.
 	// note that `colour` has no impact on 4bpp fonts as those will come with their own baked in colours.
@@ -59,6 +70,10 @@ class FontRenderer final {
   private:
 	// returns the length of the current line
 	uint16_t Measure(const eastl::string_view& text);
+	// what both `Printf`s do once they have their va_list
+	void VPrintf(const psyqo::Vertex& pos, const psyqo::Color colour, const char* format, va_list args);
+	// the glyph for a codepoint, or nullptr if the font does not have it
+	const GlyphInfo* FindGlyph(const uint16_t codepoint) const;
 	void DrawLine(const eastl::string_view& text, const psyqo::Vertex cursorPos, const psyqo::Color colour,
 				  const uint32_t zIndex);
 

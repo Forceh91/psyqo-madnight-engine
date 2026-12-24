@@ -6,7 +6,7 @@
 
 #include "menu_item.hh"
 
-void MenuItem::Render(const psyqo::Rect parentRect, const bool isSelected, psyqo::Font<100>* defaultFont) {
+void MenuItem::Render(const psyqo::Rect parentRect, const bool isSelected, FontBin* defaultFont) {
 	if (!m_isEnabled) {
 		return;
 	}

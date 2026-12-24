@@ -7,6 +7,7 @@
 #include "loading.hh"
 #include "../core/debug/perf_monitor.hh"
 #include "../file_loader.hh"
+#include "../font/font_renderer.hh"
 #include "../madnight.hh"
 #include "../render/renderer.hh"
 
@@ -24,6 +25,6 @@ void LoadingScene::frame() {
 	uint8_t percent = loaded > 0 ? (loaded / total * 100).integer() : 0;
 
 	Renderer::Instance().Clear();
-	instance.SystemFont()->chainprintf(instance.GPU(), {10, 200}, COLOUR_WHITE, "Loading... (%d%%)", percent);
+	FontRenderer(instance.SystemFont()).Printf({10, 200}, COLOUR_WHITE, "Loading... (%d%%)", percent);
 	g_madnightEngine.m_perfMonitor.Render(deltaTime);
 }

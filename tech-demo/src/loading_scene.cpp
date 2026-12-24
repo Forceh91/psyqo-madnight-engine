@@ -6,6 +6,7 @@
 
 #include "loading_scene.hh"
 #include "file_loader.hh"
+#include "font/font_renderer.hh"
 #include "madnight.hh"
 #include "render/renderer.hh"
 
@@ -36,9 +37,9 @@ void TechDemoLoadingScene::frame(void) {
 	auto& gpu = renderer.GPU();
 	renderer.Clear(BACKGROUND);
 
-	auto* font = renderer.SystemFont();
-	font->chainprint(gpu, "MADNIGHT ENGINE", {100, 92}, TEXT);
-	font->chainprint(gpu, "tech demo", {124, 106}, BAR_END);
+	FontRenderer font(renderer.SystemFont(), TextAlignment::CENTRE);
+	font.Print("MADNIGHT ENGINE", {160, 92}, TEXT);
+	font.Print("tech demo", {160, 106}, BAR_END);
 
 	// bar width from the share of files loaded so far
 	uint32_t loaded = g_madnightEngine.m_fileLoader.LoadedFiles();
@@ -92,5 +93,6 @@ void TechDemoLoadingScene::frame(void) {
 	}
 
 	char spinner = SPINNER[((gpu.now() - m_startTime) / SPINNER_STEP_US) % SPINNER.size()];
-	font->chainprintf(gpu, {BAR.pos.x, int16_t(BAR.pos.y + 20)}, TEXT, "Loading %c  %u/%u", spinner, loaded, total);
+	font.SetTextAlignment(TextAlignment::LEFT);
+	font.Printf({BAR.pos.x, int16_t(BAR.pos.y + 20)}, TEXT, "Loading %c  %u/%u", spinner, loaded, total);
 }

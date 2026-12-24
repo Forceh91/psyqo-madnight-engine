@@ -4,6 +4,9 @@
 #include <EASTL/algorithm.h>
 #include <EASTL/string_view.h>
 
+#include <psyqo/xprintf.h>
+#include <stdarg.h>
+
 #include <psyqo/primitives/common.hh>
 #include <psyqo/primitives/control.hh>
 #include <psyqo/primitives/sprites.hh>
@@ -13,16 +16,18 @@ void FontRenderer::Print(const eastl::string_view& text, const psyqo::Vertex& po
 
 	auto& renderInstance = Renderer::Instance();
 
+	// HUD text goes straight onto the gpu's chain, so its texture page has to be set before the glyphs
+	if (zIndex == 0) {
+		auto& tpage = renderInstance.CurrentBumpAllocator().allocateFragment<psyqo::Prim::TPage>();
+		tpage.primitive.attr = m_font->tpage;
+		renderInstance.GPU().chain(tpage);
+	}
+
 	auto cursor = pos;
-	auto* first = m_font->codepoints;
-	auto* last = m_font->codepoints + m_font->header.glyphCount;
 
 	// find how much a space advances things by
-	auto* it = eastl::binary_search_i(first, last, (uint16_t)(uint8_t)' ');
-	auto spaceAdvance = 0;
-	if (it != last) {
-		spaceAdvance = m_font->glyphs[it - first].advance;
-	}
+	auto* space = FindGlyph(' ');
+	auto spaceAdvance = space != nullptr ? space->advance : 0;
 
 	// first step is break this down into line by line
 	size_t lineStartPos = 0, lineEndPos = 0;
@@ -31,8 +36,9 @@ void FontRenderer::Print(const eastl::string_view& text, const psyqo::Vertex& po
 		auto line = (lineEndPos == eastl::string_view::npos) ? text.substr(lineStartPos)
 															 : text.substr(lineStartPos, lineEndPos - lineStartPos);
 
+		// without wrapping a line is drawn in one go, so the words are only walked when wrapping
 		size_t visualLineStartPos = 0, visualLineLength = 0, wordStartPos = 0, wordEndPos = 0, prevWordEndPos = 0;
-		while (wordStartPos <= line.length()) {
+		while (m_autoWrap && wordStartPos <= line.length()) {
 			wordEndPos = line.find(' ', wordStartPos);
 			auto word = (wordEndPos == eastl::string_view::npos) ? line.substr(wordStartPos)
 																 : line.substr(wordStartPos, wordEndPos - wordStartPos);
@@ -73,9 +79,9 @@ void FontRenderer::Print(const eastl::string_view& text, const psyqo::Vertex& po
 		}
 
 		auto remaining = line.substr(visualLineStartPos);
-		auto remainingWidth = Measure(remaining);
 
-		// handle text alignment
+		// handle text alignment, left aligned text does not need measuring
+		auto remainingWidth = m_alignment == TextAlignment::LEFT ? 0 : Measure(remaining);
 		if (m_alignment == TextAlignment::RIGHT) {
 			cursor.x -= remainingWidth;
 		} else if (m_alignment == TextAlignment::CENTRE) {
@@ -97,13 +103,41 @@ void FontRenderer::Print(const eastl::string_view& text, const psyqo::Vertex& po
 		lineStartPos = lineEndPos + 1;
 	}
 
-	auto& tpage = renderInstance.CurrentBumpAllocator().allocateFragment<psyqo::Prim::TPage>();
-	tpage.primitive.attr = m_font->tpage;
-	renderInstance.CurrentOrderingTable().insert(tpage, zIndex);
+	// in the world the last thing inserted into a bucket is drawn first, so the texture page goes in after the glyphs
+	if (zIndex != 0) {
+		auto& tpage = renderInstance.CurrentBumpAllocator().allocateFragment<psyqo::Prim::TPage>();
+		tpage.primitive.attr = m_font->tpage;
+		renderInstance.CurrentOrderingTable().insert(tpage, zIndex);
+	}
 }
 
 void FontRenderer::Print(const eastl::string_view& text, const psyqo::Vertex& pos) {
 	Print(text, pos, m_colour, m_zIndex);
+}
+
+void FontRenderer::Printf(const psyqo::Vertex& pos, const psyqo::Color colour, const char* format, ...) {
+	va_list args;
+	va_start(args, format);
+	VPrintf(pos, colour, format, args);
+	va_end(args);
+}
+
+void FontRenderer::Printf(const psyqo::Vertex& pos, const char* format, ...) {
+	va_list args;
+	va_start(args, format);
+	VPrintf(pos, m_colour, format, args);
+	va_end(args);
+}
+
+void FontRenderer::VPrintf(const psyqo::Vertex& pos, const psyqo::Color colour, const char* format, va_list args) {
+	char text[PRINTF_MAX_LENGTH];
+
+	int length = vsnprintf(text, sizeof(text), format, args);
+	if (length < 0) {
+		return;
+	}
+
+	Print(eastl::string_view(text, eastl::min(size_t(length), sizeof(text) - 1)), pos, colour, m_zIndex);
 }
 
 void FontRenderer::PrintWorld(const eastl::string_view& text, const psyqo::Vec3& pos, const psyqo::Color colour) {
@@ -143,20 +177,39 @@ void FontRenderer::PrintWorld(const eastl::string_view& text, const psyqo::Vec3&
 	PrintWorld(text, pos, m_colour);
 }
 
-uint16_t FontRenderer::Measure(const eastl::string_view& text) {
-	auto* first = m_font->codepoints;
-	auto* last = m_font->codepoints + m_font->header.glyphCount;
+const GlyphInfo* FontRenderer::FindGlyph(const uint16_t codepoint) const {
+	auto count = m_font->header.glyphCount;
+	if (count == 0) {
+		return nullptr;
+	}
 
+	// fonts mostly hold one run of codepoints (printable ascii), where a glyph's index is its distance from the first
+	auto* codepoints = m_font->codepoints;
+	uint16_t ix = codepoint - codepoints[0];
+	if (ix < count && codepoints[ix] == codepoint) {
+		return &m_font->glyphs[ix];
+	}
+
+	// otherwise search for it, the codepoints are sorted
+	auto* last = codepoints + count;
+	auto* it = eastl::binary_search_i(codepoints, last, codepoint);
+	if (it == last) {
+		return nullptr;
+	}
+
+	return &m_font->glyphs[it - codepoints];
+}
+
+uint16_t FontRenderer::Measure(const eastl::string_view& text) {
 	auto width = 0;
 	for (auto c : text) {
 		// make sure the character exists
-		auto* it = eastl::binary_search_i(first, last, (uint16_t)(uint8_t)c);
-		if (it == last) {
+		auto* glyph = FindGlyph((uint8_t)c);
+		if (glyph == nullptr) {
 			continue;
 		}
 
-		auto& glyph = m_font->glyphs[it - first];
-		width += glyph.advance;
+		width += glyph->advance;
 	}
 
 	return width;
@@ -167,18 +220,15 @@ void FontRenderer::DrawLine(const eastl::string_view& line, const psyqo::Vertex 
 	auto& renderInstance = Renderer::Instance();
 	auto cursor = cursorPos;
 
-	auto* first = m_font->codepoints;
-	auto* last = m_font->codepoints + m_font->header.glyphCount;
-
 	// then we can go character by character
 	for (auto c : line) {
 		// make sure the character exists
-		auto* it = eastl::binary_search_i(first, last, (uint16_t)(uint8_t)c);
-		if (it == last) {
+		auto* found = FindGlyph((uint8_t)c);
+		if (found == nullptr) {
 			continue;
 		}
 
-		auto& glyph = m_font->glyphs[it - first];
+		auto& glyph = *found;
 
 		// we dont draw anything for a space, just skip the cursor ahead
 		if (glyph.w == 0) {
@@ -196,7 +246,11 @@ void FontRenderer::DrawLine(const eastl::string_view& line, const psyqo::Vertex 
 									static_cast<uint8_t>(glyph.v + m_font->vOffset),
 									m_font->clut[(uint8_t)glyph.plane]};
 
-		renderInstance.CurrentOrderingTable().insert(sprite, zIndex);
+		if (zIndex == 0) {
+			renderInstance.GPU().chain(sprite);
+		} else {
+			renderInstance.CurrentOrderingTable().insert(sprite, zIndex);
+		}
 
 		cursor.x += glyph.advance;
 	}

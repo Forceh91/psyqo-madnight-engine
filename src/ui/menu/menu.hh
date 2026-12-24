@@ -36,7 +36,7 @@ class Menu : public psyqo::Scene {
 	bool m_shouldDisable = false;
 	eastl::fixed_string<char, MENU_MAX_NAME_LEN> m_name = "";
 	psyqo::Rect m_rect = {0};
-	psyqo::Font<100>* m_defaultFont = nullptr;
+	FontBin* m_defaultFont = nullptr;
 
 	eastl::fixed_vector<TextHUDElement, MENU_MAX_TEXT_ELEMENTS, false> m_textElements;
 	eastl::fixed_vector<SpriteHUDElement, MENU_MAX_SPRITE_ELEMENTS, false> m_spriteElements;
@@ -167,7 +167,7 @@ class Menu : public psyqo::Scene {
 	MenuItem* AddMenuItem(const eastl::string_view& name, const eastl::string_view& displayText,
 						  const psyqo::Rect posSize);
 	void AddMenuItems(const eastl::span<MenuItem>& items);
-	void SetDefaultFont(psyqo::Font<100>* font) { m_defaultFont = font; }
+	void SetDefaultFont(FontBin* font) { m_defaultFont = font; }
 	void SetSelectedMenuItem(uint8_t ix) {
 		ix = eastl::clamp<uint8_t>(ix, 0, m_menuItems.size() - 1);
 		m_currentSelectedMenuItem = ix;

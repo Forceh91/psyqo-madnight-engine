@@ -22,17 +22,18 @@ enum class FontPlane : uint8_t {
 	Bit3 = 3, // 1bpp: bit 3      (unused at 2bpp)	(unused at 4bpp)
 };
 
-// CLUT colour for each plane value: 0 is transparent, the highest value is white.
-// 15-bit grey n is n * 0x421 (n in red, green and blue).
+// CLUT colour for each plane value: 0 is transparent, the highest value is half white (16), because the gpu multiplies
+// a texel by the sprite's colour / 128. so the colour a 1bpp or 2bpp font is printed with is the colour you see:
+// 0xFF is full brightness, 0x80 half. 15-bit grey n is n * 0x421 (n in red, green and blue).
 static constexpr uint16_t c_fontShades1bpp[2] = {
 	0x0000, // transparent
-	0x7FFF, // white (31)
+	0x4210, // grey 16
 };
 static constexpr uint16_t c_fontShades2bpp[4] = {
 	0x0000, // transparent
-	0x294A, // grey 10
-	0x56B5, // grey 21
-	0x7FFF, // white (31)
+	0x14A5, // grey 5
+	0x2D6B, // grey 11
+	0x4210, // grey 16
 };
 
 struct FontHeader {
@@ -80,6 +81,13 @@ class FontManager final {
 	FontBin* IsFontLoaded(const uint64_t fontNameHash);
 
   public:
+	// reads a FONTBIN already in memory into `font` and uploads its atlas and CLUTs, without touching the pool.
+	// `data` only has to live for the duration of the call. returns false (and leaves `font` empty) if the file is
+	// not a valid FONTBIN or the atlas would not fit in its texture page.
+	// `uploadImmediately` uploads with the cpu instead of dma, see `Renderer::VRamUploadImmediate`.
+	static bool ParseFont(const uint8_t* data, size_t size, uint16_t x, uint16_t y, uint16_t clutX, uint16_t clutY,
+						  FontBin* font, bool uploadImmediately = false);
+
 	psyqo::Coroutine<> LoadFont(const eastl::string_view& fontName, uint16_t x, uint16_t y, uint16_t clutX,
 								uint16_t clutY, FontBin** fontOut);
 	void GetFontFromName(const eastl::string_view& fontName, FontBin** fontOut);

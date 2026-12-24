@@ -17,21 +17,23 @@
 
 #include <psyqo/bump-allocator.hh>
 #include <psyqo/fixed-point.hh>
-#include <psyqo/font.hh>
 #include <psyqo/fragments.hh>
 #include <psyqo/gpu.hh>
 #include <psyqo/matrix.hh>
 #include <psyqo/ordering-table.hh>
 #include <psyqo/primitives/common.hh>
+#include <psyqo/primitives/control.hh>
 #include <psyqo/primitives/quads.hh>
+#include <psyqo/primitives/sprites.hh>
 #include <psyqo/primitives/triangles.hh>
 
 static constexpr uint16_t ORDERING_TABLE_SIZE = 3'000;
 
 // a primitive whose ordering table depth is 0 or past the last bucket is not drawn
 inline constexpr bool IsOutsideOrderingTable(uint32_t zIndex) { return zIndex == 0 || zIndex >= ORDERING_TABLE_SIZE; }
-static constexpr uint32_t BUMP_ALLOCATOR_BYTES =
-	125'000; // this is for each frame, so double what this number is is used up in RAM
+// this is for each frame, so double what this number is is used up in RAM. 5'000 of it is for text: each glyph a
+// FontRenderer draws takes 20 bytes (a Sprite fragment) and each Print another 8 (its TPage)
+static constexpr uint32_t BUMP_ALLOCATOR_BYTES = 130'000;
 static constexpr uint8_t SUBDIVISION_MIN_DISTANCE =
 	1; // after view space transformation. stuff behind the camera is clamped to 0 so this tries to prevent us sub
 	   // dividing stuff we can't see
@@ -42,6 +44,10 @@ static constexpr uint16_t SUBDIVISION_SCREEN_CUTOFF = 32;
 static constexpr uint8_t SUBDIVISION_MAX_DEPTH = 2; // how deep to go when doing sub-division
 static constexpr uint8_t MAX_SPRITE_FRAGMENTS = 40; // per frame, shared by every RenderSprite caller
 static constexpr psyqo::Color c_loadingBackgroundColour = {.r = 0, .g = 0, .b = 0};
+// the built in system font: its atlas goes at the top of this texture page, its CLUTs (one row per plane) at the
+// bottom of the 64x48 block the psyqo system font used to take, so it fits in the space it always had
+static constexpr psyqo::Vertex SYSTEM_FONT_VRAM_POS = {960, 256};
+static constexpr psyqo::Vertex SYSTEM_FONT_CLUT_POS = {960, 300};
 
 using OT = psyqo::OrderingTable<ORDERING_TABLE_SIZE>;
 using BA = psyqo::BumpAllocator<BUMP_ALLOCATOR_BYTES>;
@@ -63,10 +69,14 @@ struct ProcessFaceData {
 
 class Renderer final {
 	static Renderer* m_instance;
-	static psyqo::Font<100> m_systemFont;
+	static FontBin m_systemFont;
 
 	psyqo::GPU& m_gpu;
 	uint32_t m_lastFrameCounter = 0;
+
+	// bytes of the bump allocator a whole frame used, read just before `Process` resets it, and the most since boot
+	uint32_t m_lastFrameAllocatorBytes = 0;
+	uint32_t m_peakAllocatorBytes = 0;
 	Camera* m_activeCamera;
 
 	// used when a game object has the `RF_QUICK_ADVANCED_FOG` render flag
@@ -149,6 +159,9 @@ class Renderer final {
 
 	void StartScene(void);
 	void VRamUpload(const uint16_t* data, int16_t x, int16_t y, int16_t width, int16_t height);
+	// same, written to the gpu by the cpu instead of by dma. for uploads during `prepare`, before the first scene,
+	// where a dma upload never completes
+	void VRamUploadImmediate(const uint16_t* data, int16_t x, int16_t y, int16_t width, int16_t height);
 	// returns the delta time
 	// must be called on each scene frame
 	// if `deltaTime` is 0 then its recommended to early return
@@ -167,8 +180,13 @@ class Renderer final {
 
 	static Renderer& Instance() { return *m_instance; }
 	psyqo::GPU& GPU() { return m_gpu; }
-	psyqo::Font<100>* SystemFont() { return &m_systemFont; }
+	// the font built into the engine, always loaded. used by the debug menu, the perf monitor, the built in loading
+	// scene, and any text or menu element that has no font of its own
+	FontBin* SystemFont() { return &m_systemFont; }
 
 	BA& CurrentBumpAllocator(void) { return m_allocators[m_gpu.getParity()]; }
+	// how much of the bump allocator the last finished frame on this buffer used, and the most any frame has used
+	uint32_t LastFrameAllocatorBytes(void) const { return m_lastFrameAllocatorBytes; }
+	uint32_t PeakAllocatorBytes(void) const { return m_peakAllocatorBytes; }
 	OT& CurrentOrderingTable(void) { return m_orderingTables[m_gpu.getParity()]; }
 };

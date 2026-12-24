@@ -14,6 +14,9 @@ void PerfMonitor::Init(void) {
 
 	m_fpsText = m_perfMontiorHUD.AddTextHUDElement(TextHUDElement("FPS", {.pos = {5, 15}, .size = {100, 100}}));
 	m_fpsText->SetFont(Renderer::Instance().SystemFont());
+
+	m_allocatorText = m_perfMontiorHUD.AddTextHUDElement(TextHUDElement("BUMP", {.pos = {5, 30}, .size = {100, 100}}));
+	m_allocatorText->SetFont(Renderer::Instance().SystemFont());
 	m_hasInitialized = true;
 }
 
@@ -26,6 +29,14 @@ void PerfMonitor::Render(uint32_t deltaTime) {
 	snprintf(heapSize, GAMEPLAY_HUD_ELEMENT_MAX_STR_LEN, "Heap Used: %d",
 			 (int)((uint8_t*)psyqo_heap_end() - (uint8_t*)psyqo_heap_start()));
 	m_heapSizeText->SetDisplayText(heapSize);
+
+	// a frame's usage is read when its buffer comes round again, so this is a frame or two behind
+	auto& renderer = Renderer::Instance();
+	char allocatorStr[GAMEPLAY_HUD_ELEMENT_MAX_STR_LEN];
+	snprintf(allocatorStr, GAMEPLAY_HUD_ELEMENT_MAX_STR_LEN, "Bump: %u (peak %u/%u)",
+			 (unsigned)renderer.LastFrameAllocatorBytes(), (unsigned)renderer.PeakAllocatorBytes(),
+			 (unsigned)BUMP_ALLOCATOR_BYTES);
+	m_allocatorText->SetDisplayText(allocatorStr);
 
 	m_deltaTimeAccum += deltaTime;
 	m_frameCount++;

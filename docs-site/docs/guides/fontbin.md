@@ -72,8 +72,10 @@ A plane is selected by its CLUT. Upload one 16-entry CLUT per plane, where entry
 at that plane's bits of `i`: at 1bpp, entry `i` of plane `p`'s CLUT is the text colour if bit `p`
 of `i` is set and `0x0000` (transparent) if not. At 2bpp the plane's 2-bit value picks
 transparent or one of three shades. A glyph is drawn with the CLUT of its `plane`; everything
-else about the sprite is the same. With white (`0x7FFF`) CLUT colours, the sprite's own colour
-tints the text.
+else about the sprite is the same. With grey CLUT colours, the sprite's own colour tints the text.
+The engine uses grey 16 (`0x4210`) as its brightest shade, half of white, because the GPU
+multiplies each texel by the sprite colour / 128: the colour a 1bpp or 2bpp font is printed with
+is then the colour on screen, `0xFF` full brightness and `0x80` half.
 
 ### 4bpp: one plane, own palette
 

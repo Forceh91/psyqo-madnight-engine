@@ -162,7 +162,7 @@ m_camera->SetAngle(eastl::clamp(pitch, -0.3_pi, 0.3_pi), angle->y + (rotationY >
 
 `src/render/renderer.hh`
 
-Singleton owning the GPU ordering tables, per-frame bump allocator, and all high-level draw calls. Built around `psyqo::OrderingTable` (depth-sorted draw commands) and a per-frame [`psyqo::BumpAllocator`](https://github.com/grumpycoders/pcsx-redux) (no per-frame heap allocation — everything is carved out of a fixed 125,000-byte arena, doubled across the two frame buffers).
+Singleton owning the GPU ordering tables, per-frame bump allocator, and all high-level draw calls. Built around `psyqo::OrderingTable` (depth-sorted draw commands) and a per-frame [`psyqo::BumpAllocator`](https://github.com/grumpycoders/pcsx-redux) (no per-frame heap allocation — everything is carved out of a fixed 130,000-byte arena, doubled across the two frame buffers).
 
 ```cpp
 class Renderer final {
@@ -172,6 +172,8 @@ public:
 
   void StartScene(void);
   void VRamUpload(const uint16_t *data, int16_t x, int16_t y, int16_t width, int16_t height);
+  // same, written by the cpu instead of dma, for uploads during `prepare` where dma never completes
+  void VRamUploadImmediate(const uint16_t *data, int16_t x, int16_t y, int16_t width, int16_t height);
 
   // must be called once per scene frame; returns the delta time.
   // if deltaTime comes back 0, it's recommended to early-return rather than render.
@@ -189,7 +191,7 @@ public:
   const bool& IsSimpleFogEnabled(void) const;
 
   psyqo::GPU &GPU();
-  psyqo::Font<100> *SystemFont();
+  FontBin *SystemFont();
 };
 ```
 
@@ -198,7 +200,7 @@ Key constants (`src/render/renderer.hh`):
 | Constant | Value | Purpose |
 | --- | --- | --- |
 | `ORDERING_TABLE_SIZE` | 3,000 | Depth buckets in each frame's ordering table |
-| `BUMP_ALLOCATOR_BYTES` | 125,000 | Per-frame draw-command arena (x2 for double buffering) |
+| `BUMP_ALLOCATOR_BYTES` | 130,000 | Per-frame draw-command arena (x2 for double buffering). 5,000 of it is for text: 20 bytes per glyph drawn and 8 per `Print` |
 | `SUBDIVISION_MIN_DISTANCE` | 1 | A face is only subdivided if at least one corner's view-space depth is this or more |
 | `SUBDIVISION_MAX_DISTANCE` | 750 | and at least one corner's view-space depth is this or less. Subdivision reduces perspective warping on large textured quads/tris |
 | `SUBDIVISION_SCREEN_CUTOFF` | 32 | A node whose longer side on screen is under this many pixels is not split further (0 turns it off) |
@@ -232,16 +234,30 @@ void GameplayScene::frame() {
 ### Frame timing, draw order and sprites
 
 - `Process()` diffs `m_gpu.getFrameCount()` against the last call and returns 0 if nothing's changed yet — that's the "early return on 0" the header comment recommends, and it's how the engine avoids doing GTE/render work more than once per actual display refresh.
+- `Process()` also starts the frame's bump allocator again, so anything drawn from it (text, for instance) can be added anywhere between `Process()` and the end of the frame, including in scenes that never call `Render()`.
 - `Render()` walks game objects, then billboards, then particles, all against the _same_ per-frame ordering table — draw order between those three categories is fixed, not something you control per-call.
 - `RenderSprite` draws a single 2D sprite, a region of a `TimFile` given by `uv` and placed at `rect`, straight to the screen, outside the ordering table. Up to 40 `RenderSprite` calls are supported per frame: `m_tpages`/`m_sprites` are fixed 40-entry arrays, indexed by `m_currentSpriteFragment`, which resets once per frame inside `Process()`.
 
 :::caution[Bump allocator exhaustion is unguarded outside the subdivision path]
-`OrderingTable::insert` clamps silently to a valid bucket in its default `Safe` mode. `BumpAllocator::allocateFragment`, used for the per-frame 125,000-byte arena, behaves the opposite way in its default `Safe` mode: it calls `Kernel::assert` and hard-crashes once the arena is exhausted. `SubdivideTexturedQuad`/`SubdivideTexturedTriangle` check `remaining()` first and fall back to inserting the polygon unsubdivided when there isn't room; the plain per-object, per-billboard, and per-particle fragment allocations elsewhere in `RenderGameObjects`/`RenderBillboards`/`RenderParticles` don't, so a scene that overflows the arena outside the subdivision path will assert.
+`OrderingTable::insert` clamps silently to a valid bucket in its default `Safe` mode. `BumpAllocator::allocateFragment`, used for the per-frame 130,000-byte arena, behaves the opposite way in its default `Safe` mode: it calls `Kernel::assert` and hard-crashes once the arena is exhausted. `SubdivideTexturedQuad`/`SubdivideTexturedTriangle` check `remaining()` first and fall back to inserting the polygon unsubdivided when there isn't room; the plain per-object, per-billboard, and per-particle fragment allocations elsewhere in `RenderGameObjects`/`RenderBillboards`/`RenderParticles` don't, so a scene that overflows the arena outside the subdivision path will assert.
 :::
 
 :::note[Removed]
-`RenderLoadingScreen` is gone — the built-in loading scene now just calls `Clear()` and prints its own percentage text via `SystemFont()->chainprintf(...)` directly, rather than the renderer owning a dedicated loading-screen draw call. See [Helpers → FileLoader](./helpers#fileloader) for the loading flow this feeds into.
+`RenderLoadingScreen` is gone — the built-in loading scene now just calls `Clear()` and prints its own percentage text with a `FontRenderer` on `SystemFont()`, rather than the renderer owning a dedicated loading-screen draw call. See [Helpers → FileLoader](./helpers#fileloader) for the loading flow this feeds into.
 :::
+
+### Text and the system font
+
+Text is drawn with a `FontRenderer` (`src/font/font_renderer.hh`) over a `FontBin`, either one you loaded with `FontManager::LoadFont` (see [FONTBIN](../guides/fontbin)) or `SystemFont()`, a DejaVu Sans font built into the engine. It is uploaded in `Renderer::Init`, with its atlas at `{960, 256}` and its CLUTs at `{960, 300}`, so keep that 64x48 block of VRAM free.
+
+```cpp
+FontRenderer text(Renderer::Instance().SystemFont());
+text.Print("PAUSED", {10, 10}, COLOUR_WHITE);
+text.Printf({10, 24}, COLOUR_YELLOW, "Score: %d", score);
+```
+
+At z index 0 (the default) the text is HUD: it goes straight onto the GPU's chain, so it draws on top of whatever was chained before it. Print it after `Render()`, or it ends up under the world. This also works in a frame that only calls `Clear()`, like a loading scene. Any other z index puts the text in the ordering table with the world, and `Render()` comes after it. For a 1bpp or 2bpp font the colour is the colour you see, `0xFF` full brightness and `0x80` half. `Printf` formats into a 128-character buffer and cuts anything longer.
+
 
 ## Lighting
 
@@ -447,7 +463,7 @@ How it draws, and what that means for you:
 - An untextured face is always a single primitive, with its colour already blended as `vertex * (1 - t) + fog * t`.
 - A texture with holes (transparent texels) has to be loaded with flag 1, so the fog is drawn on its texels and not over the holes. Each partly fogged face using it costs eight GPU commands, three of them polygons, instead of two. See [Textures](./textures) for how to load with flag 1, and the [SCENEBIN guide](../guides/scenebin#texture-extra-placement) for doing it from a manifest.
 
-The extra commands come out of the same 125,000-byte per-frame arena as everything else, so a scene that fits without fog may not fit with it (see the bump allocator note under [Renderer](#renderer)). For detailed models, [quick advanced fog](#quick-advanced-fog) trades some accuracy for a much lower cost.
+The extra commands come out of the same 130,000-byte per-frame arena as everything else, so a scene that fits without fog may not fit with it (see the bump allocator note under [Renderer](#renderer)). For detailed models, [quick advanced fog](#quick-advanced-fog) trades some accuracy for a much lower cost.
 
 ### Quick advanced fog
 

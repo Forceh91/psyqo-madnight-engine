@@ -11,6 +11,7 @@
 #include "../core/object/gameobject_manager.hh"
 #include "../core/particles/particle_manager.hh"
 #include "../defs.hh"
+#include "../font/system_font.inc"
 #include "../madnight.hh"
 #include "../math/matrix.hh"
 #include "../math/vector.hh"
@@ -32,7 +33,10 @@
 #include <psyqo/vector.hh>
 
 Renderer* Renderer::m_instance = nullptr;
-psyqo::Font<100> Renderer::m_systemFont;
+FontBin Renderer::m_systemFont;
+
+// the system font's atlas has to end above its CLUTs
+static_assert(SYSTEM_FONT_VRAM_POS.y + (c_systemFontBin[10] | c_systemFontBin[11] << 8) <= SYSTEM_FONT_CLUT_POS.y);
 static constexpr psyqo::Matrix33 identityMatrix = {
 	{{1.0_fp, 0.0_fp, 0.0_fp}, {0.0_fp, 1.0_fp, 0.0_fp}, {0.0_fp, 0.0_fp, 1.0_fp}}};
 
@@ -109,12 +113,27 @@ void Renderer::Init(psyqo::GPU& gpuInstance) {
 	}
 
 	m_instance = new Renderer(gpuInstance);
-	m_systemFont.uploadSystemFont(m_instance->GPU(), {960, 256});
+	// this runs in `prepare`, so the font goes up without dma
+	FontManager::ParseFont(c_systemFontBin, sizeof(c_systemFontBin), SYSTEM_FONT_VRAM_POS.x, SYSTEM_FONT_VRAM_POS.y,
+						   SYSTEM_FONT_CLUT_POS.x, SYSTEM_FONT_CLUT_POS.y, &m_systemFont, true);
 }
 
 void Renderer::VRamUpload(const uint16_t* data, int16_t x, int16_t y, int16_t width, int16_t height) {
 	psyqo::Rect vramRegion = {.pos = {x, y}, .size = {width, height}};
 	m_gpu.uploadToVRAM(data, vramRegion);
+}
+
+void Renderer::VRamUploadImmediate(const uint16_t* data, int16_t x, int16_t y, int16_t width, int16_t height) {
+	psyqo::Prim::VRAMUpload upload;
+	upload.region = {.pos = {x, y}, .size = {width, height}};
+	m_gpu.sendPrimitive(upload);
+
+	// two pixels per word, and an odd pixel count still sends a whole last word
+	auto* words = reinterpret_cast<const uint32_t*>(data);
+	uint32_t wordCount = (uint32_t(width) * uint32_t(height) + 1) / 2;
+	for (uint32_t i = 0; i < wordCount; i++) {
+		psyqo::GPU::sendRaw(words[i]);
+	}
 }
 
 void Renderer::StartScene(void) {
@@ -216,6 +235,16 @@ uint32_t Renderer::Process(void) {
 	// reset what sprite/tpage we're drawing
 	m_currentSpriteFragment = 0;
 
+	// start this frame's allocator again. it is reset here rather than in `Render` so that anything allocated from
+	// it between `Process` and `Render` (text from a `FontRenderer`, for instance) is not written over, and so that
+	// scenes which never call `Render` (loading screens) still get a fresh one each frame
+	auto& allocator = m_allocators[m_gpu.getParity()];
+
+	// it still holds everything the last frame drawn to this buffer allocated, so that is the whole frame's usage
+	m_lastFrameAllocatorBytes = allocator.used();
+	m_peakAllocatorBytes = eastl::max(m_peakAllocatorBytes, m_lastFrameAllocatorBytes);
+	allocator.reset();
+
 	// give back the delta time
 	return deltaTime;
 }
@@ -246,10 +275,6 @@ void Renderer::Render(void) { Render(1); }
 void Renderer::Render(uint32_t deltaTime) {
 	// get the frame buffer we're currently rendering
 	int frameBuffer = m_gpu.getParity();
-
-	// get the current allocator so we can reset it
-	auto& allocator = m_allocators[frameBuffer];
-	allocator.reset();
 
 	// chain the fill command to clear the buffer
 	auto& clear = m_clear[frameBuffer];

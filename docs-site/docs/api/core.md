@@ -278,7 +278,7 @@ The game object, billboard, particle emitter, mesh, texture and sound managers a
 
 `src/core/debug/perf_monitor.hh`
 
-A small on-screen readout of the heap size, the frame rate and how many game objects were drawn out of the total (for example `FPS: 60 (12/40 GO)`). Call `Render(deltaTime)` last in your frame so it draws on top.
+A small on-screen readout of the heap size, the frame rate and how many game objects were drawn out of the total (for example `FPS: 60 (12/40 GO)`), and of the renderer's per-frame bump allocator: the bytes one whole frame used, the most any frame has used since boot, and the size (`Bump: 17040 (peak 20112/130000)` in the tech demo). The allocator figure is read when `Process()` resets it, so it trails the screen by a frame or two. Call `Render(deltaTime)` last in your frame so it draws on top.
 
 ```cpp
 void GameplayScene::frame() {
