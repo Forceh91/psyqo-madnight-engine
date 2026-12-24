@@ -16,4 +16,5 @@ At runtime, assets are loaded through the engine's managers:
 - [`MeshManager`](../api/mesh-and-animation#meshmanager) for `.MESHBIN` meshes
 - [`ColbinManager`](../api/physics-and-collision#colbinmanager) for `.COLBIN` collision meshes
 - [`AnimationManager`](../api/mesh-and-animation#animationmanager) for `.ANIMBIN` animations
+- [`FontManager`](../api/fonts#loading-your-own-font) for `.FONTBIN` fonts
 - [`SoundManager`](../api/sound#soundmanager) for `.VAG` sound effects and [`ModSoundManager`](../api/sound#modsoundmanager) for MOD music

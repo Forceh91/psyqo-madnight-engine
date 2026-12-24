@@ -11,6 +11,9 @@ or one plane of full 4bpp glyphs with the font's own 16-colour palette.
 Produced by `tools/font_baker.py` from a TTF/OTF or a hand-drawn PNG glyph grid, plus optional
 PNG icons for things like controller buttons.
 
+This page covers the baking options and the file format. To load a font and print with it, see
+[Fonts & Text](../api/fonts).
+
 Every multi-byte field is little-endian. The layout has no implicit padding except the one
 alignment step noted below.
 
@@ -34,8 +37,9 @@ alignment step noted below.
 
 `uint16_t codepoints[glyphCount]`, sorted ascending. Glyph `i` in the next table is the glyph
 for `codepoints[i]`, so a lookup is a binary search (or a direct index for a contiguous range
-such as printable ASCII). Codepoints are Unicode, BMP only. Icons conventionally go in the
-private use area from `0xE000`.
+such as printable ASCII). Codepoints are Unicode, BMP only. The
+engine's `FontRenderer` reads one byte per character, so it can only print codepoints up to
+`0xFF`. Put icons at `0x80` to `0x9F`, which no letter uses.
 
 The table is followed by zero padding up to a 4-byte boundary.
 
@@ -55,9 +59,11 @@ struct GlyphInfo {
 8 bytes each, `glyphCount` of them. Rectangles are cropped to the glyph's ink, which is why
 the offsets exist. `u + w` never crosses the 256-pixel edge, so every glyph can be drawn as one
 sprite out of a single texture page. `u` is always even: from an odd `u`, the console
-repeats a pixel wherever the sprite crosses a multiple of 16 in the texture. `u, v` are relative to the atlas: when the atlas is
-uploaded somewhere other than the top of its texture page, add its offset within the page
-(`y % 256`) to `v` before drawing, and keep `y % 256 + atlasHeight <= 256`.
+repeats a pixel wherever the sprite crosses a multiple of 16 in the texture.
+
+`u, v` are relative to the atlas: when the atlas is uploaded somewhere other than the top of its
+texture page, add its offset within the page (`y % 256`) to `v` before drawing, and keep
+`y % 256 + atlasHeight <= 256`.
 
 ## Atlas
 
@@ -102,7 +108,7 @@ python3 tools/font_baker.py DejaVuSans.ttf 12 -o cdrom/assets/ui.fontbin --previ
 | `--outline PX`, `--outline-colour RRGGBB` | 4bpp: outline thickness and colour. The outline widens each glyph's advance by `PX`. |
 | `--shadow RRGGBB`, `--shadow-offset PX` | 4bpp: drop shadow down and right. |
 | `--chars` | Codepoints to include, e.g. `0x20-0x7E,0xC0-0xFF`. Default is printable ASCII. Codepoints the font lacks are skipped and listed. |
-| `--icon CP=PNG` | Adds a PNG as the glyph for codepoint `CP`, sitting on the baseline. Repeatable. At 4bpp it keeps its own colours. |
+| `--icon CP=PNG` | Adds a PNG as the glyph for codepoint `CP`, sitting on the baseline. Use `0x80` to `0x9F`. Repeatable. At 4bpp it keeps its own colours. |
 | `--threshold` | 1bpp and 4bpp: coverage (0-255) at or above which a pixel is on. Default 128. |
 | `--line-height` | Overrides the font's own line height. |
 | `--preview` | Writes a PNG drawn back from the output file, sample text plus the atlas. |

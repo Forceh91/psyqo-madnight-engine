@@ -91,8 +91,8 @@ its page (`vramY % 256` plus the atlas height at most 256). `clutX` must be a mu
 ## Source manifest
 
 Plain text, one entry per line, whitespace separated. Blank lines are ignored and lines
-beginning with `#` are comments. `texture` lines take exactly four placements: `vramX vramY
-clutX clutY`. Each is an integer, or `auto` to take that coordinate from the TIM file.
+beginning with `#` are comments. `texture` and `font` lines take exactly four placements: `vramX vramY
+clutX clutY`. Each is an integer, or, for a texture, `auto` to take that coordinate from the TIM file.
 `texture_extra` lines take the same four followed by `flags`.
 
 ```
@@ -101,6 +101,7 @@ vag SFX/FCNTNA.VAG
 texture TEXTURES/LOGO.TIM 320 0 0 240
 texture_extra TEXTURES/SMS.TIM 320 0 0 240 1
 texture UI/CS_UI.TIM 320 129 0 241
+font UI/MENU.FNT 384 0 0 242
 object MODELS/SBSKT.MB
 object MODELS/SCART.MB
 ```
@@ -109,7 +110,7 @@ object MODELS/SCART.MB
 python3 tools/scenebin_converter.py scene.txt scene.scenebin --asset-root assets/
 ```
 
-That example converts to 6 entries and 141 bytes.
+That example converts to 7 entries and 162 bytes.
 
 ## Nested scenes
 

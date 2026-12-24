@@ -5,22 +5,129 @@ sidebar_position: 6
 
 # Updating the Engine
 
-Since the engine is a submodule, pull in upstream changes with:
+The engine is a submodule of your game, so updating it means moving the submodule to a newer version. From your game repo's root:
 
 ```bash
 cd madnight_engine
-git pull origin main
+git fetch --tags
+git checkout v2.0.0                       # a release, or origin/main for the latest
+git submodule update --init --recursive   # the engine pins its own copy of nugget (psyqo)
 cd ..
+make clean && make
 git add madnight_engine
-git commit -m "Update madnight_engine submodule"
+git commit -m "Update madnight_engine to v2.0.0"
 ```
 
-The engine pins its own copy of nugget (psyqo), so update that too after pulling:
+Do not skip the `git submodule update`. Most releases need the nugget version they pin.
 
-```bash
-cd madnight_engine
-git submodule update --init --recursive
+Then work through the section below for each version you are moving past. The [releases page](https://github.com/Forceh91/psyqo-madnight-engine/releases) has the full list of changes.
+
+## v1.1.0 to v2.0.0
+
+The engine draws all its text with its own [fonts](../api/fonts) now, and `LoadFileType` is an `enum class`. For most games that means a few compile errors, then a look at every screen with text on it.
+
+### Fix the compile errors
+
+| Error | Fix |
+| --- | --- |
+| `'OBJECT' was not declared in this scope` (or `TEXTURE`, `SCENE`, ...) | Write `LoadFileType::OBJECT`. See [LoadFileType](#loadfiletype-is-an-enum-class). |
+| `'struct FontBin' has no member named 'chainprint'` (or `chainprintf`) | Use a `FontRenderer`. See [Printing text](#printing-text). |
+| `cannot convert 'psyqo::Font<100>*' to 'FontBin*'` | `SetFont` and `SetDefaultFont` take a `FontBin*`. See [Your own fonts](#your-own-fonts). |
+| `'Fragments' in namespace 'psyqo' does not name a type` | Add `#include <psyqo/fragments.hh>`. |
+| `'Font' in namespace 'psyqo' does not name a template type` | Add `#include <psyqo/font.hh>`. |
+
+The last two are types some engine headers used to bring in for you, because they included `psyqo/font.hh`. They no longer do. `psyqo::Font` itself still works if you want to keep using it.
+
+### LoadFileType is an enum class
+
+```cpp
+// before
+{.name = "MODELS/STREET.MB", .type = OBJECT}
+
+// after
+{.name = "MODELS/STREET.MB", .type = LoadFileType::OBJECT}
 ```
+
+If you already wrote `LoadFileType::OBJECT`, nothing changes.
+
+### Printing text
+
+`Renderer::SystemFont()` returns a `FontBin*` instead of a `psyqo::Font<100>*`. You print with a `FontRenderer` instead of calling the font:
+
+```cpp
+// before
+auto &renderer = Renderer::Instance();
+renderer.SystemFont()->chainprintf(renderer.GPU(), {10, 10}, COLOUR_WHITE, "Score: %d", score);
+
+// after
+#include "font/font_renderer.hh"
+
+FontRenderer text(Renderer::Instance().SystemFont());
+text.Printf({10, 10}, COLOUR_WHITE, "Score: %d", score);
+```
+
+`chainprint` becomes `Print(text, pos, colour)`. Note that the order of the arguments differs between `Print` and `Printf`, as it did before.
+
+There are two rules about when to print:
+
+- **After `Renderer::Process()`.** Letters come out of the renderer's per-frame memory, and `Process()` is what starts it again each frame. A scene that prints every frame without calling it runs out and stops on an assert. An open `Menu` calls `Process()` for you.
+- **After `Renderer::Render()`**, if the frame calls it. Text printed before it ends up under the 3D scene.
+
+### Check your layouts
+
+Text that never had a font set (HUD elements, menus, the built-in loading scene) needs no code change, but it looks different. The old system font was 8 pixels wide for every character. The new one is DejaVu Sans at 12 pixels, where each letter has its own width.
+
+- **Columns lined up with spaces drift.** Give each column its own x position, or use a monospace font.
+- **Text centred by hand is off.** Use [`TextAlignment::CENTRE`](../api/fonts#alignment) and give it the middle of the screen.
+- **Boxes and sprites sized to fit some text** need another look.
+
+### Your own fonts
+
+A `psyqo::Font` you passed to `SetFont` or `SetDefaultFont` has to become a FONTBIN. Bake a TTF, an OTF or a PNG of your old font's glyphs with `tools/font_baker.py`, load it, and pass the `FontBin*` instead. See [Fonts & Text](../api/fonts#loading-your-own-font).
+
+If you baked a font with `font_baker.py` before v2.0.0 was released, bake it again. Older ones draw some letters wrong on a real console ([#192](https://github.com/Forceh91/psyqo-madnight-engine/pull/192)).
+
+### Bigger pools
+
+| | v1.1.0 | v2.0.0 |
+| --- | --- | --- |
+| Game objects (`MAX_GAME_OBJECTS`) | 250 | 500 |
+| Loaded meshes (`MAX_LOADED_MESHES`) | 250 | 500 |
+| Particle emitters (`MAX_PARTICLE_EMITTERS`) | 3 | 10 |
+
+All three constants are `uint16_t` now. If you loop up to one of them, check the type of your counter. This never ends, because a `uint8_t` cannot reach 500:
+
+```cpp
+for (uint8_t i = 0; i < MAX_GAME_OBJECTS; i++) // use uint16_t
+```
+
+The getting-started game takes about 15 KB more RAM than it did on v1.1.0, counting code and data.
+
+### Assets
+
+You do not need to convert anything again. The engine still loads version 1 `.scenebin` files, and no other format changed.
+
+The new `scenebin_converter.py` writes version 2, which v1.1.0 cannot read. Convert your scenes with it once your game is on v2.0.0. You need version 2 for more than 255 files in one scene.
+
+### Fixes you may have worked around
+
+- A texture's CLUT can go at any `clutX` that is a multiple of 16. Before, anything other than 0 gave the wrong colours ([#191](https://github.com/Forceh91/psyqo-madnight-engine/pull/191)).
+- `Render()` works in a scene that never set a camera. Before, this could crash on a real console and look fine in an emulator, so you may have a `SetActiveCamera(nullptr)` you can drop ([#194](https://github.com/Forceh91/psyqo-madnight-engine/pull/194)).
+- A mesh with no UVs loads properly. Before, it overwrote memory and other files failed to load after it ([#186](https://github.com/Forceh91/psyqo-madnight-engine/pull/186)).
+- nugget moved forward too. Normalising a long vector no longer overflows, and the memory card driver gives up when a card is pulled out during a transfer ([#193](https://github.com/Forceh91/psyqo-madnight-engine/pull/193)).
+
+## v1.0.0 to v1.1.0
+
+Nothing here stops your game compiling, but some behaviour changed.
+
+- **Rays from the camera go where it looks.** `forwardVector()`, `rightVector()` and `upVector()` were wrong once the camera was turned ([#168](https://github.com/Forceh91/psyqo-madnight-engine/pull/168)). Remove any correction you added to them.
+- **`RaycastScene` returns the nearest hit.** Before, it returned the first object it found, which could be behind another one ([#168](https://github.com/Forceh91/psyqo-madnight-engine/pull/168)).
+- **Boxes that only touch no longer collide.** `IsSATCollision` returns false for them ([#162](https://github.com/Forceh91/psyqo-madnight-engine/pull/162)). If you used it to check whether the player is standing against something, make the box slightly bigger.
+- **A hard load destroys billboards and particle emitters too** ([#157](https://github.com/Forceh91/psyqo-madnight-engine/pull/157)). Create them again after it, and drop any pointers you kept.
+- **2D particles are fogged by advanced fog**, as they already were by simple fog ([#154](https://github.com/Forceh91/psyqo-madnight-engine/pull/154)).
+- **Fog turned on after `StartScene()` gets the right distances** ([#155](https://github.com/Forceh91/psyqo-madnight-engine/pull/155)).
+
+New in this release: [point lights](../api/render#point-lights), which need meshes exported with normals.
 
 ## v0.1.0 to v1.0.0
 

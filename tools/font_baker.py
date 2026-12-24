@@ -12,7 +12,9 @@ docs-site/docs/guides/fontbin.md.
 Extra glyphs (button icons and so on) are PNGs given as CODEPOINT=PATH. Any
 pixel with alpha >= 128 (or, without alpha, luminance >= 128) is "on".
 
-    --icon 0xE000=icons/cross.png --icon 0xE001=icons/circle.png
+    --icon 0x80=icons/cross.png --icon 0x81=icons/circle.png
+
+The engine prints one byte per character, so use 0x80 to 0x9F for icons.
 
 A hand-drawn bitmap font is a PNG grid instead of a TTF: one glyph per cell, left to right
 then top to bottom, starting at --first. Each glyph is cropped to its ink.

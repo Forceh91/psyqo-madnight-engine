@@ -59,7 +59,7 @@ lives->SetDisplayText("Lives: 3");
 lives->SetColour(COLOUR_WHITE);
 ```
 
-The colour defaults to [`COLOUR_WHITE`](./render#colour-constants). `SetFont` takes a `FontBin*`, from `FontManager::LoadFont` or `Renderer::Instance().SystemFont()`. If you never call it, the element uses the menu's default font (`Menu::SetDefaultFont`), or the [system font](./render#text-and-the-system-font), and keeps using it from then on. The text is drawn as HUD (z index 0), so render the HUD after `Renderer::Render()`. `SetPositionSize` moves it, and `Enable()`/`Disable()` show and hide it.
+The colour defaults to [`COLOUR_WHITE`](./render#colour-constants). `SetFont` takes a `FontBin*`: a [font you loaded](./fonts#loading-your-own-font) or `Renderer::Instance().SystemFont()`. If you never call it, the element uses the menu's default font (`Menu::SetDefaultFont`), or the [system font](./fonts#printing-text), and keeps using it from then on. The text is drawn as HUD (z index 0), so render the HUD after `Renderer::Render()`. `SetPositionSize` moves it, and `Enable()`/`Disable()` show and hide it.
 
 Limits:
 
@@ -124,7 +124,7 @@ Limits:
 
 ### Text, sprites and callbacks
 
-A menu holds plain text and sprite elements as well as items, added the same way as on a [`GameplayHUD`](#gameplayhud). `SetDefaultFont` sets the font for any text that has none of its own.
+A menu holds plain text and sprite elements as well as items, added the same way as on a [`GameplayHUD`](#gameplayhud). `SetDefaultFont` sets the [font](./fonts) for any text that has none of its own. Call it before the menu is first shown, because each text keeps the font it was first drawn with.
 
 `SetOnFrame` runs a function every frame while the menu is open, which is where you update anything the menu shows. `SetOnEnable`, `SetOnDisable` and `SetOnDestroy` run when the menu opens, closes and is destroyed.
 

@@ -111,16 +111,21 @@ If you want to dynamically load assets (rather than hardcoding them as header fi
 
 ## Updating the engine
 
-Since the engine is a submodule, pull in upstream changes with:
+The engine is a submodule, so move it to the release you want:
 
 ```bash
 cd madnight_engine
-git pull origin main
+git fetch --tags
+git checkout v2.0.0
+git submodule update --init --recursive
 cd ..
+make clean && make
 git add madnight_engine
-git commit -m "Update madnight_engine submodule"
+git commit -m "Update madnight_engine to v2.0.0"
 ```
+
+Before you do, read [Updating the Engine](https://forceh91.github.io/psyqo-madnight-engine/getting-started/updating-the-engine). It lists what to change in your game for each version.
 
 ## Where to look next
 
-Since docs are sparse beyond this point, the best reference is the engine source itself — particularly `src/scenes`, `src/core`, and `src/render` — for how scenes, game objects, and the camera fit together.
+The [documentation site](https://forceh91.github.io/psyqo-madnight-engine/) covers the rest: [loading assets](https://forceh91.github.io/psyqo-madnight-engine/getting-started/loading-assets), the [asset pipeline](https://forceh91.github.io/psyqo-madnight-engine/guides/overview) and the [API reference](https://forceh91.github.io/psyqo-madnight-engine/api/overview).
