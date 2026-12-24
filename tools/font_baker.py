@@ -195,6 +195,9 @@ def pack_into(glyphs, order, height, planes):
         if w == 0:
             g["u"] = g["v"] = g["plane"] = 0
             continue
+        # The GPU draws a rectangle in pairs of pixels. From an odd u, the second pixel of a pair repeats the
+        # first when it would be in the next 16-texel cache line, so every glyph starts at an even u.
+        x += x & 1
         if x + w > ATLAS_WIDTH:
             x, y, shelf = 0, y + shelf, 0
         if y + h > height:
