@@ -77,7 +77,7 @@ class Renderer final {
 	// bytes of the bump allocator a whole frame used, read just before `Process` resets it, and the most since boot
 	uint32_t m_lastFrameAllocatorBytes = 0;
 	uint32_t m_peakAllocatorBytes = 0;
-	Camera* m_activeCamera;
+	Camera* m_activeCamera = nullptr;
 
 	// used when a game object has the `RF_QUICK_ADVANCED_FOG` render flag
 	psyqo::Fragments::SimpleFragment<psyqo::Prim::Quad>* m_quickAdvancedFogOverlayQuad = nullptr;
