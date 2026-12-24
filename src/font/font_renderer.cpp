@@ -184,7 +184,7 @@ void FontRenderer::PrintWorld(const eastl::string_view& text, const psyqo::Vec3&
 
 	// store what the world pos z raw value is
 	if (m_scaleWithDistance) {
-		m_worldSz = sz;
+		m_worldSz = sz < WORLD_TEXT_PROJECTION_DISTANCE ? WORLD_TEXT_PROJECTION_DISTANCE : int32_t(sz);
 	}
 
 	Print(text, vertex, colour, zIndex);
@@ -286,16 +286,16 @@ void FontRenderer::DrawLine(const eastl::string_view& line, const psyqo::Vertex 
 
 			quad.primitive.setColor(m_font->header.bpp != 4 ? colour : psyqo::Color{0x80, 0x80, 0x80});
 			quad.primitive.uvA = {static_cast<uint8_t>(glyph.u + m_font->uOffset),
-								  static_cast<uint8_t>(glyph.v - m_font->vOffset)};
+								  static_cast<uint8_t>(glyph.v + m_font->vOffset)};
 
 			quad.primitive.uvB = {static_cast<uint8_t>(glyph.u + m_font->uOffset + glyph.w),
-								  static_cast<uint8_t>(glyph.v - m_font->vOffset)};
+								  static_cast<uint8_t>(glyph.v + m_font->vOffset)};
 
 			quad.primitive.uvC = {static_cast<uint8_t>(glyph.u + m_font->uOffset),
-								  static_cast<uint8_t>(glyph.v - m_font->vOffset + glyph.h)};
+								  static_cast<uint8_t>(glyph.v + m_font->vOffset + glyph.h)};
 
 			quad.primitive.uvD = {static_cast<uint8_t>(glyph.u + m_font->uOffset + glyph.w),
-								  static_cast<uint8_t>(glyph.v - m_font->vOffset + glyph.h)};
+								  static_cast<uint8_t>(glyph.v + m_font->vOffset + glyph.h)};
 
 			quad.primitive.tpage = m_font->tpage;
 			quad.primitive.clutIndex = m_font->clut[(uint8_t)glyph.plane];

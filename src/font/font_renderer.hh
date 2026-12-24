@@ -99,5 +99,5 @@ class FontRenderer final {
 	bool m_scaleWithDistance = false;
 	uint8_t m_minLetterSize = 1;
 
-	uint32_t m_worldSz = 0;
+	int32_t m_worldSz = 0;
 };
