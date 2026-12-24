@@ -1,6 +1,6 @@
 # Tech demo
 
-One scene that uses most of the engine at once, so it doubles as a regression and performance check: a long stone hall under advanced fog, a skinned character walking into the fog and back with quick advanced fog, two particle emitters, two point lights (a warm one over the embers and a cold lantern that travels the hall and back each lap), trigger volumes that turn the character round, collision against the hall's walls, a pause menu (Start) and a memory card save of the last lap's numbers.
+One scene that uses most of the engine at once, so it doubles as a regression and performance check: a long stone hall under advanced fog, a skinned character walking into the fog and back with quick advanced fog, two particle emitters, two point lights (a warm one over the embers and a cold lantern that travels the hall and back each lap), a text label over the embers and one that follows the character, trigger volumes that turn it round, collision against the hall's walls, a pause menu (Start) and a memory card save of the last lap's numbers.
 
 Sound: `FCNTNA.VAG` loops as background music and `AMBIENT_CREAK.VAG` plays every 600 vsyncs. Both come from Supermarket Sweep and are used with its owner's permission. On start the scene reads the last save from slot 1, if there is one, and shows it at the bottom of the screen.
 
