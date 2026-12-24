@@ -30,14 +30,14 @@ void FontRenderer::Print(const eastl::string_view& text, const psyqo::Vertex& po
 	auto* space = FindGlyph(' ');
 	auto spaceAdvance = space != nullptr ? space->advance : 0;
 	if (m_worldSz > 0) {
-		spaceAdvance =
-			eastl::max<uint32_t>(m_minLetterSize, (spaceAdvance * WORLD_TEXT_PROJECTION_DISTANCE) / m_worldSz);
+		spaceAdvance = eastl::max<uint32_t>(MIN_WORLD_TEXT_GLYPH_SIZE,
+											(spaceAdvance * WORLD_TEXT_PROJECTION_DISTANCE) / m_worldSz);
 	}
 
 	auto scaledLineHeight = m_font->header.lineHeight;
 	if (m_worldSz > 0) {
 		scaledLineHeight = eastl::max<uint32_t>(
-			m_minLetterSize, (m_font->header.lineHeight * WORLD_TEXT_PROJECTION_DISTANCE) / m_worldSz);
+			MIN_WORLD_TEXT_GLYPH_SIZE, (m_font->header.lineHeight * WORLD_TEXT_PROJECTION_DISTANCE) / m_worldSz);
 	}
 
 	// first step is break this down into line by line
@@ -182,9 +182,10 @@ void FontRenderer::PrintWorld(const eastl::string_view& text, const psyqo::Vec3&
 	psyqo::Vertex vertex;
 	psyqo::GTE::read<psyqo::GTE::Register::SXY2>(&vertex.packed);
 
-	// store what the world pos z raw value is
+	// if we scale with distance then we'll store the scaling distance here to stop having to calculate it
 	if (m_scaleWithDistance) {
-		m_worldSz = sz < WORLD_TEXT_PROJECTION_DISTANCE ? WORLD_TEXT_PROJECTION_DISTANCE : int32_t(sz);
+		auto furthest = m_font->header.lineHeight * WORLD_TEXT_PROJECTION_DISTANCE / m_minLineHeight;
+		m_worldSz = eastl::max<int32_t>(WORLD_TEXT_PROJECTION_DISTANCE, sz > furthest ? furthest : int32_t(sz));
 	}
 
 	Print(text, vertex, colour, zIndex);
@@ -229,7 +230,8 @@ uint16_t FontRenderer::Measure(const eastl::string_view& text) {
 
 		auto advance = glyph->advance;
 		if (m_worldSz > 0) {
-			advance = eastl::max<uint32_t>(m_minLetterSize, (advance * WORLD_TEXT_PROJECTION_DISTANCE) / m_worldSz);
+			advance =
+				eastl::max<uint32_t>(MIN_WORLD_TEXT_GLYPH_SIZE, (advance * WORLD_TEXT_PROJECTION_DISTANCE) / m_worldSz);
 		}
 
 		width += advance;
@@ -256,7 +258,8 @@ void FontRenderer::DrawLine(const eastl::string_view& line, const psyqo::Vertex 
 		// we dont draw anything for a space, just skip the cursor ahead
 		auto advance = glyph.advance;
 		if (m_worldSz > 0) {
-			advance = eastl::max<uint8_t>(m_minLetterSize, (advance * WORLD_TEXT_PROJECTION_DISTANCE) / m_worldSz);
+			advance =
+				eastl::max<uint8_t>(MIN_WORLD_TEXT_GLYPH_SIZE, (advance * WORLD_TEXT_PROJECTION_DISTANCE) / m_worldSz);
 		}
 
 		if (glyph.w == 0) {
@@ -268,8 +271,8 @@ void FontRenderer::DrawLine(const eastl::string_view& line, const psyqo::Vertex 
 		int32_t glyphXOffset = int32_t(glyph.xOffset), glyphYOffset = int32_t(glyph.yOffset);
 		if (m_worldSz > 0) {
 			glpyhSize = psyqo::Vertex{
-				eastl::max<int16_t>(m_minLetterSize, (glyph.w * WORLD_TEXT_PROJECTION_DISTANCE) / m_worldSz),
-				eastl::max<int16_t>(m_minLetterSize, (glyph.h * WORLD_TEXT_PROJECTION_DISTANCE) / m_worldSz)};
+				eastl::max<int16_t>(MIN_WORLD_TEXT_GLYPH_SIZE, (glyph.w * WORLD_TEXT_PROJECTION_DISTANCE) / m_worldSz),
+				eastl::max<int16_t>(MIN_WORLD_TEXT_GLYPH_SIZE, (glyph.h * WORLD_TEXT_PROJECTION_DISTANCE) / m_worldSz)};
 
 			glyphXOffset = (glyphXOffset * WORLD_TEXT_PROJECTION_DISTANCE) / m_worldSz;
 			glyphYOffset = (glyphYOffset * WORLD_TEXT_PROJECTION_DISTANCE) / m_worldSz;

@@ -23,6 +23,7 @@ class FontRenderer final {
   public:
 	static constexpr size_t PRINTF_MAX_LENGTH = 128;
 	static constexpr auto WORLD_TEXT_PROJECTION_DISTANCE = (3.0_ws).value;
+	static constexpr auto MIN_WORLD_TEXT_GLYPH_SIZE = 1;
 
 	FontRenderer(FontBin* font) : m_font(font) {};
 	FontRenderer(FontBin* font, TextAlignment alignment) : m_font(font), m_alignment(alignment) {};
@@ -71,10 +72,10 @@ class FontRenderer final {
 	void SetMaxWidth(const uint16_t width) { m_maxWidth = width; }
 
 	// makes `PrintWorld` scale the label based on the distance from the camera
-	// `minLetterSize` is in pixels, defaulted to 1px
-	void ScaleWithDistance(const uint8_t minLetterSize = 1) {
+	// `minLineHeight` is in pixels, defaulted to 1px
+	void ScaleWithDistance(const uint8_t minLineHeight = 1) {
 		m_scaleWithDistance = true;
-		// m_minLetterSize = minLetterSize;
+		m_minLineHeight = eastl::max<uint8_t>(1, minLineHeight);
 	}
 
 	// turns off distance scaling if you previously enabled it, off by default
@@ -97,7 +98,7 @@ class FontRenderer final {
 	bool m_autoWrap = false;
 	uint16_t m_maxWidth = SCREEN_SPACE.size.w;
 	bool m_scaleWithDistance = false;
-	uint8_t m_minLetterSize = 1;
+	uint8_t m_minLineHeight = 1;
 
 	int32_t m_worldSz = 0;
 };
