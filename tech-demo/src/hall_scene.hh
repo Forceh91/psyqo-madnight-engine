@@ -20,7 +20,7 @@
  * one scene that uses as much of the engine as it can at once: a dim hall under
  * advanced fog, a skinned character walking through it with quick advanced fog,
  * two particle emitters, two point lights (one over the embers, one travelling the
- * hall), trigger volumes, collision against the hall's walls, a pause
+ * hall), text labels in the world, trigger volumes, collision against the hall's walls, a pause
  * menu and a memory card save.
  *
  * the camera runs on a fixed path keyed to elapsed vsyncs, so every lap draws the
@@ -52,6 +52,7 @@ class HallScene final : public psyqo::Scene {
 	void CheckWall(void);
 	void UpdateLantern(void);
 	void UpdateCamera(void);
+	void DrawLabels(void);
 	void EndLap(void);
 	void LoadStats(void);
 	void SaveStats(void);

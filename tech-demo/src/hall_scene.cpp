@@ -7,6 +7,7 @@
 #include "hall_scene.hh"
 
 #include "common/hardware/pcsxhw.h"
+#include "font/font_renderer.hh"
 #include "helpers/world_space.hh"
 #include "math/lerp.hh"
 #include "math/vector.hh"
@@ -62,6 +63,11 @@ constexpr psyqo::Color AMBIENT = {.r = 100, .g = 96, .b = 92};
 constexpr psyqo::Vec3 EMBER_LIGHT_POS = {-1.0_ws, -0.4_ws, 6.0_ws};
 constexpr psyqo::FixedPoint<> EMBER_LIGHT_RADIUS = 3.0_ws;
 constexpr psyqo::Color EMBER_LIGHT_COLOUR = {.r = 255, .g = 140, .b = 48};
+
+// labels in the world. the embers' one sits on the far side of the hero's path, so the hero
+// walks in front of it, and the hero's one goes off into the distance with it
+constexpr psyqo::Vec3 EMBER_LABEL_POS = {-1.0_ws, -0.75_ws, 6.0_ws};
+constexpr psyqo::FixedPoint<> HERO_LABEL_Y = -1.15_ws;
 
 // a cold lantern under the ceiling that travels the hall and back once a lap
 constexpr psyqo::FixedPoint<> LANTERN_NEAR_Z = 2.0_ws;
@@ -394,6 +400,18 @@ void HallScene::UpdateCamera(void) {
 	m_camera.LookAt(&target);
 }
 
+// goes through the ordering table with the rest of the world, so call it before Render
+void HallScene::DrawLabels(void) {
+	FontRenderer label(Renderer::Instance().SystemFont(), TextAlignment::CENTRE);
+	label.PrintWorld("Embers", EMBER_LABEL_POS, {255, 180, 90});
+
+	if (m_hero) {
+		auto pos = m_hero->pos();
+		pos.y = HERO_LABEL_Y;
+		label.PrintWorld("Hero", pos, COLOUR_WHITE);
+	}
+}
+
 void HallScene::EndLap(void) {
 	m_lap.magic = SAVE_MAGIC;
 	m_lap.laps = m_lastLap.laps + 1;
@@ -520,6 +538,7 @@ void HallScene::frame() {
 		m_dust->Process(deltaTime);
 	}
 
+	DrawLabels();
 	renderer.Render(deltaTime);
 
 	eastl::fixed_string<char, 48> text;
