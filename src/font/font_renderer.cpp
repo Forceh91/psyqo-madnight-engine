@@ -30,13 +30,14 @@ void FontRenderer::Print(const eastl::string_view& text, const psyqo::Vertex& po
 	auto* space = FindGlyph(' ');
 	auto spaceAdvance = space != nullptr ? space->advance : 0;
 	if (m_worldSz > 0) {
-		spaceAdvance = eastl::max<uint32_t>(m_minLetterSize, (spaceAdvance * PROJECTION_DISTANCE) / m_worldSz);
+		spaceAdvance =
+			eastl::max<uint32_t>(m_minLetterSize, (spaceAdvance * WORLD_TEXT_PROJECTION_DISTANCE) / m_worldSz);
 	}
 
 	auto scaledLineHeight = m_font->header.lineHeight;
 	if (m_worldSz > 0) {
-		scaledLineHeight =
-			eastl::max<uint32_t>(m_minLetterSize, (m_font->header.lineHeight * PROJECTION_DISTANCE) / m_worldSz);
+		scaledLineHeight = eastl::max<uint32_t>(
+			m_minLetterSize, (m_font->header.lineHeight * WORLD_TEXT_PROJECTION_DISTANCE) / m_worldSz);
 	}
 
 	// first step is break this down into line by line
@@ -182,7 +183,9 @@ void FontRenderer::PrintWorld(const eastl::string_view& text, const psyqo::Vec3&
 	psyqo::GTE::read<psyqo::GTE::Register::SXY2>(&vertex.packed);
 
 	// store what the world pos z raw value is
-	m_worldSz = pos.z.value;
+	if (m_scaleWithDistance) {
+		m_worldSz = sz;
+	}
 
 	Print(text, vertex, colour, zIndex);
 }
@@ -226,7 +229,7 @@ uint16_t FontRenderer::Measure(const eastl::string_view& text) {
 
 		auto advance = glyph->advance;
 		if (m_worldSz > 0) {
-			advance = eastl::max<uint32_t>(m_minLetterSize, (advance * PROJECTION_DISTANCE) / m_worldSz);
+			advance = eastl::max<uint32_t>(m_minLetterSize, (advance * WORLD_TEXT_PROJECTION_DISTANCE) / m_worldSz);
 		}
 
 		width += advance;
@@ -253,7 +256,7 @@ void FontRenderer::DrawLine(const eastl::string_view& line, const psyqo::Vertex 
 		// we dont draw anything for a space, just skip the cursor ahead
 		auto advance = glyph.advance;
 		if (m_worldSz > 0) {
-			advance = eastl::max<uint8_t>(m_minLetterSize, (advance * PROJECTION_DISTANCE) / m_worldSz);
+			advance = eastl::max<uint8_t>(m_minLetterSize, (advance * WORLD_TEXT_PROJECTION_DISTANCE) / m_worldSz);
 		}
 
 		if (glyph.w == 0) {
@@ -262,20 +265,24 @@ void FontRenderer::DrawLine(const eastl::string_view& line, const psyqo::Vertex 
 		}
 
 		psyqo::Vertex glpyhSize = {glyph.w, glyph.h};
+		int32_t glyphXOffset = int32_t(glyph.xOffset), glyphYOffset = int32_t(glyph.yOffset);
 		if (m_worldSz > 0) {
-			glpyhSize =
-				psyqo::Vertex{eastl::max<int16_t>(m_minLetterSize, (glyph.w * PROJECTION_DISTANCE) / m_worldSz),
-							  eastl::max<int16_t>(m_minLetterSize, (glyph.h * PROJECTION_DISTANCE) / m_worldSz)};
+			glpyhSize = psyqo::Vertex{
+				eastl::max<int16_t>(m_minLetterSize, (glyph.w * WORLD_TEXT_PROJECTION_DISTANCE) / m_worldSz),
+				eastl::max<int16_t>(m_minLetterSize, (glyph.h * WORLD_TEXT_PROJECTION_DISTANCE) / m_worldSz)};
+
+			glyphXOffset = (glyphXOffset * WORLD_TEXT_PROJECTION_DISTANCE) / m_worldSz;
+			glyphYOffset = (glyphYOffset * WORLD_TEXT_PROJECTION_DISTANCE) / m_worldSz;
 
 			auto& quad = renderInstance.CurrentBumpAllocator().allocateFragment<psyqo::Prim::TexturedQuad>();
-			quad.primitive.pointA = {static_cast<int16_t>(cursor.x + glyph.xOffset),
-									 static_cast<int16_t>(cursor.y + glyph.yOffset)};
-			quad.primitive.pointB = {static_cast<int16_t>(cursor.x + glpyhSize.x + glyph.xOffset),
-									 static_cast<int16_t>(cursor.y + glyph.yOffset)};
-			quad.primitive.pointC = {static_cast<int16_t>(cursor.x + glyph.xOffset),
-									 static_cast<int16_t>(cursor.y + glpyhSize.y + glyph.yOffset)};
-			quad.primitive.pointD = {static_cast<int16_t>(cursor.x + glpyhSize.x + glyph.xOffset),
-									 static_cast<int16_t>(cursor.y + glpyhSize.y + glyph.yOffset)};
+			quad.primitive.pointA = {static_cast<int16_t>(cursor.x + glyphXOffset),
+									 static_cast<int16_t>(cursor.y + glyphYOffset)};
+			quad.primitive.pointB = {static_cast<int16_t>(cursor.x + glpyhSize.x + glyphXOffset),
+									 static_cast<int16_t>(cursor.y + glyphYOffset)};
+			quad.primitive.pointC = {static_cast<int16_t>(cursor.x + glyphXOffset),
+									 static_cast<int16_t>(cursor.y + glpyhSize.y + glyphYOffset)};
+			quad.primitive.pointD = {static_cast<int16_t>(cursor.x + glpyhSize.x + glyphXOffset),
+									 static_cast<int16_t>(cursor.y + glpyhSize.y + glyphYOffset)};
 
 			quad.primitive.setColor(m_font->header.bpp != 4 ? colour : psyqo::Color{0x80, 0x80, 0x80});
 			quad.primitive.uvA = {static_cast<uint8_t>(glyph.u + m_font->uOffset),

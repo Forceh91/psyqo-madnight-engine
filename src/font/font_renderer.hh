@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "../helpers/world_space.hh"
 #include "../render/clip.hh"
 #include "font_manager.hh"
 
@@ -21,6 +22,7 @@ enum class TextAlignment : uint8_t { LEFT = 0, CENTRE, RIGHT };
 class FontRenderer final {
   public:
 	static constexpr size_t PRINTF_MAX_LENGTH = 128;
+	static constexpr auto WORLD_TEXT_PROJECTION_DISTANCE = (3.0_ws).value;
 
 	FontRenderer(FontBin* font) : m_font(font) {};
 	FontRenderer(FontBin* font, TextAlignment alignment) : m_font(font), m_alignment(alignment) {};
@@ -72,7 +74,7 @@ class FontRenderer final {
 	// `minLetterSize` is in pixels, defaulted to 1px
 	void ScaleWithDistance(const uint8_t minLetterSize = 1) {
 		m_scaleWithDistance = true;
-		m_minLetterSize = minLetterSize;
+		// m_minLetterSize = minLetterSize;
 	}
 
 	// turns off distance scaling if you previously enabled it, off by default
