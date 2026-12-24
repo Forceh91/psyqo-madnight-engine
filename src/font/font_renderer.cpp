@@ -30,13 +30,13 @@ void FontRenderer::Print(const eastl::string_view& text, const psyqo::Vertex& po
 	auto* space = FindGlyph(' ');
 	auto spaceAdvance = space != nullptr ? space->advance : 0;
 	if (m_worldSz > 0) {
-		spaceAdvance = eastl::min<uint32_t>(m_minLetterSize, (spaceAdvance * PROJECTION_DISTANCE) / m_worldSz);
+		spaceAdvance = eastl::max<uint32_t>(m_minLetterSize, (spaceAdvance * PROJECTION_DISTANCE) / m_worldSz);
 	}
 
 	auto scaledLineHeight = m_font->header.lineHeight;
 	if (m_worldSz > 0) {
 		scaledLineHeight =
-			eastl::min<uint32_t>(m_minLetterSize, (m_font->header.lineHeight * PROJECTION_DISTANCE) / m_worldSz);
+			eastl::max<uint32_t>(m_minLetterSize, (m_font->header.lineHeight * PROJECTION_DISTANCE) / m_worldSz);
 	}
 
 	// first step is break this down into line by line
@@ -149,7 +149,7 @@ void FontRenderer::VPrintf(const psyqo::Vertex& pos, const psyqo::Color colour, 
 		return;
 	}
 
-	Print(eastl::string_view(text, eastl::min(size_t(length), sizeof(text) - 1)), pos, colour, m_zIndex);
+	Print(eastl::string_view(text, eastl::max(size_t(length), sizeof(text) - 1)), pos, colour, m_zIndex);
 }
 
 void FontRenderer::PrintWorld(const eastl::string_view& text, const psyqo::Vec3& pos, const psyqo::Color colour) {
@@ -226,7 +226,7 @@ uint16_t FontRenderer::Measure(const eastl::string_view& text) {
 
 		auto advance = glyph->advance;
 		if (m_worldSz > 0) {
-			advance = eastl::min<uint32_t>(m_minLetterSize, (advance * PROJECTION_DISTANCE) / m_worldSz);
+			advance = eastl::max<uint32_t>(m_minLetterSize, (advance * PROJECTION_DISTANCE) / m_worldSz);
 		}
 
 		width += advance;
@@ -252,11 +252,11 @@ void FontRenderer::DrawLine(const eastl::string_view& line, const psyqo::Vertex 
 
 		// we dont draw anything for a space, just skip the cursor ahead
 		auto advance = glyph.advance;
-		if (glyph.w == 0) {
-			if (m_worldSz) {
-				advance = eastl::min<uint8_t>(m_minLetterSize, (advance * PROJECTION_DISTANCE) / m_worldSz);
-			}
+		if (m_worldSz > 0) {
+			advance = eastl::max<uint8_t>(m_minLetterSize, (advance * PROJECTION_DISTANCE) / m_worldSz);
+		}
 
+		if (glyph.w == 0) {
 			cursor.x += advance;
 			continue;
 		}
@@ -264,8 +264,8 @@ void FontRenderer::DrawLine(const eastl::string_view& line, const psyqo::Vertex 
 		psyqo::Vertex glpyhSize = {glyph.w, glyph.h};
 		if (m_worldSz > 0) {
 			glpyhSize =
-				psyqo::Vertex{eastl::min<int16_t>(m_minLetterSize, (glyph.w * PROJECTION_DISTANCE) / m_worldSz),
-							  eastl::min<int16_t>(m_minLetterSize, (glyph.h * PROJECTION_DISTANCE) / m_worldSz)};
+				psyqo::Vertex{eastl::max<int16_t>(m_minLetterSize, (glyph.w * PROJECTION_DISTANCE) / m_worldSz),
+							  eastl::max<int16_t>(m_minLetterSize, (glyph.h * PROJECTION_DISTANCE) / m_worldSz)};
 
 			auto& quad = renderInstance.CurrentBumpAllocator().allocateFragment<psyqo::Prim::TexturedQuad>();
 			quad.primitive.pointA = {static_cast<int16_t>(cursor.x + glyph.xOffset),
@@ -285,10 +285,10 @@ void FontRenderer::DrawLine(const eastl::string_view& line, const psyqo::Vertex 
 								  static_cast<uint8_t>(glyph.v - m_font->vOffset)};
 
 			quad.primitive.uvC = {static_cast<uint8_t>(glyph.u + m_font->uOffset),
-								  static_cast<uint8_t>(glyph.v - m_font->vOffset - glyph.h)};
+								  static_cast<uint8_t>(glyph.v - m_font->vOffset + glyph.h)};
 
 			quad.primitive.uvD = {static_cast<uint8_t>(glyph.u + m_font->uOffset + glyph.w),
-								  static_cast<uint8_t>(glyph.v - m_font->vOffset - glyph.h)};
+								  static_cast<uint8_t>(glyph.v - m_font->vOffset + glyph.h)};
 
 			quad.primitive.tpage = m_font->tpage;
 			quad.primitive.clutIndex = m_font->clut[(uint8_t)glyph.plane];
