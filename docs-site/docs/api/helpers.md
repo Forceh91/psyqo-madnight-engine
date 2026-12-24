@@ -43,7 +43,7 @@ Both literals are `consteval`, so they only accept numbers written in the source
 
 `src/helpers/load_queue.hh`
 
-A `LoadQueue` entry is one file for the loader to read: a name, a type, and for textures a VRAM position. You build a list of them and hand it to a loading screen.
+A `LoadQueue` entry is one file for the loader to read: a name, a type, and for textures and fonts a VRAM position. You build a list of them and hand it to a loading screen.
 
 ```cpp
 eastl::vector<LoadQueue> queue = {
@@ -52,7 +52,7 @@ eastl::vector<LoadQueue> queue = {
 };
 ```
 
-This is how `src/game.cpp` does it. The type is one of `OBJECT`, `TEXTURE`, `MOD_FILE`, `ANIMATION`, `COLBIN`, `VAG`, `TEXTURE_EXTRA` or `SCENE`. `x`, `y`, `clutX` and `clutY` only matter for textures, and `flags` only for `TEXTURE_EXTRA` (it is passed on as the texture's user flags).
+This is how `src/game.cpp` does it. The type is one of `OBJECT`, `TEXTURE`, `MOD_FILE`, `ANIMATION`, `COLBIN`, `VAG`, `TEXTURE_EXTRA`, `FONT` or `SCENE`. `x`, `y`, `clutX` and `clutY` only matter for textures and [fonts](./fonts#where-it-goes-in-vram), and `flags` only for `TEXTURE_EXTRA` (it is passed on as the texture's user flags).
 
 An entry with type `SCENE` names a [SCENEBIN manifest](../guides/scenebin), which expands into more entries when it is reached. That is the usual way to load a whole level with one line:
 
@@ -68,7 +68,7 @@ The [SCENEBIN guide](../guides/scenebin#types) has the type table and the on-dis
 
 You rarely call the file loader yourself. `MadnightEngine` wraps it with a loading scene, and these are the calls to use.
 
-`HardLoadingScreen` is for changing level. It pops the current scene, shows the loading scene, clears the game object, mesh, texture, colbin and sound pools, loads the queue, then switches to the scene you pass.
+`HardLoadingScreen` is for changing level. It pops the current scene, shows the loading scene, clears the game object, billboard, particle emitter, mesh, texture, colbin and sound pools, loads the queue, then switches to the scene you pass.
 
 ```cpp
 co_await g_madnightEngine.HardLoadingScreen(eastl::move(files), &gameplayScene);
@@ -87,7 +87,7 @@ co_await g_madnightEngine.SoftLoadingScreen(eastl::move(files));
 ```
 
 :::caution[A hard load clears everything]
-`HardLoadingScreen` dumps every game object, mesh, texture, colbin and sound before it loads. It does not check whether anything is still in use, so any pointer you hold from before the call is gone afterwards. Because the current scene is replaced, it also restarts the new scene fresh (`Start`, not `Resume`), so do not repeat set-up work that already ran.
+`HardLoadingScreen` dumps every game object, billboard, particle emitter, mesh, texture, colbin and sound before it loads. [Fonts](./fonts#fonts-stay-loaded), animations and MOD music stay. It does not check whether anything is still in use, so any pointer you hold from before the call is gone afterwards. Because the current scene is replaced, it also restarts the new scene fresh (`Start`, not `Resume`), so do not repeat set-up work that already ran.
 :::
 
 Both are coroutines. Call them with `co_await` from a coroutine such as `InitialLoad`.

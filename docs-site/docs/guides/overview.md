@@ -17,6 +17,16 @@ python3 madnight_engine/tools/obj-to-meshbin.py "../assets/Lake Dock/map.obj" cd
 
 You provide the input `.obj`, the output destination file, and the texture size.
 
+Give it a directory instead to convert every `.obj` in it. `--name` numbers the output files; without it they keep the `.obj` names.
+
+```bash
+python3 madnight_engine/tools/obj-to-meshbin.py ../assets/level/ cdrom/assets/level/ 128 --name "HALL{n:02}.MB"
+```
+
+### Splitting a level
+
+A mesh can have at most 999 faces, and [point lights](../api/render#point-lights) light each object as a whole. So a level works best as many small meshes. [`blender_split_mesh.py`](https://github.com/Forceh91/psyqo-madnight-engine/blob/main/tools/blender_split_mesh.py) is a Blender add-on that cuts one up for you: select the meshes, then run Object > Split Meshes for Madnight. To export the pieces, turn on One File per Object in the exporter. The [tools README](https://github.com/Forceh91/psyqo-madnight-engine/blob/main/tools/README.md#splitting-level-meshes) has the details.
+
 ## Textures
 
 Create a texture in GIMP and export as jpg/png (256x256 max, must be square). Convert it with ImageMagick into something the PSX will understand:
@@ -41,9 +51,24 @@ When using this version you can apply complete transparency to your image and it
 
 Load an unskinned animation into Blender and export it with [`blender_animbin.py`](https://github.com/Forceh91/psyqo-madnight-engine/blob/main/tools/blender_animbin.py) to produce a basic `.ANIMBIN` file. The script still needs work for things like marker creation.
 
+## Fonts
+
+Bake a TTF, an OTF or a hand-drawn PNG grid into a `.FONTBIN` with [`font_baker.py`](https://github.com/Forceh91/psyqo-madnight-engine/blob/main/tools/font_baker.py):
+
+```bash
+python3 madnight_engine/tools/font_baker.py MyFont.ttf 14 -o cdrom/assets/menu.fontbin --preview menu-preview.png
+```
+
+See the [FONTBIN guide](./fontbin#baking) for the options, and [Fonts & Text](../api/fonts) for loading it and printing with it.
+
+## Scenes
+
+List the files a level needs in a text file, and [`scenebin_converter.py`](https://github.com/Forceh91/psyqo-madnight-engine/blob/main/tools/scenebin_converter.py) turns it into a `.SCENEBIN` you can load with one line of code. See the [SCENEBIN guide](./scenebin#source-manifest).
+
 ## File format specs
 
 - [MESHBIN](./meshbin)
 - [COLBIN](./colbin)
 - [ANIMBIN](./animbin)
+- [FONTBIN](./fontbin)
 - [SCENEBIN](./scenebin)

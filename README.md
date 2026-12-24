@@ -17,6 +17,8 @@ This engine is just a library that links into your game code, so you'll create a
 
 For the full walkthrough — toolchain setup, adding the submodule, scaffolding your game, building, and running it in an emulator — see [`getting-started/README.md`](./getting-started/README.md).
 
+The full documentation is at [forceh91.github.io/psyqo-madnight-engine](https://forceh91.github.io/psyqo-madnight-engine/). If you are updating from an older version, start with [Updating the Engine](https://forceh91.github.io/psyqo-madnight-engine/getting-started/updating-the-engine).
+
 ### Asset Usage
 
 If you wish to dynamically load assets rather than having them hardcoded as header files or whatever then you will need to take a look at pcsx-redux's [authoring tool](https://github.com/grumpycoders/pcsx-redux/tree/main/tools/authoring).

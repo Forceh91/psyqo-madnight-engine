@@ -11,6 +11,9 @@ or one plane of full 4bpp glyphs with the font's own 16-colour palette.
 Produced by `tools/font_baker.py` from a TTF/OTF or a hand-drawn PNG glyph grid, plus optional
 PNG icons for things like controller buttons.
 
+This page covers the baking options and the file format. To load a font and print with it, see
+[Fonts & Text](../api/fonts).
+
 Every multi-byte field is little-endian. The layout has no implicit padding except the one
 alignment step noted below.
 
@@ -34,8 +37,9 @@ alignment step noted below.
 
 `uint16_t codepoints[glyphCount]`, sorted ascending. Glyph `i` in the next table is the glyph
 for `codepoints[i]`, so a lookup is a binary search (or a direct index for a contiguous range
-such as printable ASCII). Codepoints are Unicode, BMP only. Icons conventionally go in the
-private use area from `0xE000`.
+such as printable ASCII). Codepoints are Unicode, BMP only. The
+engine's `FontRenderer` reads one byte per character, so it can only print codepoints up to
+`0xFF`. Put icons at `0x80` to `0x9F`, which no letter uses.
 
 The table is followed by zero padding up to a 4-byte boundary.
 
@@ -55,9 +59,11 @@ struct GlyphInfo {
 8 bytes each, `glyphCount` of them. Rectangles are cropped to the glyph's ink, which is why
 the offsets exist. `u + w` never crosses the 256-pixel edge, so every glyph can be drawn as one
 sprite out of a single texture page. `u` is always even: from an odd `u`, the console
-repeats a pixel wherever the sprite crosses a multiple of 16 in the texture. `u, v` are relative to the atlas: when the atlas is
-uploaded somewhere other than the top of its texture page, add its offset within the page
-(`y % 256`) to `v` before drawing, and keep `y % 256 + atlasHeight <= 256`.
+repeats a pixel wherever the sprite crosses a multiple of 16 in the texture.
+
+`u, v` are relative to the atlas, wherever it is in VRAM. `FontManager` works out the offset within
+the texture page when it loads the font, and `FontRenderer` adds it when it draws. The atlas has to
+fit in one texture page (`y % 256 + atlasHeight <= 256`), or the font does not load.
 
 ## Atlas
 
@@ -69,7 +75,7 @@ plane `p` is bit `p` of the index; at 2bpp, plane 0 is bits 0-1 and plane 1 is b
 Glyphs in different planes share texels, so the atlas is a quarter (or half) the size of one
 holding the same glyphs at 4bpp.
 
-A plane is selected by its CLUT. Upload one 16-entry CLUT per plane, where entry `i` looks only
+A plane is selected by its CLUT. `FontManager` makes and uploads one 16-entry CLUT per plane, where entry `i` looks only
 at that plane's bits of `i`: at 1bpp, entry `i` of plane `p`'s CLUT is the text colour if bit `p`
 of `i` is set and `0x0000` (transparent) if not. At 2bpp the plane's 2-bit value picks
 transparent or one of three shades. A glyph is drawn with the CLUT of its `plane`; everything
@@ -82,10 +88,10 @@ is then the colour on screen, `0xFF` full brightness and `0x80` half.
 
 At `bpp` 4 every glyph has `plane` 0 and each texel is a plain palette index. The palette comes
 after the atlas: `uint16_t clut[16]`, PS1 15-bit colours, entry 0 transparent (`0x0000`). An
-opaque black is stored as `0x8000`, because `0x0000` would be transparent. Upload it as the
-font's single CLUT, straight from the file buffer (it starts on a 4-byte boundary). Draw the
-sprites with colour `0x80, 0x80, 0x80` so the palette comes out unchanged; any other sprite
-colour tints it.
+opaque black is stored as `0x8000`, because `0x0000` would be transparent. `FontManager`
+uploads it as the font's single CLUT, straight from the file buffer (it starts on a 4-byte
+boundary). `FontRenderer` draws the sprites with colour `0x80, 0x80, 0x80`, so the palette comes
+out unchanged.
 
 ## Baking
 
@@ -102,7 +108,7 @@ python3 tools/font_baker.py DejaVuSans.ttf 12 -o cdrom/assets/ui.fontbin --previ
 | `--outline PX`, `--outline-colour RRGGBB` | 4bpp: outline thickness and colour. The outline widens each glyph's advance by `PX`. |
 | `--shadow RRGGBB`, `--shadow-offset PX` | 4bpp: drop shadow down and right. |
 | `--chars` | Codepoints to include, e.g. `0x20-0x7E,0xC0-0xFF`. Default is printable ASCII. Codepoints the font lacks are skipped and listed. |
-| `--icon CP=PNG` | Adds a PNG as the glyph for codepoint `CP`, sitting on the baseline. Repeatable. At 4bpp it keeps its own colours. |
+| `--icon CP=PNG` | Adds a PNG as the glyph for codepoint `CP`, sitting on the baseline. Use `0x80` to `0x9F`. Repeatable. At 4bpp it keeps its own colours. |
 | `--threshold` | 1bpp and 4bpp: coverage (0-255) at or above which a pixel is on. Default 128. |
 | `--line-height` | Overrides the font's own line height. |
 | `--preview` | Writes a PNG drawn back from the output file, sample text plus the atlas. |

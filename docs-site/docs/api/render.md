@@ -184,7 +184,7 @@ public:
   void Clear(psyqo::Color clearColour = Lighting::instance().GetFogColour());
   void RenderSprite(const TimFile *tim, const psyqo::Rect rect, const psyqo::PrimPieces::UVCoords uv);
 
-  void SetActiveCamera(Camera *camera);
+  void SetActiveCamera(Camera *camera); // set one before rendering a 3D scene
   const Camera* ActiveCamera(void) const;
 
   void SetFogColour(const psyqo::Color &colour);
@@ -192,6 +192,10 @@ public:
 
   psyqo::GPU &GPU();
   FontBin *SystemFont();
+
+  // how much of the per-frame arena the last finished frame used, and the most any frame has used since boot
+  uint32_t LastFrameAllocatorBytes(void) const;
+  uint32_t PeakAllocatorBytes(void) const;
 };
 ```
 
@@ -248,16 +252,14 @@ void GameplayScene::frame() {
 
 ### Text and the system font
 
-Text is drawn with a `FontRenderer` (`src/font/font_renderer.hh`) over a `FontBin`, either one you loaded with `FontManager::LoadFont` (see [FONTBIN](../guides/fontbin)) or `SystemFont()`, a DejaVu Sans font built into the engine. It is uploaded in `Renderer::Init`, with its atlas at `{960, 256}` and its CLUTs at `{960, 300}`, so keep that 64x48 block of VRAM free.
+`SystemFont()` returns the font built into the engine. Print with it, or with a font of your own, through a `FontRenderer`:
 
 ```cpp
 FontRenderer text(Renderer::Instance().SystemFont());
-text.Print("PAUSED", {10, 10}, COLOUR_WHITE);
-text.Printf({10, 24}, COLOUR_YELLOW, "Score: %d", score);
+text.Print("PAUSED", {10, 10}, COLOUR_WHITE); // after Render()
 ```
 
-At z index 0 (the default) the text is HUD: it goes straight onto the GPU's chain, so it draws on top of whatever was chained before it. Print it after `Render()`, or it ends up under the world. This also works in a frame that only calls `Clear()`, like a loading scene. Any other z index puts the text in the ordering table with the world, and `Render()` comes after it. For a 1bpp or 2bpp font the colour is the colour you see, `0xFF` full brightness and `0x80` half. `Printf` formats into a 128-character buffer and cuts anything longer.
-
+The system font uses the 64x48 block of VRAM at `{960, 256}`, so keep that free. [Fonts & Text](./fonts) covers alignment, word wrap, text in the world and loading your own fonts.
 
 ## Lighting
 
