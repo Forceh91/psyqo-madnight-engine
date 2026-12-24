@@ -1,5 +1,6 @@
 #include "font_renderer.hh"
 #include "../render/renderer.hh"
+#include "psyqo/primitives/quads.hh"
 
 #include <EASTL/algorithm.h>
 #include <EASTL/string_view.h>
@@ -28,6 +29,15 @@ void FontRenderer::Print(const eastl::string_view& text, const psyqo::Vertex& po
 	// find how much a space advances things by
 	auto* space = FindGlyph(' ');
 	auto spaceAdvance = space != nullptr ? space->advance : 0;
+	if (m_worldSz > 0) {
+		spaceAdvance = eastl::min<uint32_t>(m_minLetterSize, (spaceAdvance * PROJECTION_DISTANCE) / m_worldSz);
+	}
+
+	auto scaledLineHeight = m_font->header.lineHeight;
+	if (m_worldSz > 0) {
+		scaledLineHeight =
+			eastl::min<uint32_t>(m_minLetterSize, (m_font->header.lineHeight * PROJECTION_DISTANCE) / m_worldSz);
+	}
 
 	// first step is break this down into line by line
 	size_t lineStartPos = 0, lineEndPos = 0;
@@ -64,7 +74,7 @@ void FontRenderer::Print(const eastl::string_view& text, const psyqo::Vertex& po
 				visualLineLength = 0;
 
 				cursor.x = pos.x;
-				cursor.y += m_font->header.lineHeight;
+				cursor.y += scaledLineHeight;
 			}
 
 			visualLineLength += visualLineLength > 0 ? spaceAdvance + wordLength : wordLength;
@@ -97,7 +107,7 @@ void FontRenderer::Print(const eastl::string_view& text, const psyqo::Vertex& po
 
 		// get the cursor ready for the new line
 		cursor.x = pos.x;
-		cursor.y += m_font->header.lineHeight;
+		cursor.y += scaledLineHeight;
 
 		// and the string pos onto the next character
 		lineStartPos = lineEndPos + 1;
@@ -109,6 +119,8 @@ void FontRenderer::Print(const eastl::string_view& text, const psyqo::Vertex& po
 		tpage.primitive.attr = m_font->tpage;
 		renderInstance.CurrentOrderingTable().insert(tpage, zIndex);
 	}
+
+	m_worldSz = 0;
 }
 
 void FontRenderer::Print(const eastl::string_view& text, const psyqo::Vertex& pos) {
@@ -169,6 +181,9 @@ void FontRenderer::PrintWorld(const eastl::string_view& text, const psyqo::Vec3&
 	psyqo::Vertex vertex;
 	psyqo::GTE::read<psyqo::GTE::Register::SXY2>(&vertex.packed);
 
+	// store what the world pos z raw value is
+	m_worldSz = pos.z.value;
+
 	Print(text, vertex, colour, zIndex);
 }
 
@@ -209,7 +224,12 @@ uint16_t FontRenderer::Measure(const eastl::string_view& text) {
 			continue;
 		}
 
-		width += glyph->advance;
+		auto advance = glyph->advance;
+		if (m_worldSz > 0) {
+			advance = eastl::min<uint32_t>(m_minLetterSize, (advance * PROJECTION_DISTANCE) / m_worldSz);
+		}
+
+		width += advance;
 	}
 
 	return width;
@@ -231,27 +251,68 @@ void FontRenderer::DrawLine(const eastl::string_view& line, const psyqo::Vertex 
 		auto& glyph = *found;
 
 		// we dont draw anything for a space, just skip the cursor ahead
+		auto advance = glyph.advance;
 		if (glyph.w == 0) {
-			cursor.x += glyph.advance;
+			if (m_worldSz) {
+				advance = eastl::min<uint8_t>(m_minLetterSize, (advance * PROJECTION_DISTANCE) / m_worldSz);
+			}
+
+			cursor.x += advance;
 			continue;
 		}
 
-		// setup the sprite in the ordering table, and move the cursor ahead
-		auto& sprite = renderInstance.CurrentBumpAllocator().allocateFragment<psyqo::Prim::Sprite>();
-		sprite.primitive.position = {static_cast<int16_t>(cursor.x + glyph.xOffset),
-									 static_cast<int16_t>(cursor.y + glyph.yOffset)};
-		sprite.primitive.size = {glyph.w, glyph.h};
-		sprite.primitive.setColor(m_font->header.bpp != 4 ? colour : psyqo::Color{0x80, 0x80, 0x80});
-		sprite.primitive.texInfo = {static_cast<uint8_t>(glyph.u + m_font->uOffset),
-									static_cast<uint8_t>(glyph.v + m_font->vOffset),
-									m_font->clut[(uint8_t)glyph.plane]};
+		psyqo::Vertex glpyhSize = {glyph.w, glyph.h};
+		if (m_worldSz > 0) {
+			glpyhSize =
+				psyqo::Vertex{eastl::min<int16_t>(m_minLetterSize, (glyph.w * PROJECTION_DISTANCE) / m_worldSz),
+							  eastl::min<int16_t>(m_minLetterSize, (glyph.h * PROJECTION_DISTANCE) / m_worldSz)};
 
-		if (zIndex == 0) {
-			renderInstance.GPU().chain(sprite);
+			auto& quad = renderInstance.CurrentBumpAllocator().allocateFragment<psyqo::Prim::TexturedQuad>();
+			quad.primitive.pointA = {static_cast<int16_t>(cursor.x + glyph.xOffset),
+									 static_cast<int16_t>(cursor.y + glyph.yOffset)};
+			quad.primitive.pointB = {static_cast<int16_t>(cursor.x + glpyhSize.x + glyph.xOffset),
+									 static_cast<int16_t>(cursor.y + glyph.yOffset)};
+			quad.primitive.pointC = {static_cast<int16_t>(cursor.x + glyph.xOffset),
+									 static_cast<int16_t>(cursor.y + glpyhSize.y + glyph.yOffset)};
+			quad.primitive.pointD = {static_cast<int16_t>(cursor.x + glpyhSize.x + glyph.xOffset),
+									 static_cast<int16_t>(cursor.y + glpyhSize.y + glyph.yOffset)};
+
+			quad.primitive.setColor(m_font->header.bpp != 4 ? colour : psyqo::Color{0x80, 0x80, 0x80});
+			quad.primitive.uvA = {static_cast<uint8_t>(glyph.u + m_font->uOffset),
+								  static_cast<uint8_t>(glyph.v - m_font->vOffset)};
+
+			quad.primitive.uvB = {static_cast<uint8_t>(glyph.u + m_font->uOffset + glyph.w),
+								  static_cast<uint8_t>(glyph.v - m_font->vOffset)};
+
+			quad.primitive.uvC = {static_cast<uint8_t>(glyph.u + m_font->uOffset),
+								  static_cast<uint8_t>(glyph.v - m_font->vOffset - glyph.h)};
+
+			quad.primitive.uvD = {static_cast<uint8_t>(glyph.u + m_font->uOffset + glyph.w),
+								  static_cast<uint8_t>(glyph.v - m_font->vOffset - glyph.h)};
+
+			quad.primitive.tpage = m_font->tpage;
+			quad.primitive.clutIndex = m_font->clut[(uint8_t)glyph.plane];
+
+			renderInstance.CurrentOrderingTable().insert(quad, zIndex);
 		} else {
-			renderInstance.CurrentOrderingTable().insert(sprite, zIndex);
+
+			// setup the sprite in the ordering table, and move the cursor ahead
+			auto& sprite = renderInstance.CurrentBumpAllocator().allocateFragment<psyqo::Prim::Sprite>();
+			sprite.primitive.position = {static_cast<int16_t>(cursor.x + glyph.xOffset),
+										 static_cast<int16_t>(cursor.y + glyph.yOffset)};
+			sprite.primitive.size = {glyph.w, glyph.h};
+			sprite.primitive.setColor(m_font->header.bpp != 4 ? colour : psyqo::Color{0x80, 0x80, 0x80});
+			sprite.primitive.texInfo = {static_cast<uint8_t>(glyph.u + m_font->uOffset),
+										static_cast<uint8_t>(glyph.v + m_font->vOffset),
+										m_font->clut[(uint8_t)glyph.plane]};
+
+			if (zIndex == 0) {
+				renderInstance.GPU().chain(sprite);
+			} else {
+				renderInstance.CurrentOrderingTable().insert(sprite, zIndex);
+			}
 		}
 
-		cursor.x += glyph.advance;
+		cursor.x += advance;
 	}
 }

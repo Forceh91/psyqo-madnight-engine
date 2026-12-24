@@ -52,6 +52,8 @@ static constexpr psyqo::Vertex SYSTEM_FONT_CLUT_POS = {960, 300};
 using OT = psyqo::OrderingTable<ORDERING_TABLE_SIZE>;
 using BA = psyqo::BumpAllocator<BUMP_ALLOCATOR_BYTES>;
 
+static constexpr uint8_t PROJECTION_DISTANCE = 120;
+
 struct FaceData {
 	const TimFile* texture;
 	const psyqo::PrimPieces::TPageAttr tpage;

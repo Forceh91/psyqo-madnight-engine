@@ -65,7 +65,18 @@ class FontRenderer final {
 	// wraps when it finds a word that won't fit
 	void SetAutoWrap(const bool wrap) { m_autoWrap = wrap; }
 
+	// sets the max width of the text container in px, used with `SetAutoWrap`
 	void SetMaxWidth(const uint16_t width) { m_maxWidth = width; }
+
+	// makes `PrintWorld` scale the label based on the distance from the camera
+	// `minLetterSize` is in pixels, defaulted to 1px
+	void ScaleWithDistance(const uint8_t minLetterSize = 1) {
+		m_scaleWithDistance = true;
+		m_minLetterSize = minLetterSize;
+	}
+
+	// turns off distance scaling if you previously enabled it, off by default
+	void DisableScaleWithDistance(void) { m_scaleWithDistance = false; }
 
   private:
 	// returns the length of the current line
@@ -83,4 +94,8 @@ class FontRenderer final {
 	TextAlignment m_alignment = TextAlignment::LEFT;
 	bool m_autoWrap = false;
 	uint16_t m_maxWidth = SCREEN_SPACE.size.w;
+	bool m_scaleWithDistance = false;
+	uint8_t m_minLetterSize = 1;
+
+	uint32_t m_worldSz = 0;
 };

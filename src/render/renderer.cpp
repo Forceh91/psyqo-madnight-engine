@@ -40,8 +40,6 @@ static_assert(SYSTEM_FONT_VRAM_POS.y + (c_systemFontBin[10] | c_systemFontBin[11
 static constexpr psyqo::Matrix33 identityMatrix = {
 	{{1.0_fp, 0.0_fp, 0.0_fp}, {0.0_fp, 1.0_fp, 0.0_fp}, {0.0_fp, 0.0_fp, 1.0_fp}}};
 
-static constexpr uint8_t PROJECTION_DISTANCE = 120;
-
 static constexpr int16_t SCREEN_WIDTH_HALF = SCREEN_SPACE.size.x / 2, SCREEN_HEIGHT_HALF = SCREEN_SPACE.size.y / 2;
 static constexpr int32_t WIDTH_PLANE_LENGTH = 200;	// sqrt(PROJECTION_DISTANCE squared + SCREEN_WIDTH_HALF squared)
 static constexpr int32_t HEIGHT_PLANE_LENGTH = 170; // sqrt(PROJECTION_DISTANCE squared + SCREEN_HEIGHT_HALF squared)
