@@ -149,7 +149,7 @@ void FontRenderer::VPrintf(const psyqo::Vertex& pos, const psyqo::Color colour, 
 		return;
 	}
 
-	Print(eastl::string_view(text, eastl::max(size_t(length), sizeof(text) - 1)), pos, colour, m_zIndex);
+	Print(eastl::string_view(text, eastl::min(size_t(length), sizeof(text) - 1)), pos, colour, m_zIndex);
 }
 
 void FontRenderer::PrintWorld(const eastl::string_view& text, const psyqo::Vec3& pos, const psyqo::Color colour) {
