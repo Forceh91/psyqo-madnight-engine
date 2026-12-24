@@ -1,5 +1,32 @@
 # Changelog
 
+## [2.0.0](https://github.com/Forceh91/psyqo-madnight-engine/compare/v1.1.0...v2.0.0) (2026-12-24)
+
+
+### ⚠ BREAKING CHANGES
+
+* Renderer::SystemFont() returns FontBin* instead of psyqo::Font<100>*, and TextHUDElement::SetFont, MenuItem::SetFont and Menu::SetDefaultFont take FontBin*. renderer.hh no longer includes psyqo/font.hh. Replace chainprint/chainprintf with FontRenderer(font).Print/Printf, after Renderer::Render().
+
+### Features
+
+* add engine fonts ([#187](https://github.com/Forceh91/psyqo-madnight-engine/issues/187)) ([5f66c31](https://github.com/Forceh91/psyqo-madnight-engine/commit/5f66c310b68205d6cd09e314467b901d0172d351))
+* **core:** raise game object and mesh pools to 500, particle emitters to 10 ([#178](https://github.com/Forceh91/psyqo-madnight-engine/issues/178)) ([67225ab](https://github.com/Forceh91/psyqo-madnight-engine/commit/67225ab9a2ad8450da319989740e6063852a40f7))
+* draw every engine text path with FONTBIN fonts ([#188](https://github.com/Forceh91/psyqo-madnight-engine/issues/188)) ([79c12c6](https://github.com/Forceh91/psyqo-madnight-engine/commit/79c12c615c795de7f08a67531693b0eb53ec585e))
+* **scenes:** SCENEBIN version 2 with a uint16_t file count ([#179](https://github.com/Forceh91/psyqo-madnight-engine/issues/179)) ([a413aeb](https://github.com/Forceh91/psyqo-madnight-engine/commit/a413aebfc1410570dcb3cb756e7e7938b9f14630))
+* **tools:** add a Blender script that splits level meshes into chunks ([#175](https://github.com/Forceh91/psyqo-madnight-engine/issues/175)) ([0453d24](https://github.com/Forceh91/psyqo-madnight-engine/commit/0453d2445ee8d116d3e9cf6450291fb7994061bf))
+* **tools:** add a font baker for proportional bitmap fonts ([#185](https://github.com/Forceh91/psyqo-madnight-engine/issues/185)) ([cfa7620](https://github.com/Forceh91/psyqo-madnight-engine/commit/cfa7620852326fd01bf9348f448f3cc1380ab725))
+* **tools:** bake hand-drawn PNG glyph grids into FONTBINs ([#190](https://github.com/Forceh91/psyqo-madnight-engine/issues/190)) ([73bfbdc](https://github.com/Forceh91/psyqo-madnight-engine/commit/73bfbdca7ebfe7339964f798ed65ab85720208fa))
+* **tools:** min wall height option, drop degenerate floor triangles ([#174](https://github.com/Forceh91/psyqo-madnight-engine/issues/174)) ([217340d](https://github.com/Forceh91/psyqo-madnight-engine/commit/217340d71aa781fa27715f244a31e31ddc411680))
+
+
+### Bug Fixes
+
+* **mesh:** take quad or tri from the vertex indices when reading uvs ([#186](https://github.com/Forceh91/psyqo-madnight-engine/issues/186)) ([235b165](https://github.com/Forceh91/psyqo-madnight-engine/commit/235b165591f1dfa31427e0f8d004f6b2b8ffccd9))
+* **render:** sprites reading clut from wrong column when x isn't 0 ([#191](https://github.com/Forceh91/psyqo-madnight-engine/issues/191)) ([74c7a96](https://github.com/Forceh91/psyqo-madnight-engine/commit/74c7a96ae113c460ae7ea2f25ea6fb22309645f9))
+* **render:** start with no active camera ([#194](https://github.com/Forceh91/psyqo-madnight-engine/issues/194)) ([a2f5532](https://github.com/Forceh91/psyqo-madnight-engine/commit/a2f5532aba09b4b72f074536ab3bbc256d1ef3e3))
+* **tools:** pack font glyphs at an even u ([#192](https://github.com/Forceh91/psyqo-madnight-engine/issues/192)) ([b4e8241](https://github.com/Forceh91/psyqo-madnight-engine/commit/b4e82414940cf93180847c8d406f45a15bd3d06c))
+* **tools:** tim_creator passes the quantized palette to Pillow as bytes ([#181](https://github.com/Forceh91/psyqo-madnight-engine/issues/181)) ([f871a85](https://github.com/Forceh91/psyqo-madnight-engine/commit/f871a85cac4acd750dd636a3338908ee25a887a4))
+
 ## [1.1.0](https://github.com/Forceh91/psyqo-madnight-engine/compare/v1.0.0...v1.1.0) (2026-11-18)
 
 
