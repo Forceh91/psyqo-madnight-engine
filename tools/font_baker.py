@@ -200,7 +200,9 @@ def pack_into(glyphs, order, height, planes):
         # The GPU draws a rectangle in pairs of pixels. From an odd u, the second pixel of a pair repeats the
         # first when it would be in the next 16-texel cache line, so every glyph starts at an even u.
         x += x & 1
-        if x + w > ATLAS_WIDTH:
+        # The last column stays empty: a scaled glyph is a quad, whose right edge is at u + w, and 256 does not fit
+        # the 8 bits of a texture coordinate.
+        if x + w >= ATLAS_WIDTH:
             x, y, shelf = 0, y + shelf, 0
         if y + h > height:
             plane, x, y, shelf = plane + 1, 0, 0, 0
@@ -216,13 +218,13 @@ def pack(glyphs, planes):
     """Smallest height whose `planes` planes hold every glyph."""
     order = sorted(glyphs, key=lambda cp: (-len(glyphs[cp]["rows"]), cp))
     for cp in order:
-        if glyphs[cp]["rows"] and len(glyphs[cp]["rows"][0]) > ATLAS_WIDTH:
+        if glyphs[cp]["rows"] and len(glyphs[cp]["rows"][0]) >= ATLAS_WIDTH:
             raise SystemExit(f"glyph U+{cp:04X} is wider than the atlas")
     tallest = max((len(g["rows"]) for g in glyphs.values()), default=1)
-    for height in range(max(tallest, 1), 257):
+    for height in range(max(tallest, 1), 256):
         if pack_into(glyphs, order, height, planes):
             return height
-    raise SystemExit("glyphs do not fit one 256x256 texture page; use a smaller size or fewer glyphs")
+    raise SystemExit("glyphs do not fit one texture page; use a smaller size or fewer glyphs")
 
 
 def check_s8(name, cp, v):
