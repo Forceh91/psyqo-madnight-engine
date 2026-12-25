@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.1.0](https://github.com/Forceh91/psyqo-madnight-engine/compare/v2.0.0...v2.1.0) (2026-12-25)
+
+
+### Features
+
+* **tech-demo:** add text labels in the world ([#196](https://github.com/Forceh91/psyqo-madnight-engine/issues/196)) ([bb4fe65](https://github.com/Forceh91/psyqo-madnight-engine/commit/bb4fe655813eba5825b1e5c878fcd33c2f55590e))
+* **text:** add distance scaling ([#199](https://github.com/Forceh91/psyqo-madnight-engine/issues/199)) ([05cd947](https://github.com/Forceh91/psyqo-madnight-engine/commit/05cd9473ccb6614bd2fab5fe3b637a8d4df39a51))
+
+
+### Bug Fixes
+
+* **tools:** keep font glyphs off the texture page edge ([#198](https://github.com/Forceh91/psyqo-madnight-engine/issues/198)) ([afa892a](https://github.com/Forceh91/psyqo-madnight-engine/commit/afa892abe31c4409637024b1601fa2cd93b42784))
+
 ## [2.0.0](https://github.com/Forceh91/psyqo-madnight-engine/compare/v1.1.0...v2.0.0) (2026-12-24)
 
 
