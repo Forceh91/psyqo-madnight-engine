@@ -26,7 +26,7 @@ alignment step noted below.
 | bpp | uint8_t | 1 | Bits per glyph pixel: `1` (4 planes), `2` (2 planes) or `4` (1 plane, own palette). |
 | glyphCount | uint16_t | 2 | Number of glyphs, and of entries in both tables below. |
 | atlasWidth | uint16_t | 2 | Pixels. Always `256`, one texture page at 4bpp. |
-| atlasHeight | uint16_t | 2 | Pixels, at most `256`. Every plane has this size. |
+| atlasHeight | uint16_t | 2 | Pixels, at most `255`. Every plane has this size. |
 | lineHeight | uint8_t | 1 | Distance from one line's top to the next. |
 | baseline | uint8_t | 1 | Distance from a line's top to its baseline. |
 | reserved | uint16_t | 2 | `0`. |
@@ -57,8 +57,8 @@ struct GlyphInfo {
 ```
 
 8 bytes each, `glyphCount` of them. Rectangles are cropped to the glyph's ink, which is why
-the offsets exist. `u + w` never crosses the 256-pixel edge, so every glyph can be drawn as one
-sprite out of a single texture page. `u` is always even: from an odd `u`, the console
+the offsets exist. `u + w` is at most 255, so every glyph can be drawn as one
+sprite or quad out of a single texture page. `u` is always even: from an odd `u`, the console
 repeats a pixel wherever the sprite crosses a multiple of 16 in the texture.
 
 `u, v` are relative to the atlas, wherever it is in VRAM. `FontManager` works out the offset within
