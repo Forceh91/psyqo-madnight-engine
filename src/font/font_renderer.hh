@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "../helpers/world_space.hh"
 #include "../render/clip.hh"
 #include "font_manager.hh"
 
@@ -21,6 +22,8 @@ enum class TextAlignment : uint8_t { LEFT = 0, CENTRE, RIGHT };
 class FontRenderer final {
   public:
 	static constexpr size_t PRINTF_MAX_LENGTH = 128;
+	static constexpr auto WORLD_TEXT_PROJECTION_DISTANCE = (3.0_ws).value;
+	static constexpr auto MIN_WORLD_TEXT_GLYPH_SIZE = 1;
 
 	FontRenderer(FontBin* font) : m_font(font) {};
 	FontRenderer(FontBin* font, TextAlignment alignment) : m_font(font), m_alignment(alignment) {};
@@ -65,7 +68,18 @@ class FontRenderer final {
 	// wraps when it finds a word that won't fit
 	void SetAutoWrap(const bool wrap) { m_autoWrap = wrap; }
 
+	// sets the max width of the text container in px, used with `SetAutoWrap`
 	void SetMaxWidth(const uint16_t width) { m_maxWidth = width; }
+
+	// makes `PrintWorld` scale the label based on the distance from the camera
+	// `minLineHeight` is in pixels, defaulted to 1px
+	void ScaleWithDistance(const uint8_t minLineHeight = 1) {
+		m_scaleWithDistance = true;
+		m_minLineHeight = eastl::max<uint8_t>(1, minLineHeight);
+	}
+
+	// turns off distance scaling if you previously enabled it, off by default
+	void DisableScaleWithDistance(void) { m_scaleWithDistance = false; }
 
   private:
 	// returns the length of the current line
@@ -83,4 +97,8 @@ class FontRenderer final {
 	TextAlignment m_alignment = TextAlignment::LEFT;
 	bool m_autoWrap = false;
 	uint16_t m_maxWidth = SCREEN_SPACE.size.w;
+	bool m_scaleWithDistance = false;
+	uint8_t m_minLineHeight = 1;
+
+	int32_t m_worldSz = 0;
 };

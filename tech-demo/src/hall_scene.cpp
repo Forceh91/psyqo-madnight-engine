@@ -67,7 +67,10 @@ constexpr psyqo::Color EMBER_LIGHT_COLOUR = {.r = 255, .g = 140, .b = 48};
 // labels in the world. the embers' one sits on the far side of the hero's path, so the hero
 // walks in front of it, and the hero's one goes off into the distance with it
 constexpr psyqo::Vec3 EMBER_LABEL_POS = {-1.0_ws, -0.75_ws, 6.0_ws};
-constexpr psyqo::FixedPoint<> HERO_LABEL_Y = -1.15_ws;
+// the text hangs down from here, so this is high enough to keep it clear of his head
+constexpr psyqo::FixedPoint<> HERO_LABEL_Y = -1.4_ws;
+// in pixels. the system font is hard to read any smaller
+constexpr uint8_t LABEL_MIN_LINE_HEIGHT = 12;
 
 // a cold lantern under the ceiling that travels the hall and back once a lap
 constexpr psyqo::FixedPoint<> LANTERN_NEAR_Z = 2.0_ws;
@@ -403,6 +406,7 @@ void HallScene::UpdateCamera(void) {
 // goes through the ordering table with the rest of the world, so call it before Render
 void HallScene::DrawLabels(void) {
 	FontRenderer label(Renderer::Instance().SystemFont(), TextAlignment::CENTRE);
+	label.ScaleWithDistance(LABEL_MIN_LINE_HEIGHT);
 	label.PrintWorld("Embers", EMBER_LABEL_POS, {255, 180, 90});
 
 	if (m_hero) {
