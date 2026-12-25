@@ -79,9 +79,29 @@ sign.PrintWorld("Exit", doorPos, COLOUR_YELLOW);
 renderer.Render(deltaTime); // after PrintWorld, the other way round from Print
 ```
 
-It always faces the camera and stays the same size however far away it is. It needs an active camera, and draws nothing without one. The point is the top left of the text, so centre it for a label.
+It always faces the camera, and stays the same size however far away it is unless you turn on [distance scaling](#scaling-with-distance). It needs an active camera, and draws nothing without one. The point is the top left of the text, so centre it for a label.
 
 `Print` can do the same for text at a screen position: give it a z index other than 0 as the last argument, and call it before `Render()`.
+
+### Scaling with distance
+
+`ScaleWithDistance` makes `PrintWorld` text shrink as it gets further from the camera:
+
+```cpp
+FontRenderer sign(font, TextAlignment::CENTRE);
+sign.ScaleWithDistance(12); // never smaller than 12 pixels per line
+sign.PrintWorld("Exit", doorPos, COLOUR_YELLOW);
+```
+
+The text is full size up to `3.0_ws` from the camera (3 Blender units, 6 metres), half size at `6.0_ws`, and so on. It never gets bigger than full size.
+
+The number is the smallest line height you want, in pixels. The text stops shrinking when it gets there, so it stays readable far away. It is 1 if you leave it out. The system font is 15 pixels per line at full size, and hard to read below about 12.
+
+- `DisableScaleWithDistance` turns it off again. `Print` and `Printf` never scale.
+- The text hangs down from its position. For a name over a character, put the position high enough that full size text clears their head.
+- `SetMaxWidth` does not shrink with the text, so wrapped text can break in different places as the distance changes.
+- Each letter costs 40 bytes of the renderer's per-frame memory instead of 20.
+- If you baked your font with an engine older than v2.1.0, bake it again. One of its letters can draw wrong when it scales.
 
 ## Loading your own font
 
@@ -122,7 +142,7 @@ m_menu.SetDefaultFont(menuFont);
 `x`, `y` is where the letters go and `clutX`, `clutY` where the palette goes. As with [textures](./textures#placing-textures-in-vram), you choose, and nothing checks for overlaps.
 
 - `x` must be a multiple of 64 and `clutX` a multiple of 16.
-- The letters are 64 wide in VRAM. The baker prints how tall they are, and they must fit in one texture page, so they cannot cross `y = 256` or go past the bottom of VRAM.
+- The letters are 64 wide in VRAM. The baker prints how tall they are, and they must fit in one texture page, so they cannot cross `y = 256` or go past the bottom of VRAM. If you scale the font with distance, leave at least one row free below it in the page too, or its bottom row of letters can draw wrong.
 - The palette is 16 wide and takes 4 rows for a 1bpp font, 2 for a 2bpp font and 1 for a 4bpp font.
 
 If the position is not allowed, the font does not load and a message starting with `FONT:` is printed.
