@@ -51,7 +51,7 @@ Limits:
 
 `src/ui/hud/text_hud_element.hh`
 
-One line of text. Its position is relative to the HUD or menu that holds it; the size is not used for text.
+A piece of text. Its position is relative to the HUD or menu that holds it; the size is not used for text.
 
 ```cpp
 auto *lives = m_hud.AddTextHUDElement(TextHUDElement("LIVES", {.pos = {5, 15}, .size = {100, 10}}, COLOUR_YELLOW));
@@ -60,6 +60,18 @@ lives->SetColour(COLOUR_WHITE);
 ```
 
 The colour defaults to [`COLOUR_WHITE`](./render#colour-constants). `SetFont` takes a `FontBin*`: a [font you loaded](./fonts#loading-your-own-font) or `Renderer::Instance().SystemFont()`. If you never call it, the element uses the menu's default font (`Menu::SetDefaultFont`), or the [system font](./fonts#printing-text), and keeps using it from then on. The text is drawn as HUD (z index 0), so render the HUD after `Renderer::Render()`. `SetPositionSize` moves it, and `Enable()`/`Disable()` show and hide it.
+
+`SetTextAlignment` takes `TextAlignment::LEFT`, `CENTRE` or `RIGHT`, and makes the position the left edge, the centre or the right edge of the text. To centre text on the screen, put it at x 160 in a HUD at x 0.
+
+A `\n` starts a new line. With `SetAutoWrap(true)`, a word that would go past the maximum width starts one too. The maximum width is the width of the screen until you set it, so set it for text that doesn't start at the left edge:
+
+```cpp
+auto *hint = m_hud.AddTextHUDElement(TextHUDElement("HINT", {.pos = {160, 180}, .size = {200, 30}}));
+hint->SetDisplayText("Press Start to open the shopping list");
+hint->SetTextAlignment(TextAlignment::CENTRE);
+hint->SetAutoWrap(true);
+hint->SetMaxWidth(200);
+```
 
 Limits:
 
@@ -161,7 +173,7 @@ One selectable line in a menu. Its position is relative to the menu. The selecte
 m_pauseMenu.AddMenuItem(MenuItem("options", "Options", {.pos = {0, 30}, .size = {100, 10}}, COLOUR_WHITE, COLOUR_YELLOW));
 ```
 
-`SetText` changes the label. `Disable()` hides the item and makes the menu skip it; `Enable()` brings it back. `SetSpriteElement` adds a sprite drawn with the item, positioned relative to it.
+`SetText` changes the label. `Disable()` hides the item and makes the menu skip it; `Enable()` brings it back. `SetSpriteElement` adds a sprite drawn with the item, positioned relative to it. `SetTextAlignment`, `SetAutoWrap` and `SetMaxWidth` work as they do on a [`TextHUDElement`](#texthudelement).
 
 `SetTextColour` has no lasting effect, because the item sets its colour from the two constructor colours every time it is drawn.
 
