@@ -67,10 +67,12 @@ def find_files(root):
     return sorted(files)
 
 
-def make_archive(root):
+def make_archive(root, can_be_empty=False):
     files = find_files(root)
     if not files:
-        sys.exit("no files in %s" % root)
+        if not can_be_empty:
+            sys.exit("no files in %s" % root)
+        print("no files in %s, only the program goes on the disc" % root)
     index_sectors = sectors_for((len(files) + 1) * 16)
     sector = ARCHIVE + index_sectors
     entries = {}
@@ -272,7 +274,7 @@ def main():
         if not exe.startswith(b"PS-X EXE"):
             sys.exit("%s is not a .ps-exe" % args.exe)
 
-    archive = make_archive(args.assets)
+    archive = make_archive(args.assets, can_be_empty=bool(args.exe))
     os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
     if args.exe:
         name = os.path.basename(base)
