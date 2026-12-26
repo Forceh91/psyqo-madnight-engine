@@ -15,7 +15,8 @@ void HUDScene::start(StartReason reason) {
 
 	instance.StartScene();
 
-	// avoid duplicating everything that was already here
+	// avoid duplicating everything that was already here, this runs again when something on top of this scene closes,
+	// a pause menu for example
 	if (reason != StartReason::Create) {
 		m_hud.Enable();
 		return;
@@ -44,12 +45,15 @@ void HUDScene::teardown(TearDownReason reason) { g_madnightEngine.m_input.setOnE
 
 void HUDScene::frame(void) {
 	auto& renderInstance = Renderer::Instance();
+	// has to come before any text or sprites. it returns how many frames have passed, 0 means this one is already done
 	auto deltaTime = renderInstance.Process();
 	if (deltaTime == 0) {
 		return;
 	}
 
+	// in a real game this would be `renderInstance.Render()`, which draws your world
 	renderInstance.Clear({10, 10, 10});
 
+	// always last, so it goes on top
 	m_hud.Render();
 }
