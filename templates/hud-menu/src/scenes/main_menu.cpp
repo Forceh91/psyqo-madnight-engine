@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2025-2026 Matt Hadden / Madnight Games
  *
- * SPDX-License-Identifier: LGPL-2.1-or-later
+ * SPDX-License-Identifier: MIT-0
  */
 
 #include "main_menu.hh"
@@ -36,6 +36,7 @@ void MainMenuScene::start(StartReason reason) {
 	m_blurb->SetTextAlignment(TextAlignment::CENTRE);
 	m_blurb->SetAutoWrap(true);
 	m_blurb->SetColour({100, 100, 100});
+	m_blurb->SetMaxWidth(280);
 	m_blurb->SetDisplayText("Menus can also just display text without it being a menu item so you can add a title");
 
 	// when the menu is active it runs its own frame processing, overriding the current scene's `frame`
@@ -46,21 +47,12 @@ void MainMenuScene::start(StartReason reason) {
 	m_menu.Enable();
 }
 
-void MainMenuScene::teardown(TearDownReason reason) {
-	if (reason == TearDownReason::Destroy) {
-		if (m_menu.IsEnabled()) {
-			m_menu.Destroy();
-		}
-	}
-}
-
 void MainMenuScene::frame(void) {
 	Renderer::Instance().Clear({10, 10, 10});
 
 	// handle start request from earlier
 	if (m_startGame) {
 		delete g_madnightEngine.SwitchScene(new HUDScene());
-		m_startGame = false;
 	}
 }
 

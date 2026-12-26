@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2025-2026 Matt Hadden / Madnight Games
  *
- * SPDX-License-Identifier: LGPL-2.1-or-later
+ * SPDX-License-Identifier: MIT-0
  */
 
 #include "hud.hh"
@@ -15,6 +15,12 @@ void HUDScene::start(StartReason reason) {
 
 	instance.StartScene();
 
+	// avoid duplicating everything that was already here
+	if (reason != StartReason::Create) {
+		m_hud.Enable();
+		return;
+	}
+
 	m_lives = m_hud.AddTextHUDElement(TextHUDElement("LIVES", {.pos{10, 10}}));
 	m_lives->SetDisplayText("4");
 
@@ -26,6 +32,7 @@ void HUDScene::start(StartReason reason) {
 	m_explainer->SetTextAlignment(TextAlignment::CENTRE);
 	m_explainer->SetAutoWrap(true);
 	m_explainer->SetColour({150, 0, 0});
+	m_explainer->SetMaxWidth(280);
 	m_explainer->SetDisplayText("A HUD is just what goes over the top of your gameplay and wont get covered up by your "
 								"world. It supports both text and sprites, and you can have a custom font per item or "
 								"for the whole hud. HUDs do not listen to controller inputs unlike menus.");

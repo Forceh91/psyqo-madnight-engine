@@ -66,7 +66,7 @@ class MenuItem {
 	void SetPositionSize(psyqo::Rect rect) { m_text.SetPositionSize(rect); }
 	void SetOnConfirm(eastl::function<void(void)> callback) { m_onConfirm = eastl::move(callback); }
 	// make sure that you have entries in `menuItemCustom` via `Menu::SetControllerBindings` or
-	// `Menu::SetCustomInputCallbackButtons before using this
+	// `Menu::SetCustomInputCallbackButtons` before using this
 	void SetOnInputCallback(eastl::function<void(const psyqo::AdvancedPad::Button)> callback) {
 		m_onInput = eastl::move(callback);
 	}

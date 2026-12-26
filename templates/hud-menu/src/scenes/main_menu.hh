@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2025-2026 Matt Hadden / Madnight Games
  *
- * SPDX-License-Identifier: LGPL-2.1-or-later
+ * SPDX-License-Identifier: MIT-0
  */
 
 #pragma once
@@ -14,7 +14,6 @@
 class MainMenuScene final : public psyqo::Scene {
 	void start(StartReason reason) override;
 	void frame() override;
-	void teardown(TearDownReason reason) override;
 
 	void StartOnConfirm(void);
 	void CountOnInput(psyqo::AdvancedPad::Button button);
