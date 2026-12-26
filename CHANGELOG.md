@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.0](https://github.com/Forceh91/psyqo-madnight-engine/compare/v2.1.0...v2.2.0) (2026-12-26)
+
+
+### Features
+
+* **tools:** make bootable discs from an asset directory ([#203](https://github.com/Forceh91/psyqo-madnight-engine/issues/203)) ([6e0771e](https://github.com/Forceh91/psyqo-madnight-engine/commit/6e0771e130b200d9409e6860a1ddfe46c184fa96))
+
 ## [2.1.0](https://github.com/Forceh91/psyqo-madnight-engine/compare/v2.0.0...v2.1.0) (2026-12-25)
 
 
