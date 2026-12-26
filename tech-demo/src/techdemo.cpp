@@ -12,7 +12,7 @@
 #include <EASTL/vector.h>
 #include <psyqo/xprintf.h>
 
-// the disc image a PCDRV build reads from the host, see tools/make_image.py
+// the disc image a PCDRV build reads from the host, see ../tools/make_image.py
 const char* g_gameIsoName = "techdemo.bin";
 
 class TechDemo final : public MadnightEngineGame {

@@ -5,9 +5,21 @@ sidebar_position: 5
 
 # Loading Assets
 
-If you wish to dynamically load assets rather than having them hardcoded as header files, take a look at pcsx-redux's [authoring tool](https://github.com/grumpycoders/pcsx-redux/tree/main/tools/authoring).
+The engine loads assets by name from an archive on the disc. `tools/make_image.py` packs a directory of files into one, with nothing to install besides Python:
 
-In the engine's `cdrom` directory you'll find an example [`toc.json`](https://github.com/Forceh91/psyqo-madnight-engine/blob/main/cdrom/toc.json) that you can pass into the authoring tool to generate your ISO.
+```bash
+python3 madnight_engine/tools/make_image.py assets build/game.bin
+```
+
+Everything in the directory goes in. The name to load a file by is its path relative to the directory, such as `MODELS/HALL.MB`.
+
+That image is for a PCDRV build, which reads it off your computer. For a bootable disc, build your game without PCDRV and give it to the script, which then writes `game.bin` and `game.cue`:
+
+```bash
+python3 madnight_engine/tools/make_image.py assets build/game.cue --exe build/madnight-engine-game.ps-exe
+```
+
+pcsx-redux's [authoring tool](https://github.com/grumpycoders/pcsx-redux/tree/main/tools/authoring) makes the same kind of disc from a list of files, and can compress them. There's an example list in the engine's `cdrom` directory, [`toc.json`](https://github.com/Forceh91/psyqo-madnight-engine/blob/main/cdrom/toc.json).
 
 At runtime, assets are loaded through the engine's managers:
 

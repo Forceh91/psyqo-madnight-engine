@@ -23,7 +23,13 @@ pcsx-redux -pcdrv -pcdrvbase "$PWD/tech-demo/build" -run -loadexe "$PWD/tech-dem
 
 The paths are absolute because the emulator resolves them against its own working directory, which on macOS `open -a PCSX-Redux --args ...` sets to `/`.
 
-For a real disc, build without `DEFINES=PCDRV` and run pcsx-redux's [authoring tool](https://github.com/grumpycoders/pcsx-redux/tree/main/tools/authoring) on `toc.json` from this directory: `authoring -o techdemo.bin toc.json`.
+For a bootable disc, build without `DEFINES=PCDRV`:
+
+```
+make -C tech-demo disc
+```
+
+This writes `build/techdemo-disc.bin` and `build/techdemo-disc.cue`, with the assets and the demo on them.
 
 Switching between a PCDRV and a disc build needs a `make -C tech-demo clean` first, because the engine library is built with the same define.
 
