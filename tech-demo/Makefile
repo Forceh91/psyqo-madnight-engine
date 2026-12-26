@@ -27,10 +27,21 @@ LDFLAGS += -Wl,-wrap,memcpy -Wl,-wrap,memset
 
 include $(ENGINE)/madnight-engine.mk
 
-# The asset image a PCDRV build loads (techdemo.bin, see tools/make_image.py).
-# For a real disc, run pcsx-redux's authoring tool on toc.json instead.
+ASSETS := $(call rwildcard,assets/,*)
+
+# The asset image a PCDRV build loads (techdemo.bin, see ../tools/make_image.py).
 .PHONY: image
 image: build/techdemo.bin
 
-build/techdemo.bin: tools/make_image.py $(call rwildcard,assets/,*)
-	python3 -I tools/make_image.py assets $@
+build/techdemo.bin: $(ENGINE)/tools/make_image.py $(ASSETS)
+	python3 -I $(ENGINE)/tools/make_image.py assets $@
+
+# A bootable disc, for a build without PCDRV.
+.PHONY: disc
+disc: build/techdemo-disc.cue
+
+build/techdemo-disc.cue: $(ENGINE)/tools/make_image.py $(ASSETS) $(TARGET).$(TYPE)
+ifneq ($(filter PCDRV,$(DEFINES)),)
+	$(error the disc needs a build without PCDRV: make clean, then make disc)
+endif
+	python3 -I $(ENGINE)/tools/make_image.py assets $@ --exe $(TARGET).$(TYPE)
