@@ -5,6 +5,7 @@ build
 *.a
 .sentry*
 .DS_Store
+*.cache
 
 #tests
 compile_commands.json
