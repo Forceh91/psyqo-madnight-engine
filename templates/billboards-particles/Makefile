@@ -24,6 +24,18 @@ all: build/assets.bin
 endif
 endif
 
+# Before version 4.2, and macOS comes with 3.81, make doesn't notice that DEFINES
+# changed. Everything that was built the other way is deleted here instead.
+ifneq ($(filter 3.% 4.0 4.0.% 4.1 4.1.%,$(MAKE_VERSION)),)
+ifeq ($(filter clean disc,$(MAKECMDGOALS)),)
+MODE := $(if $(filter PCDRV,$(DEFINES)),pcdrv,disc)
+MODE_FILES := .mode.dep $(ENGINE)/.mode.dep
+ifneq ($(shell cat $(MODE_FILES) 2>/dev/null),$(MODE) $(MODE))
+$(shell $(MAKE) clean KEEP=build >&2; for f in $(MODE_FILES); do echo $(MODE) > $$f; done)
+endif
+endif
+endif
+
 # For #include <render/renderer.hh> and the other headers of the engine, and for psyqo's.
 CPPFLAGS += -I$(ENGINE)/src -I$(ENGINE)/third_party/nugget
 CXXFLAGS = -std=c++20
@@ -52,6 +64,6 @@ disc:
 	$(MAKE) DISC=1 DEFINES="$(filter-out PCDRV,$(DEFINES))" build/$(NAME).cue
 
 clean::
-	rm -rf build build_*.link.dep
+	rm -rf $(filter-out $(KEEP),build) build_*.link.dep
 
 .PHONY: disc
