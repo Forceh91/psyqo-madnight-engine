@@ -59,6 +59,9 @@ class MenuItem {
 	void SetFont(FontBin* font) { m_text.SetFont(font); }
 	void SetTextElement(const TextHUDElement& text) { m_text = text; }
 	void SetText(const eastl::string_view& text) { m_text.SetDisplayText(text); }
+	void SetTextAlignment(const TextAlignment alignment) { m_text.SetTextAlignment(alignment); }
+	void SetAutoWrap(const bool wrap) { m_text.SetAutoWrap(wrap); }
+	void SetMaxWidth(const uint16_t width) { m_text.SetMaxWidth(width); }
 	void SetTextColour(const psyqo::Color colour) { m_text.SetColour(colour); }
 	void SetPositionSize(psyqo::Rect rect) { m_text.SetPositionSize(rect); }
 	void SetOnConfirm(eastl::function<void(void)> callback) { m_onConfirm = eastl::move(callback); }
