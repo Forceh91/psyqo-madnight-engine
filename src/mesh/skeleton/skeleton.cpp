@@ -144,6 +144,10 @@ void SkeletonController::SetAnimation(Skeleton* skeleton, Animation* animation) 
 }
 
 void SkeletonController::ClearAnimation(Skeleton* skeleton) {
+	if (skeleton == nullptr) {
+		return;
+	}
+
 	skeleton->animation = nullptr;
 	skeleton->animationCurrentFrame = 0;
 }
