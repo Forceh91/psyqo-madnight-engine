@@ -11,10 +11,11 @@
 #include <madnight.hh>
 #include <render/renderer.hh>
 
+// `_ws` is world space, and 0.5_ws is a metre. up is negative, so this is 1.6 metres off the ground
 static constexpr psyqo::FixedPoint<> CAMERA_Y_POS = -0.8_ws;
 static constexpr psyqo::Vec3 CAMERA_POSITIONS[3] = {
 	{0, CAMERA_Y_POS, 0.5_ws},		  // fixed
-	{0, CAMERA_Y_POS, 0.5_ws},		  // follow
+	{0, CAMERA_Y_POS, 0.5_ws},		  // follow, not used. it works out its own position from what it follows
 	{-0.25_ws, CAMERA_Y_POS, 0.5_ws}, // free
 };
 
@@ -33,11 +34,15 @@ void GameObjectScene::start(StartReason reason) {
 		return;
 	}
 
+	// a game object is something in the world with a position and rotation. the mesh and texture need to be loaded
+	// already, see `InitialLoad` in entry.cpp, and use the same names. this gives back `nullptr` once there are 500 of
+	// them, so check for that if your game creates a lot
 	m_hero = g_madnightEngine.m_gameObjectManager.CreateGameObject("HERO", m_heroPos, {0, 0, 0});
 	m_hero->SetMesh("MODELS/HERO.MB");
 	m_hero->SetTexture("TEXTURES/HERO.TIM");
 
-	// create the camera and tell the renderer about it
+	// set up the camera and tell the renderer about it. the renderer only keeps a pointer to it, and this one goes away
+	// with the scene, so the next scene has to set its own
 	m_camera.SetFixed(CAMERA_POSITIONS[m_currentCameraMode]);
 	m_camera.SetAngle({0, 0, 0});
 
@@ -70,7 +75,7 @@ void GameObjectScene::frame(void) {
 	// process any camera movement
 	m_camera.Process(deltaTime);
 
-	// now tell the renderer to render our game objects
+	// now tell the renderer to render our game objects. this also clears the screen
 	renderInstance.Render();
 
 	// always last, so it goes on top
@@ -83,7 +88,8 @@ void GameObjectScene::SetupInput(void) {
 			return;
 		}
 
-		// cycle camera modes when we press select button
+		// cycle camera modes when we press select button. good for things that happen once per press, `ProcessInput`
+		// is for buttons you hold down
 		if (event.button == psyqo::AdvancedPad::Button::Select) {
 			m_currentCameraMode =
 				m_currentCameraMode < CameraMode::FREE_LOOK ? m_currentCameraMode + 1 : CameraMode::FIXED;
@@ -99,6 +105,7 @@ void GameObjectScene::ProcessInput(uint32_t deltaTime) {
 	}
 
 	const auto pad1 = psyqo::AdvancedPad::Pad::Pad1a;
+	// named after the axis it turns around, so x is up/down and y is left/right
 	auto rotationX = 0, rotationY = 0;
 	auto rotationSpeed = 0.005_pi;
 
@@ -138,16 +145,19 @@ void GameObjectScene::ProcessInput(uint32_t deltaTime) {
 	}
 
 	if (m_currentCameraMode != CameraMode::FOLLOW) {
+		// free look, we move the angle ourselves. the clamp stops it from going all the way over
 		auto camRotation = m_camera.angle();
 		auto deltaRotationX = camRotation->x + (rotationX >> 5) * rotationSpeed * deltaTime;
 		m_camera.SetAngle(eastl::clamp(deltaRotationX, -0.3_pi, 0.3_pi),
 						  camRotation->y + (rotationY >> 5) * rotationSpeed * deltaTime, camRotation->z);
 	} else {
+		// follow, this moves the camera around the hero and has its own limits for up/down
 		m_camera.UpdateOrbitAngles(-(rotationX >> 5) * rotationSpeed, (rotationY >> 5) * rotationSpeed, deltaTime);
 	}
 }
 
 void GameObjectScene::SwitchToNewCamera(void) {
+	// start every mode from the same place, otherwise it carries on from wherever the last one was left
 	m_camera.SetAngle({0, 0, 0});
 	m_camera.SetOrbitAngle({0, 0, 0});
 
@@ -157,11 +167,14 @@ void GameObjectScene::SwitchToNewCamera(void) {
 		m_camera.LookAt(&m_heroCameraPos);
 	} break;
 
-	case CameraMode::FOLLOW: { // follow auto looks at the target
+	case CameraMode::FOLLOW: { // follow auto looks at the target, and moves with it
 		m_camera.SetFollow(&m_heroCameraPosFollow, 1.0_ws);
 	} break;
 
 	case CameraMode::FREE_LOOK: {
+		// `LookAt` is no good here. it turns the camera but not the angle that `ProcessInput` adds to, so the next
+		// frame would undo it. so this is the angle to face the hero from here, and 0 would face along +z. it's
+		// atan2(hero.x - camera.x, hero.z - camera.z)
 		m_camera.SetFreeLook(CAMERA_POSITIONS[m_currentCameraMode], {0, 0.922_pi, 0});
 	} break;
 	}

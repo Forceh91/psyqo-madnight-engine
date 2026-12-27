@@ -31,6 +31,8 @@ class GameObjectScene final : public psyqo::Scene {
 
 	GameObject* m_hero = nullptr;
 	psyqo::Vec3 m_heroPos = {0, 0, -0.5_ws};
+	// what the camera looks at. `m_heroPos` is at his feet, so this one is higher up
 	psyqo::Vec3 m_heroCameraPos = {0, -0.8_ws, -0.5_ws};
+	// over his shoulder. if he could move, this would have to move with him
 	psyqo::Vec3 m_heroCameraPosFollow = {-0.2_ws, -1.3_ws, -0.5_ws};
 };
