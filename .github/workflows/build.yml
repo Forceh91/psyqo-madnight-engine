@@ -41,6 +41,20 @@ jobs:
           make -C getting-started -j2
           ls -l getting-started/build/madnight-engine-game.ps-exe
 
+      - name: Templates
+        run: |
+          built=0
+          for src in templates/*/src; do
+            dir=$(dirname "$src")
+            name=$(basename "$dir")
+            make -C "$dir" -j2
+            make -C "$dir" -j2 disc
+            ls -l "$dir/build/$name.ps-exe" "$dir/build/$name.cue"
+            built=$((built + 1))
+          done
+          echo "$built built"
+          [ $built -gt 0 ]
+
       - name: pcsx-redux
         # --appimage-extract rather than mounting it: the runner has no FUSE.
         run: |
