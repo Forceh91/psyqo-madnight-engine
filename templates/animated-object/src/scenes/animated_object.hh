@@ -38,7 +38,7 @@ class AnimatedObjectScene final : public psyqo::Scene {
 	// over his shoulder. if he could move, this would have to move with him
 	psyqo::Vec3 m_heroCameraPosFollow = {-0.2_ws, -1.3_ws, -0.5_ws};
 
-	// the animation of the hero
+	// the animation of the hero. it only plays, it doesn't move him. to walk somewhere you change his position too
 	Animation* m_heroAnim = nullptr;
 	bool m_isAnimPlaying = false;
 };
