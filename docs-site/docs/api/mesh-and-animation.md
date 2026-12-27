@@ -104,6 +104,8 @@ That is all you need to do. The renderer advances the clip, poses the bones and 
 
 `SetAnimation` starts the new clip from frame 0 straight away. There is no blending between clips. `SetAnimation` with a `nullptr` skeleton or clip does nothing, so it is safe to call before checking the lookup.
 
+`ClearAnimation` stops the clip and leaves the mesh in the pose it was in. `SetAnimation` starts it again from frame 0.
+
 To see where a clip is, read `skeleton->animationCurrentFrame`. `skeleton->animation` is the clip that is playing.
 
 Limits:
