@@ -6,7 +6,6 @@
 
 #pragma once
 
-#include "ui/hud/text_hud_element.hh"
 #include <ui/hud/gameplay_hud.hh>
 
 #include <psyqo/scene.hh>
