@@ -147,6 +147,27 @@ m_pauseMenu.SetOnDisable([this]() { m_paused = false; });
 
 `Disable()` keeps the menu's contents for next time. `Destroy()` closes it and removes every element and item, for a menu you will not open again.
 
+### Leaving a menu for another scene
+
+Closing the menu, with `Disable()` or `Destroy()`, calls the scene underneath with `start(StartReason::Resume)` before its next `frame()`. If that `start()` always enables the menu, the menu goes straight back on top and `frame()` never runs. So set a flag before you close the menu, check it in `start()`, and switch scenes in `frame()`:
+
+```cpp
+// the menu item's callback
+m_startGame = true;
+m_menu.Destroy();
+
+// in start()
+if (reason != StartReason::Create) {
+  if (!m_startGame) m_menu.Enable();
+  return;
+}
+
+// in frame(). the delete is for a scene made with `new`, and nothing in the scene can be used after it
+if (m_startGame) delete g_madnightEngine.SwitchScene(new HUDScene());
+```
+
+The [HUD/menu template](https://github.com/Forceh91/psyqo-madnight-engine/tree/main/templates/hud-menu) does it this way.
+
 ### Changing the buttons
 
 `SetControllerBindings` replaces the default buttons with a `MenuControllerBinds` (`src/ui/menu/menu_controller_binds.hh`).
