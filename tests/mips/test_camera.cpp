@@ -39,3 +39,30 @@ TEST_CASE("Follow camera keeps looking at its target all the way around") {
 		}
 	}
 }
+
+TEST_CASE("LookAt works from right next to the target") {
+	const psyqo::Vec3 target = {0.5_ws, -1.0_ws, 3.0_ws};
+	psyqo::FixedPoint<> worst = 0;
+
+	// every position within 6 units, the one exactly on the target included
+	for (int32_t x = -6; x <= 6; x++) {
+		for (int32_t y = -6; y <= 6; y++) {
+			for (int32_t z = -6; z <= 6; z++) {
+				auto pos = target;
+				pos.x.value += x;
+				pos.y.value += y;
+				pos.z.value += z;
+				Camera camera(pos);
+				camera.LookAt(&target);
+
+				// straight up or down has no right axis, so the camera stays as it was
+				if (x != 0 || z != 0) {
+					worst = eastl::max(worst, LookError(camera, target));
+				}
+			}
+		}
+	}
+
+	CAPTURE(worst.value);
+	CHECK(worst < 0.01_fp);
+}
