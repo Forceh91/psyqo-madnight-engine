@@ -5,8 +5,6 @@
  */
 
 #include "game_object.hh"
-#include "game.hh"
-#include "render/camera.hh"
 
 #include <madnight.hh>
 #include <render/renderer.hh>
