@@ -26,7 +26,7 @@ class GameObjectScene final : public psyqo::Scene {
 	TextHUDElement* m_currentCameraName = nullptr;
 	TextHUDElement* m_cameraControls = nullptr;
 
-	Camera* m_camera = nullptr;
+	Camera m_camera;
 	uint8_t m_currentCameraMode = CameraMode::FIXED;
 
 	GameObject* m_hero = nullptr;

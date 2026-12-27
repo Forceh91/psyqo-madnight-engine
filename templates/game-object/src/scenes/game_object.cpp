@@ -38,12 +38,11 @@ void GameObjectScene::start(StartReason reason) {
 	SetupInput();
 
 	// create the camera and tell the renderer about it
-	m_camera = new Camera();
-	m_camera->SetFixed(CAMERA_POSITIONS[m_currentCameraMode]);
-	m_camera->SetAngle({0, 0, 0});
+	m_camera.SetFixed(CAMERA_POSITIONS[m_currentCameraMode]);
+	m_camera.SetAngle({0, 0, 0});
 
-	m_camera->LookAt(&m_heroCameraPos);
-	instance.SetActiveCamera(m_camera);
+	m_camera.LookAt(&m_heroCameraPos);
+	instance.SetActiveCamera(&m_camera);
 
 	m_currentCameraName = m_hud.AddTextHUDElement(TextHUDElement("CAMERA", {.pos{10, 200}}));
 
@@ -69,7 +68,7 @@ void GameObjectScene::frame(void) {
 	ProcessInput(deltaTime);
 
 	// process any camera movement
-	m_camera->Process(deltaTime);
+	m_camera.Process(deltaTime);
 
 	// now tell the renderer to render our game objects
 	renderInstance.Render();
@@ -139,34 +138,33 @@ void GameObjectScene::ProcessInput(uint32_t deltaTime) {
 	}
 
 	if (m_currentCameraMode != CameraMode::FOLLOW) {
-		auto camRotation = m_camera->angle();
+		auto camRotation = m_camera.angle();
 		auto deltaRotationX = camRotation->x + (rotationX >> 5) * rotationSpeed * deltaTime;
-		m_camera->SetAngle(eastl::clamp(deltaRotationX, -0.3_pi, 0.3_pi),
-						   camRotation->y + (rotationY >> 5) * rotationSpeed * deltaTime, camRotation->z);
+		m_camera.SetAngle(eastl::clamp(deltaRotationX, -0.3_pi, 0.3_pi),
+						  camRotation->y + (rotationY >> 5) * rotationSpeed * deltaTime, camRotation->z);
 	} else {
-		auto camRotation = m_camera->OrbitAngle();
+		auto camRotation = m_camera.OrbitAngle();
 		auto deltaRotationX = camRotation.x + (rotationX >> 5) * rotationSpeed * deltaTime;
-		m_camera->SetOrbitAngle(
-			{deltaRotationX, camRotation.y + (rotationY >> 5) * rotationSpeed * deltaTime, camRotation.z});
+		m_camera.UpdateOrbitAngles(-(rotationX >> 5) * rotationSpeed, (rotationY >> 5) * rotationSpeed, deltaTime);
 	}
 }
 
 void GameObjectScene::SwitchToNewCamera(void) {
-	m_camera->SetAngle({0, 0, 0});
-	m_camera->SetOrbitAngle({0, 0, 0});
+	m_camera.SetAngle({0, 0, 0});
+	m_camera.SetOrbitAngle({0, 0, 0});
 
 	switch (m_currentCameraMode) {
 	case CameraMode::FIXED: {
-		m_camera->SetFixed(CAMERA_POSITIONS[m_currentCameraMode]);
-		m_camera->LookAt(&m_heroCameraPos);
+		m_camera.SetFixed(CAMERA_POSITIONS[m_currentCameraMode]);
+		m_camera.LookAt(&m_heroCameraPos);
 	} break;
 
 	case CameraMode::FOLLOW: { // follow auto looks at the target
-		m_camera->SetFollow(&m_heroCameraPosFollow, 1.0_ws);
+		m_camera.SetFollow(&m_heroCameraPosFollow, 1.0_ws);
 	} break;
 
 	case CameraMode::FREE_LOOK: {
-		m_camera->SetFreeLook(CAMERA_POSITIONS[m_currentCameraMode], {0, 0.922_pi, 0});
+		m_camera.SetFreeLook(CAMERA_POSITIONS[m_currentCameraMode], {0, 0.922_pi, 0});
 	} break;
 	}
 }
