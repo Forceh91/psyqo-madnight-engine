@@ -23,6 +23,9 @@ void GameObjectScene::start(StartReason reason) {
 
 	instance.StartScene();
 
+	// give this scene input handling
+	SetupInput();
+
 	// avoid duplicating everything that was already here, this runs again when something on top of this scene closes,
 	// a pause menu for example
 	if (reason != StartReason::Create) {
@@ -33,9 +36,6 @@ void GameObjectScene::start(StartReason reason) {
 	m_hero = g_madnightEngine.m_gameObjectManager.CreateGameObject("HERO", m_heroPos, {0, 0, 0});
 	m_hero->SetMesh("MODELS/HERO.MB");
 	m_hero->SetTexture("TEXTURES/HERO.TIM");
-
-	// give this scene input handling
-	SetupInput();
 
 	// create the camera and tell the renderer about it
 	m_camera.SetFixed(CAMERA_POSITIONS[m_currentCameraMode]);
@@ -143,8 +143,6 @@ void GameObjectScene::ProcessInput(uint32_t deltaTime) {
 		m_camera.SetAngle(eastl::clamp(deltaRotationX, -0.3_pi, 0.3_pi),
 						  camRotation->y + (rotationY >> 5) * rotationSpeed * deltaTime, camRotation->z);
 	} else {
-		auto camRotation = m_camera.OrbitAngle();
-		auto deltaRotationX = camRotation.x + (rotationX >> 5) * rotationSpeed * deltaTime;
 		m_camera.UpdateOrbitAngles(-(rotationX >> 5) * rotationSpeed, (rotationY >> 5) * rotationSpeed, deltaTime);
 	}
 }
