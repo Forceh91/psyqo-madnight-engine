@@ -46,6 +46,13 @@ class SkeletonController {
   public:
 	void UpdateSkeletonBoneMatrices(Skeleton* skeleton);
 	void MarkBonesClean(Skeleton* skeleton);
+
+	// sets an animation that the renderer will automatically play each frame
 	void SetAnimation(Skeleton* skeleton, Animation* animation);
+
+	// stops the current animation, keeping the last frame. start an animation again with `SetAnimation`
+	void ClearAnimation(Skeleton* skeleton);
+
+	// called internally by the renderer, you don't need to touch this
 	void PlayAnimation(Skeleton* skeleton, uint32_t deltaTime);
 };

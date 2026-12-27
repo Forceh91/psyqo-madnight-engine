@@ -143,6 +143,15 @@ void SkeletonController::SetAnimation(Skeleton* skeleton, Animation* animation) 
 	skeleton->animationCurrentFrame = 0;
 }
 
+void SkeletonController::ClearAnimation(Skeleton* skeleton) {
+	if (skeleton == nullptr) {
+		return;
+	}
+
+	skeleton->animation = nullptr;
+	skeleton->animationCurrentFrame = 0;
+}
+
 void SkeletonController::PlayAnimation(Skeleton* skeleton, uint32_t deltaTime) {
 	if (skeleton == nullptr) {
 		return;
