@@ -61,7 +61,7 @@ public:
   void SetFreeLook(void);
   void SetFreeLook(psyqo::Vec3 pos);
   void SetFreeLook(psyqo::Vec3 pos, CameraAngle initialAngle);
-  void SetFreeLookMaxAngles(CameraMaxAngle maxAngles); // defaults to ±0.5_pi (±90°)
+  void SetFreeLookMaxAngles(CameraMaxAngle maxAngles); // defaults to ±0.5_pi (±90°), y has no limit
   void ClearFreeLook(void); // becomes a fixed camera
 
   void LookAt(const psyqo::Vec3 *target);
@@ -86,6 +86,8 @@ public:
 - **`FREE_LOOK` mode:** feed input into `UpdateAngles`; you still need to call `SetPosition` yourself as the tracked entity (e.g. the player) moves, since the camera doesn't follow anything automatically in this mode.
 - The `deltaTime`-suffixed overloads of `UpdateAngles`/`UpdateOrbitAngles` scale the rotation delta by frame time; the non-`deltaTime` overloads expect an already-scaled delta.
 - `SetFixed`/`SetFreeLook`/`SetFollow` are mutually exclusive — switching modes updates `m_cameraMode`, and `ClearFixed` restores whichever mode was active before the most recent `SetFixed` call.
+- `LookAt` sets `angle()` to match where it points the camera, and `FOLLOW` calls it every frame. So `SetFreeLook()` or `SetFixed()` without an angle keep the current view, and `UpdateAngles` turns the camera on from there. To start a mode facing something, call `LookAt` right after switching.
+- `UpdateAngles` turns left and right all the way around, and stops at 90 degrees up or down. `SetFreeLookMaxAngles` changes that. The limits count from an angle of 0, which looks along +Z, so with a `maxY` below 1.0_pi a camera facing further round than that is pulled back on the next `UpdateAngles`.
 
 ### Third-person orbit camera
 
