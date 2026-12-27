@@ -48,7 +48,7 @@ void GameObjectScene::start(StartReason reason) {
 	m_currentCameraName = m_hud.AddTextHUDElement(TextHUDElement("CAMERA", {.pos{10, 200}}));
 
 	m_cameraControls = m_hud.AddTextHUDElement(TextHUDElement("CAMERA", {.pos{10, 220}}));
-	m_cameraControls->SetDisplayText("select: change camera, d-pad/analog: move camera");
+	m_cameraControls->SetDisplayText("select: change cam, d-pad/analog: move cam");
 
 	m_hud.Enable();
 }
@@ -138,13 +138,17 @@ void GameObjectScene::ProcessInput(uint32_t deltaTime) {
 		}
 	}
 
-	auto camRotation = m_camera->angle();
-	auto deltaRotationX = camRotation->x + (rotationX >> 5) * rotationSpeed * deltaTime;
-	m_currentCameraMode != CameraMode::FOLLOW
-		? m_camera->SetAngle(eastl::clamp(deltaRotationX, -0.3_pi, 0.3_pi),
-							 camRotation->y + (rotationY >> 5) * rotationSpeed * deltaTime, camRotation->z)
-		: m_camera->SetOrbitAngle(
-			  {deltaRotationX, camRotation->y + (rotationY >> 5) * rotationSpeed * deltaTime, camRotation->z});
+	if (m_currentCameraMode != CameraMode::FOLLOW) {
+		auto camRotation = m_camera->angle();
+		auto deltaRotationX = camRotation->x + (rotationX >> 5) * rotationSpeed * deltaTime;
+		m_camera->SetAngle(eastl::clamp(deltaRotationX, -0.3_pi, 0.3_pi),
+						   camRotation->y + (rotationY >> 5) * rotationSpeed * deltaTime, camRotation->z);
+	} else {
+		auto camRotation = m_camera->OrbitAngle();
+		auto deltaRotationX = camRotation.x + (rotationX >> 5) * rotationSpeed * deltaTime;
+		m_camera->SetOrbitAngle(
+			{deltaRotationX, camRotation.y + (rotationY >> 5) * rotationSpeed * deltaTime, camRotation.z});
+	}
 }
 
 void GameObjectScene::SwitchToNewCamera(void) {
@@ -162,8 +166,7 @@ void GameObjectScene::SwitchToNewCamera(void) {
 	} break;
 
 	case CameraMode::FREE_LOOK: {
-		m_camera->SetFreeLook(CAMERA_POSITIONS[m_currentCameraMode]);
-		m_camera->LookAt(&m_heroCameraPos);
+		m_camera->SetFreeLook(CAMERA_POSITIONS[m_currentCameraMode], {0, 0.922_pi, 0});
 	} break;
 	}
 }
