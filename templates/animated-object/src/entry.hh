@@ -14,4 +14,4 @@ class AnimatedObjectTemplate : public MadnightEngineGame {
 	virtual psyqo::Coroutine<> InitialLoad(void) override;
 };
 
-extern AnimatedObjectTemplate g_gameObjectTemplate;
+extern AnimatedObjectTemplate g_animatedObjectTemplate;

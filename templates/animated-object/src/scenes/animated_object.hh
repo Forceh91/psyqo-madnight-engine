@@ -23,7 +23,7 @@ class AnimatedObjectScene final : public psyqo::Scene {
 	void UpdateCameraName(void);
 	void ProcessInput(uint32_t deltaTime);
 
-	GameplayHUD m_hud = GameplayHUD("Game Object HUD", {.pos = {0, 0}, .size = {320, 240}});
+	GameplayHUD m_hud = GameplayHUD("Animated Object HUD", {.pos = {0, 0}, .size = {320, 240}});
 	TextHUDElement* m_currentCameraName = nullptr;
 	TextHUDElement* m_cameraControls = nullptr;
 	TextHUDElement* m_animControls = nullptr;

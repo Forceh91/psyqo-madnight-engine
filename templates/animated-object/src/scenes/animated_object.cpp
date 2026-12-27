@@ -58,8 +58,8 @@ void AnimatedObjectScene::start(StartReason reason) {
 	m_cameraControls = m_hud.AddTextHUDElement(TextHUDElement("CAM_CONTROL", {.pos{10, 200}}));
 	m_cameraControls->SetDisplayText("select: change cam, d-pad/analog: move cam");
 
-	m_cameraControls = m_hud.AddTextHUDElement(TextHUDElement("ANIM_CONTROL", {.pos{10, 220}}));
-	m_cameraControls->SetDisplayText("start/stop anim: triangle");
+	m_animControls = m_hud.AddTextHUDElement(TextHUDElement("ANIM_CONTROL", {.pos{10, 220}}));
+	m_animControls->SetDisplayText("start/stop anim: triangle");
 
 	m_hud.Enable();
 }
@@ -106,7 +106,6 @@ void AnimatedObjectScene::SetupInput(void) {
 
 		// toggle the animation on/off when the user presses triangle
 		if (event.button == psyqo::AdvancedPad::Button::Triangle) {
-			printf("animation: %p\n", m_heroAnim);
 			if (!m_isAnimPlaying) {
 				// apply an animation to the hero's mesh skeleton. once an animation is set on a skeleton, it will
 				// automatically play during rendering no need for you to manually play the animation

@@ -15,8 +15,8 @@
 #include <EASTL/vector.h>
 
 // the engine looks for `g_madnightEngineGame`, and calls `InitialLoad` on it once everything is set up
-AnimatedObjectTemplate g_gameObjectTemplate;
-MadnightEngineGame& g_madnightEngineGame = g_gameObjectTemplate;
+AnimatedObjectTemplate g_animatedObjectTemplate;
+MadnightEngineGame& g_madnightEngineGame = g_animatedObjectTemplate;
 
 // the image `make` packs everything in `assets/` into. the names below are the paths inside of `assets/`
 const char* g_gameIsoName = "build/assets.bin";
