@@ -159,7 +159,9 @@ void Camera::LookAt(const psyqo::Vec3* target) {
 	// calculate forward axis direction
 	auto forwardVector = *target - m_pos;
 	auto forwardVectorNormal = forwardVector;
-	if (IsVector3Zero(forwardVector)) {
+	// only when the camera is exactly on the target. `IsVector3Zero` counts anything within 100 units as zero, which is
+	// further away than a close follow camera sits
+	if (forwardVector.x == 0 && forwardVector.y == 0 && forwardVector.z == 0) {
 		return;
 	}
 
