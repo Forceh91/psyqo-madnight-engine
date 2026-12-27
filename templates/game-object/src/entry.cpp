@@ -18,10 +18,12 @@
 GameObjectTemplate g_gameObjectTemplate;
 MadnightEngineGame& g_madnightEngineGame = g_gameObjectTemplate;
 
+// the image `make` packs everything in `assets/` into. the names below are the paths inside of `assets/`
 const char* g_gameIsoName = "build/assets.bin";
 
 psyqo::Coroutine<> GameObjectTemplate::InitialLoad(void) {
 	// this is where you can specify files to load off the disc. for longer lists, you can use a scene file
+	// the numbers after a texture are where it goes in vram: x and y, then x and y of its colours (the clut)
 	eastl::vector<LoadQueue> queue = {{"MODELS/HERO.MB", LoadFileType::OBJECT},
 									  {"TEXTURES/HERO.TIM", LoadFileType::TEXTURE, 320, 0, 0, 240}};
 	// shows a loading screen while the files load, then switches to the scene
