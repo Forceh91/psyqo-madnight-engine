@@ -170,10 +170,9 @@ void GameObjectScene::SwitchToNewCamera(void) {
 	} break;
 
 	case CameraMode::FREE_LOOK: {
-		// `LookAt` is no good here. it turns the camera but not the angle that `ProcessInput` adds to, so the next
-		// frame would undo it. so this is the angle to face the hero from here, and 0 would face along +z. it's
-		// atan2(hero.x - camera.x, hero.z - camera.z)
-		m_camera.SetFreeLook(CAMERA_POSITIONS[m_currentCameraMode], {0, 0.922_pi, 0});
+		m_camera.SetFreeLook(CAMERA_POSITIONS[m_currentCameraMode]);
+		// start out facing the hero, `ProcessInput` turns the camera from there
+		m_camera.LookAt(&m_heroCameraPos);
 	} break;
 	}
 }

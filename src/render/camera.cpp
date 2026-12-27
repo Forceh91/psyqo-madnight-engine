@@ -10,6 +10,7 @@
 #include "../math/vector.hh"
 
 #include <EASTL/algorithm.h>
+#include <psyqo/atan2.hh>
 #include <psyqo/fixed-point.hh>
 #include <psyqo/gte-math.hh>
 #include <psyqo/matrix.hh>
@@ -200,6 +201,10 @@ void Camera::LookAt(const psyqo::Vec3* target) {
 	m_rotationMatrix = {{{rightVectorNormal.x, rightVectorNormal.y, rightVectorNormal.z},
 						 {upVectorNormal.x, upVectorNormal.y, upVectorNormal.z},
 						 {forwardVectorNormal.x, forwardVectorNormal.y, forwardVectorNormal.z}}};
+
+	// keep the angle the same as the matrix, so that `UpdateAngles` and switching modes carry on from this view
+	m_angle = {psyqo::atan2(-forwardVectorNormal.y.value, upVectorNormal.y.value),
+			   psyqo::atan2(forwardVectorNormal.x.value, forwardVectorNormal.z.value), 0};
 }
 
 void Camera::UpdateOrbitAngles(psyqo::Angle xDeltaAmount, psyqo::Angle yDeltaAmount) {
@@ -226,7 +231,13 @@ void Camera::UpdateAngles(psyqo::Angle xDeltaAmount, psyqo::Angle yDeltaAmount, 
 
 void Camera::UpdateAngles(psyqo::Angle xAmount, psyqo::Angle yAmount, psyqo::Angle zAmount, uint32_t deltaTime) {
 	m_angle.x = eastl::clamp(m_angle.x - xAmount * deltaTime, -m_maxFreeLookAngles.maxX, m_maxFreeLookAngles.maxX);
-	m_angle.y = eastl::clamp(m_angle.y + yAmount * deltaTime, -m_maxFreeLookAngles.maxY, m_maxFreeLookAngles.maxY);
+	m_angle.y += yAmount * deltaTime;
+	if (m_maxFreeLookAngles.maxY < 1.0_pi) {
+		m_angle.y = eastl::clamp(m_angle.y, -m_maxFreeLookAngles.maxY, m_maxFreeLookAngles.maxY);
+	} else {
+		// all the way around, a full turn is 2048. this brings it back to between -1.0_pi and 1.0_pi
+		m_angle.y.value = ((m_angle.y.value + 1024) & 2047) - 1024;
+	}
 	m_angle.z = eastl::clamp(m_angle.z + zAmount * deltaTime, -m_maxFreeLookAngles.maxZ, m_maxFreeLookAngles.maxZ);
 	SetRotationMatrix();
 }

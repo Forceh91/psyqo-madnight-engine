@@ -104,7 +104,8 @@ class Camera final {
 	void SetFreeLook(void);
 	void SetFreeLook(psyqo::Vec3 pos);
 	void SetFreeLook(psyqo::Vec3 pos, CameraAngle initialAngle);
-	// defaults to 0.5_pi (90deg/-90deg) if not set.
+	// how far `UpdateAngles` can turn the camera from an angle of 0. defaults to 0.5_pi (90deg/-90deg) for x and z, and
+	// 1.0_pi for y. a y of 1.0_pi or more means there is no limit, so you can turn left/right all the way around
 	void SetFreeLookMaxAngles(CameraMaxAngle maxAngles);
 	// turns the camera into a fixed camera
 	void ClearFreeLook(void);
@@ -139,7 +140,7 @@ class Camera final {
 	CameraMode m_prevCameraMode = m_cameraMode;
 	psyqo::FixedPoint<> m_movementSpeed = 0.001_fp;
 	psyqo::Angle m_rotationSpeed = 0.005_pi;
-	CameraMaxAngle m_maxFreeLookAngles = {0.5_pi, 0.5_pi, 0.5_pi};
+	CameraMaxAngle m_maxFreeLookAngles = {0.5_pi, 1.0_pi, 0.5_pi};
 
 	void SetRotationMatrix(void);
 	psyqo::Vec3 CalculateOrbitPosition(void);
