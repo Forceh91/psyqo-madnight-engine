@@ -39,6 +39,30 @@ street->SetRotation(0, 1.0_pi, 0.25_pi);
 
 `pos()`, `rotation()`, `mesh()`, `texture()`, `tag()`, `name()`, `nameHash()` and `id()` read the current state back. `skeleton()` gives the object [its own skeleton](./mesh-and-animation#skeleton--skeletoncontroller) to animate. `posPtr()` gives you a pointer to the position, which is what [`Camera::SetFollow`](./render#camera) wants.
 
+### Level of detail
+
+`SetLOD` gives an object a simpler mesh to use when it is far away, so it costs less to draw.
+
+```cpp
+pillar->SetMesh("MODELS/PILLAR0.MB");
+pillar->SetTexture("TEXTURES/HALL.TIM");
+pillar->SetLOD("MODELS/PILLAR1.MB", 2.5_ws); // from 5 m
+pillar->SetLOD("MODELS/PILLAR2.MB", 6.0_ws); // from 12 m
+```
+
+The mesh from `SetMesh` is always the most detailed one, and is what you see up close. The distance is how far in front of the camera the object's position is, not counting how far it is to the side. The renderer picks the mesh every frame, so there is nothing else to call.
+
+Things to know:
+
+- Call `SetMesh` first. It clears any LODs the object had.
+- An object can have two LODs (`MAX_LOD_COUNT`), in any order. `SetLOD` returns `false` if both are taken, or if the mesh isn't loaded. Load them all with the scene, like any other mesh.
+- Every LOD uses the object's one texture, so lay out their UVs on the same image.
+- Culling, lighting and the collision box all come from the main mesh. Keep the LODs about the same size as it.
+- Going back to the more detailed mesh happens `0.5_ws` (1 m) closer than the distance you gave. This stops an object right at that distance from flickering between the two. It also means the distance has to be more than `0.5_ws`, or the object never goes back.
+- Don't use LODs on animated objects. Only the main mesh is posed, so the LOD would stand still, and the main mesh's animation is still paid for while the LOD is showing.
+
+If you can see the swap happen, use a longer distance, or keep the LOD's outline closer to the main mesh. The [tech demo](https://github.com/Forceh91/psyqo-madnight-engine/tree/main/tech-demo) does this for its pillars.
+
 ### Triggers
 
 `SetAsTrigger(size)` marks an object as a trigger volume of the given size. A trigger needs no mesh.
