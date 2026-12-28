@@ -467,7 +467,8 @@ void Renderer::RenderGameObjects(uint32_t deltaTime, const psyqo::Matrix33& came
 						loadedBone = boneIx;
 					}
 
-					// final position
+					// final position, rtv0tr is rotation * V0 + translation. this is what `matrixVecMul3` does as well,
+					// but that one loads the rotation every time and leaves the translation to us
 					psyqo::GTE::writeSafe<psyqo::GTE::PseudoRegister::V0>(verts[j]);
 					psyqo::GTE::Kernels::rtv0tr();
 					boneAdjustedVerts[j] = psyqo::GTE::readSafe<psyqo::GTE::PseudoRegister::LV>();
