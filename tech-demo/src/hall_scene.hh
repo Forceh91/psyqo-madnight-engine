@@ -18,7 +18,7 @@
 
 /*
  * one scene that uses as much of the engine as it can at once: a dim hall under
- * advanced fog, a skinned character walking through it with quick advanced fog,
+ * advanced fog, pillars with LODs, a skinned character walking through it with quick advanced fog,
  * two particle emitters, two point lights (one over the embers, one travelling the
  * hall), text labels in the world, trigger volumes, collision against the hall's walls, a pause
  * menu and a memory card save.

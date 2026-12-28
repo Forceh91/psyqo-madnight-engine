@@ -27,6 +27,14 @@ namespace {
 // the hall is split into pieces, MODELS/HALL00.MB onwards, so the point lights can light
 // one end of it and not the other. tools/make_assets.py checks this count
 constexpr uint32_t HALL_PIECES = 26;
+// a pillar stands against both walls every 4 units (8 m). they are the same mesh, with two
+// LODs, see pillar_mesh() in tools/make_assets.py
+constexpr uint32_t PILLAR_PAIRS = 5;
+constexpr psyqo::FixedPoint<> PILLAR_SPACING = 4.0_ws;
+constexpr psyqo::FixedPoint<> PILLAR_X = 1.4_ws;
+constexpr psyqo::FixedPoint<> PILLAR_LOD1_DISTANCE = 2.5_ws;
+// from here the box is a few pixels wide, and the outline it loses is one of them
+constexpr psyqo::FixedPoint<> PILLAR_LOD2_DISTANCE = 6.0_ws;
 constexpr const char* HALL_TEXTURE = "TEXTURES/HALL.TIM";
 constexpr const char* HERO_MESH = "MODELS/HERO.MB";
 constexpr const char* HERO_TEXTURE = "TEXTURES/HERO.TIM";
@@ -150,6 +158,23 @@ void HallScene::CreateWorld(void) {
 		if (piece) {
 			piece->SetMesh(mesh);
 			piece->SetTexture(HALL_TEXTURE);
+		}
+	}
+
+	// the mesh is made for the left wall, so the ones on the right are turned round
+	for (uint32_t i = 0; i < PILLAR_PAIRS * 2; i++) {
+		const bool isLeft = i % 2 == 0;
+		eastl::fixed_string<char, 20> name;
+		name.sprintf("pillar%02u", i);
+		auto* pillar =
+			objects.CreateGameObject(name, {isLeft ? -PILLAR_X : PILLAR_X, 0, PILLAR_SPACING * int32_t(i / 2 + 1)},
+									 {0, isLeft ? 0.0_pi : 1.0_pi, 0}, GameObjectTag::ENVIRONMENT);
+		if (pillar) {
+			// `SetMesh` clears the LODs, so it comes first
+			pillar->SetMesh("MODELS/PILLAR0.MB");
+			pillar->SetTexture(HALL_TEXTURE);
+			pillar->SetLOD("MODELS/PILLAR1.MB", PILLAR_LOD1_DISTANCE);
+			pillar->SetLOD("MODELS/PILLAR2.MB", PILLAR_LOD2_DISTANCE);
 		}
 	}
 
