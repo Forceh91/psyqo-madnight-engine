@@ -14,7 +14,7 @@
 #include <psyqo/trigonometry.hh>
 #include <psyqo/vector.hh>
 
-#include <EASTL/fixed_vector.h>
+#include <EASTL/array.h>
 
 static constexpr uint8_t MAX_GAMEOBJECT_NAME_LENGTH = 32;
 
@@ -62,8 +62,8 @@ class GameObject final {
 	TimFile* m_texture = nullptr;
 	MeshBin* m_isUsingLOD = nullptr;
 
-	// this adds 18kb of usage for every 500 game objects. better way of doing this?
-	eastl::fixed_vector<GameObjectLOD, MAX_LOD_COUNT, false> m_lods = {};
+	// cheapest way to store lod info for 500 game objects
+	eastl::array<GameObjectLOD, MAX_LOD_COUNT> m_lods = {};
 
 	OBB m_obb = {0};
 	CollisionType m_collisionType = CollisionType::SOLID;
@@ -123,8 +123,10 @@ class GameObject final {
 	void SetRotation(psyqo::Angle x, psyqo::Angle y, psyqo::Angle z);
 	void SetMesh(const eastl::string_view& meshName);
 	void SetTexture(const eastl::string_view& textureName);
+	// call this after calling `SetMesh` as it will clear out the LODs
 	// a LOD will share the same texture and UVs as the main mesh. you should use this for scenery rather than the
 	// player, you dont want to have three different details that. (far away) scenery objects will benefit more
+	// anything that contains a skeleton will always pose the main mesh, not the lod mesh.
 	bool SetLOD(const eastl::string_view& meshName, const psyqo::FixedPoint<>& minDistance);
 
 	// used by the renderer to determine the best meshbin to use

@@ -11,6 +11,8 @@
 
 #include <psyqo/fixed-point.hh>
 
+#include <EASTL/fixed_vector.h>
+
 static constexpr uint8_t COLLISION_BROAD_PHASE_LIMIT = 20;
 
 struct CollisionTest {

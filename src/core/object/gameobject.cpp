@@ -32,12 +32,12 @@ void GameObject::Destroy(void) {
 	m_flags = 0;
 	m_renderFlags = 0;
 	m_quadType = GameObjectQuadType::Quad;
-	m_lods.clear();
+	m_lods = {};
 	m_isUsingLOD = nullptr;
 }
 
 void GameObject::SetMesh(const eastl::string_view& meshName) {
-	m_lods.clear();
+	m_lods = {};
 	m_isUsingLOD = nullptr;
 
 	FreeSkeleton();
@@ -63,7 +63,15 @@ void GameObject::SetTexture(const eastl::string_view& textureName) {
 }
 
 bool GameObject::SetLOD(const eastl::string_view& meshName, const psyqo::FixedPoint<>& minDistance) {
-	if (m_lods.size() >= MAX_LOD_COUNT) {
+	int freeIx = -1;
+	for (int i = 0; i < MAX_LOD_COUNT; i++) {
+		if (m_lods[i].mesh == nullptr) {
+			freeIx = i;
+			break;
+		}
+	}
+
+	if (freeIx == -1) {
 		return false;
 	}
 
@@ -75,7 +83,7 @@ bool GameObject::SetLOD(const eastl::string_view& meshName, const psyqo::FixedPo
 	}
 
 	// store that into the lod slot
-	m_lods.emplace_back(GameObjectLOD{lodMeshBin, minDistance});
+	m_lods[freeIx] = {lodMeshBin, minDistance};
 
 	// sort by distance, farthest furst, for quicker selection later
 	eastl::sort(m_lods.begin(), m_lods.end(),
@@ -87,6 +95,11 @@ bool GameObject::SetLOD(const eastl::string_view& meshName, const psyqo::FixedPo
 MeshBin* GameObject::BestLOD(const psyqo::FixedPoint<>& distance) {
 	// this should be sorted by distance so the first one less than the distance asked for is the best pick
 	for (const auto& lod : m_lods) {
+		// break when we see an empty mesh so the object doesn't disappear
+		if (lod.mesh == nullptr) {
+			break;
+		}
+
 		auto minDistance = m_isUsingLOD == lod.mesh ? lod.minDistance - 0.5_ws : lod.minDistance;
 		if (minDistance <= distance) {
 			m_isUsingLOD = lod.mesh;
