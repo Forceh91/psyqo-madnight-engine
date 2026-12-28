@@ -18,14 +18,10 @@
 BillboardsParticlesTemplate g_billboardsParticlesTemplate;
 MadnightEngineGame& g_madnightEngineGame = g_billboardsParticlesTemplate;
 
-// the image `make` packs everything in `assets/` into. the names below are the paths inside of `assets/`
-const char* g_gameIsoName = "build/assets.bin";
-
 psyqo::Coroutine<> BillboardsParticlesTemplate::InitialLoad(void) {
-	// this is where you can specify files to load off the disc. for longer lists, you can use a scene file
-	// the numbers after a texture are where it goes in vram: x and y, then x and y of its colours (the clut)
-	eastl::vector<LoadQueue> queue = {{"MODELS/HERO.MB", LoadFileType::OBJECT},
-									  {"TEXTURES/HERO.TIM", LoadFileType::TEXTURE, 320, 0, 0, 240}};
+	// this is where you can specify files to load off the disc, we dont have any for this template though
+	// so we can pass an empty list
+	eastl::vector<LoadQueue> queue = {};
 	// shows a loading screen while the files load, then switches to the scene
 	co_await g_madnightEngine.HardLoadingScreen(eastl::move(queue), new BillboardsParticlesScene());
 }
