@@ -750,9 +750,6 @@ void Renderer::RenderParticles(uint32_t deltaTime, const psyqo::Matrix33& camera
 		for (auto const& particle : particles) {
 			if (emitter->AreParticles2D()) {
 				auto particlePos = particle.pos() - m_activeCamera->pos();
-				if (particlePos.z <= 0) {
-					continue;
-				}
 
 				// we dont need to offset it
 				psyqo::GTE::writeSafe<psyqo::GTE::PseudoRegister::V0>(particlePos);
@@ -760,7 +757,8 @@ void Renderer::RenderParticles(uint32_t deltaTime, const psyqo::Matrix33& camera
 				// single point rotation/translation
 				psyqo::GTE::Kernels::rtps();
 
-				// keep it within the OT. we dont have all sz points written here so we need to derive it ourselves
+				// keep it within the OT. we dont have all sz points written here so we need to derive it ourselves.
+				// sz is how far in front of the camera it is, and the GTE makes it 0 when its behind
 				auto sz = psyqo::GTE::readRaw<psyqo::GTE::Register::SZ3>();
 				zIndex = ((ORDERING_TABLE_SIZE / 3) * 3 * sz) >> 12;
 				if (IsOutsideOrderingTable(zIndex)) {
@@ -772,8 +770,8 @@ void Renderer::RenderParticles(uint32_t deltaTime, const psyqo::Matrix33& camera
 				psyqo::GTE::read<psyqo::GTE::Register::SXY2>(&vertex.packed);
 
 				// calculate size and make sure its at least one pixel
-				auto w = (particle.size().x.value * PROJECTION_DISTANCE) / particlePos.z.value;
-				auto h = (particle.size().y.value * PROJECTION_DISTANCE) / particlePos.z.value;
+				auto w = (particle.size().x.value * PROJECTION_DISTANCE) / int32_t(sz);
+				auto h = (particle.size().y.value * PROJECTION_DISTANCE) / int32_t(sz);
 				auto scaledSize = psyqo::Vertex{eastl::clamp<int16_t>(w, 1, w), eastl::clamp<int16_t>(h, 1, h)};
 
 				// make sure pos is sane, and the scaled size isnt gonna full the screen
