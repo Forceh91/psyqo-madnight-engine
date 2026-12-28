@@ -22,7 +22,22 @@ if (ry != 0) camera.UpdateOrbitAngles(ry * ORBIT_SPEED, 0, deltaTime);
 if (rx != 0) camera.UpdateOrbitAngles(0, rx * ORBIT_SPEED, deltaTime);
 ```
 
-If the pad is not connected, or is not an analog pad, it returns `0`, so you do not need to check first.
+If the pad is not connected, or is not in analog mode, it returns `0`, so you do not need to check first.
+
+## Defaulting to analog mode
+
+A DualShock powers up in digital mode, so its sticks read `0` until the player pushes the Analog button. A game that prefers the sticks can ask for analog mode once, for example at the start of its `InitialLoad`:
+
+```cpp
+g_madnightEngine.m_controllerHelper.DefaultToAnalog();
+```
+
+Every pad that is connected is switched to analog mode, and so is any pad plugged in later. If your game never calls it, pads are left alone.
+
+- The player can still turn analog mode off with the Analog button. The pad then stays digital until it is unplugged.
+- The switch takes a few frames, so read the sticks every frame instead of checking for an analog pad once.
+- Digital pads, and older analog pads that software can't switch, keep working in the mode they are in.
+- `DefaultToAnalog(false)` stops asking, for example from an options menu. It doesn't put pads back in digital mode.
 
 ## Deadzone
 
@@ -35,5 +50,4 @@ if (rx > -ANALOG_STICK_DEADZONE_X && rx < ANALOG_STICK_DEADZONE_X) rx = 0;
 
 ## Limits
 
-- `init()` does nothing yet. It is where forcing a pad into analog mode would go, and nothing calls it, so a pad stays in whatever mode it powers up in. A pad in digital mode reads `0`.
 - The engine's own button handling (menus, the [debug menu](./core#debugmenu)) does not check which pad an event came from. On a multitap, any connected pad can drive them.

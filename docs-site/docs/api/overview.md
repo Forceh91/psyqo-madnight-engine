@@ -15,7 +15,7 @@ A couple of things remain classic singletons reached via `Instance()`/`instance(
 - [Render](./render): [`Camera`](./render#camera), [`Renderer`](./render#renderer), [lighting](./render#lighting), [fog](./render#fog), [colour constants](./render#colour-constants), [clipping](./render#clipping)
 - [Mesh & Animation](./mesh-and-animation): [`MeshManager`](./mesh-and-animation#meshmanager), [skeletons](./mesh-and-animation#skeleton--skeletoncontroller), [`AnimationManager`](./mesh-and-animation#animationmanager), [`Quaternion`](./mesh-and-animation#quaternion)
 - [Physics & Collision](./physics-and-collision): [`Collision`](./physics-and-collision#collision), [`Raycast`](./physics-and-collision#raycast), [`ColbinManager`](./physics-and-collision#colbinmanager)
-- [Controller](./controller): analog sticks and deadzones
+- [Controller](./controller): analog sticks, analog mode and deadzones
 - [Math](./math): [vectors](./math#vector), [lerp](./math#lerp), [trig](./math#trig), [matrices](./math#matrix), [random numbers](./math#rand)
 - [Sound](./sound): [`SoundManager`](./sound#soundmanager) for VAG sound effects, [`ModSoundManager`](./sound#modsoundmanager) for MOD music
 - [Textures](./textures): [loading](./textures#loading-a-texture), [VRAM placement](./textures#placing-textures-in-vram), [transparency](./textures#transparency-and-the-stp-bit)

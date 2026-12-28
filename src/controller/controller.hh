@@ -17,6 +17,7 @@ class ControllerHelper final {
   public:
 	enum AnalogStickIndex { RightStickX, RightStickY, LeftStickX, LeftStickY };
 
-	void init(void);
+	// Puts pads in analog mode as they get connected. The player can still turn it off with the Analog button.
+	void DefaultToAnalog(bool enabled = true);
 	int GetNormalizedAnalogStickInput(psyqo::AdvancedPad::Pad pad, uint8_t index);
 };
