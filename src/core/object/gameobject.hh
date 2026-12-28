@@ -124,7 +124,7 @@ class GameObject final {
 	void SetMesh(const eastl::string_view& meshName);
 	void SetTexture(const eastl::string_view& textureName);
 	// call this after calling `SetMesh` as it will clear out the LODs
-	// a LOD will share the same texture and UVs as the main mesh. you should use this for scenery rather than the
+	// a LOD uses the same texture as the main mesh, with its own UVs. you should use this for scenery rather than the
 	// player, you dont want to have three different details that. (far away) scenery objects will benefit more
 	// anything that contains a skeleton will always pose the main mesh, not the lod mesh.
 	bool SetLOD(const eastl::string_view& meshName, const psyqo::FixedPoint<>& minDistance);
