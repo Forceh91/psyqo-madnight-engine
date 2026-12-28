@@ -17,6 +17,9 @@ class ControllerHelper final {
   public:
 	enum AnalogStickIndex { RightStickX, RightStickY, LeftStickX, LeftStickY };
 
-	void init(void);
+	// For the game to call once, the engine does not. Pass true to start with DefaultToAnalog().
+	void init(bool defaultToAnalog = false);
+	// Puts pads in analog mode as they get connected. The player can still turn it off with the Analog button.
+	void DefaultToAnalog(bool enabled = true);
 	int GetNormalizedAnalogStickInput(psyqo::AdvancedPad::Pad pad, uint8_t index);
 };

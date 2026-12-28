@@ -8,9 +8,13 @@
 #include "../madnight.hh"
 #include "psyqo/advancedpad.hh"
 
-void ControllerHelper::init(void) {
-	// try and force our controller into analog mode
+void ControllerHelper::init(bool defaultToAnalog) {
+	if (defaultToAnalog) {
+		DefaultToAnalog();
+	}
 }
+
+void ControllerHelper::DefaultToAnalog(bool enabled) { g_madnightEngine.m_input.defaultToAnalog(enabled); }
 
 int ControllerHelper::GetNormalizedAnalogStickInput(psyqo::AdvancedPad::Pad pad, uint8_t analog_index) {
 	if (!g_madnightEngine.m_input.isPadConnected(pad) || !g_madnightEngine.m_input.hasAnalog(pad)) {
