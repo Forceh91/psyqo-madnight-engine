@@ -41,8 +41,9 @@ class GameObject final {
 
 	uint64_t m_nameHash = 0;
 	eastl::fixed_string<char, MAX_GAMEOBJECT_NAME_LENGTH> m_name = "";
+	// these two share 4 bytes. apart, each gets 2 bytes of padding, and there are always 500 game objects in the pool
 	int16_t m_id = INVALID_POOL_ID;
-	uint16_t m_renderFlags = 0; // next to `m_id` so neither needs padding, there are 500 of these
+	uint16_t m_renderFlags = 0;
 	GameObjectQuadType m_quadType = GameObjectQuadType::Quad;
 	GameObjectTag m_tag = GameObjectTag::NONE;
 	psyqo::Vec3 m_pos = {0, 0, 0};

@@ -117,7 +117,6 @@ Limits:
 - Clips advance by display refreshes, so the same clip plays about 20% faster on NTSC than on PAL. See [Time base](../guides/animbin#time-base).
 - A looping clip (flag bit 0 set) wraps to the start. Any other clip stops on its last frame.
 - Only rotation keys move bones. Translation keys are loaded but not applied.
-- Objects with their own skeleton still share the mesh's vertices, so while more than one of them is on screen a stopped one costs about as much as a playing one.
 - An object that is off screen is not drawn, so its clip does not advance while it is off screen.
 
 ## Quaternion

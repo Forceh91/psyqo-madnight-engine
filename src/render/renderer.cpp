@@ -406,9 +406,7 @@ void Renderer::RenderGameObjects(uint32_t deltaTime, const psyqo::Matrix33& came
 		psyqo::GTE::write<psyqo::GTE::Register::GBK, psyqo::GTE::Unsafe>(ambientCol.g << 5);
 		psyqo::GTE::write<psyqo::GTE::Register::BBK, psyqo::GTE::Safe>(ambientCol.b << 5);
 
-		// transform the game object into view space
 		renderedObjects++;
-		TransformObjectToViewSpace(gameObject->pos(), cameraRotationMatrix, finalCameraMatrix);
 
 		// if we've got a skeleton on this mesh
 		if (mesh->hasSkeleton) {
@@ -445,43 +443,43 @@ void Renderer::RenderGameObjects(uint32_t deltaTime, const psyqo::Matrix33& came
 				boneTranslationOffsets[i] += bone.worldMatrix.translation;
 			}
 
-			// adjust pos of verts that are attached to bones
+			// adjust pos of verts that are attached to bones. the GTE only needs the matrix of a bone again when the
+			// next vert is on another one, and most faces have all of their verts on the same bone
+			int32_t loadedBone = -1;
 			for (int32_t i = 0; i < mesh->facesCount; i++) {
-				auto& face = mesh->facesData[i];
+				const auto& face = mesh->facesData[i];
 				const int vertCount = face.isQuad ? 4 : 3;
-				for (int j = 0; j < vertCount; j++) {
-					auto vertIx = face.isQuad ? mesh->quads[face.rendererFaceIx].vertIxs[j]
-											  : mesh->tris[face.rendererFaceIx].vertIxs[j];
-					auto vert = face.isQuad ? mesh->quads[face.rendererFaceIx].verts[j]
-											: mesh->tris[face.rendererFaceIx].verts[j];
+				const auto* quad = face.isQuad ? &mesh->quads[face.rendererFaceIx] : nullptr;
+				const auto* tri = face.isQuad ? nullptr : &mesh->tris[face.rendererFaceIx];
+				const auto* verts = quad ? quad->verts : tri->verts;
+				const auto* vertIxs = quad ? quad->vertIxs : tri->vertIxs;
+				auto* boneAdjustedVerts = quad ? quad->boneAdjustedVerts : tri->boneAdjustedVerts;
 
-					auto& bone = skeleton->bones[mesh->boneForVertex[vertIx]];
-					if (!bone.isDirty && !redoAllVerts) {
+				for (int j = 0; j < vertCount; j++) {
+					const int32_t boneIx = mesh->boneForVertex[vertIxs[j]];
+					if (!skeleton->bones[boneIx].isDirty && !redoAllVerts) {
 						continue;
 					}
 
-					auto& rotationOffset = boneRotationOffsets[bone.id];
-					auto& translationOffset = boneTranslationOffsets[bone.id];
+					if (boneIx != loadedBone) {
+						psyqo::GTE::writeUnsafe<psyqo::GTE::PseudoRegister::Rotation>(boneRotationOffsets[boneIx]);
+						psyqo::GTE::writeSafe<psyqo::GTE::PseudoRegister::Translation>(boneTranslationOffsets[boneIx]);
+						loadedBone = boneIx;
+					}
 
 					// final position
-					psyqo::Vec3 rotatedVert = {0, 0, 0};
-					psyqo::GteMath::matrixVecMul3(rotationOffset, vert, &rotatedVert);
-					auto packedBonePos = psyqo::GTE::PackedVec3(rotatedVert + translationOffset);
-
-					if (face.isQuad) {
-						mesh->quads[face.rendererFaceIx].boneAdjustedVerts[j] = packedBonePos;
-					} else {
-						mesh->tris[face.rendererFaceIx].boneAdjustedVerts[j] = packedBonePos;
-					}
+					psyqo::GTE::writeSafe<psyqo::GTE::PseudoRegister::V0>(verts[j]);
+					psyqo::GTE::Kernels::rtv0tr();
+					boneAdjustedVerts[j] = psyqo::GTE::readSafe<psyqo::GTE::PseudoRegister::LV>();
 				}
 			}
 
 			// mark all bones as clean
 			g_madnightEngine.m_skeletonController.MarkBonesClean(skeleton);
-
-			// give it its rotation data back since we just clobbered it doing math
-			psyqo::GTE::writeSafe<psyqo::GTE::PseudoRegister::Rotation>(finalCameraMatrix);
 		}
+
+		// transform the game object into view space. after the skeleton, which uses the same GTE registers
+		TransformObjectToViewSpace(gameObject->pos(), cameraRotationMatrix, finalCameraMatrix);
 
 		// now we've done all this we can render the mesh and apply texture (if needed)
 		// we dont need to get texture data for every single vert since it wont change, so lets only do that once
