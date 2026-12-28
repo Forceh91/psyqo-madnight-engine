@@ -9,7 +9,7 @@
 #include <madnight.hh>
 #include <render/renderer.hh>
 
-// `_ws` is world space, and 0.5_ws is a metre. up is negative, so this is 0.6 metres off the ground
+// `_ws` is world space, and 0.5_ws is a metre. up is negative, so this is 1.2 metres off the ground
 static constexpr psyqo::FixedPoint<> CAMERA_Y_POS = -0.6_ws;
 static constexpr psyqo::Vec3 CAMERA_POSITIONS[3] = {
 	{0, CAMERA_Y_POS, 0.5_ws},		  // fixed
@@ -36,7 +36,11 @@ void BillboardsParticlesScene::start(StartReason reason) {
 	// particles a second, and how many seconds each one lives. this gives back `nullptr` once there are 10 emitters
 	m_fire = g_madnightEngine.m_particleEmitterManager.CreateParticleEmitter("FIRE", m_firePos, 0.2_ws, 40, 2);
 	if (m_fire) {
+		// 2d particles are sprites, 3d ones are quads and cost more to draw. a 2d one doesnt get drawn if its over 30
+		// pixels tall on screen, so keep the camera a bit away from big ones
 		m_fire->SetParticles2D(true);
+		// where these take two values, the first is what a particle starts out with and the second is what it has at
+		// the end of its life. so here they get smaller, go from orange to dark red, and slow down on the way up
 		m_fire->SetParticleSize({0.16_ws, 0.16_ws}, {0.05_ws, 0.05_ws});
 		m_fire->SetParticleColour({255, 170, 60}, {120, 30, 16});
 		m_fire->SetParticleVelocity({0, -0.35_ws, 0}, {0.05_ws, -0.1_ws, 0});
@@ -52,13 +56,14 @@ void BillboardsParticlesScene::start(StartReason reason) {
 		m_snow->SetParticleColour({255, 255, 255}, {220, 220, 220});
 		m_snow->SetParticleVelocity({0, 0.15_ws, 0}, {0.05_ws, 0.1_ws, 0});
 		m_snow->SetSpawnInsideRadius(true); // allow for particles to spawn anywhere within the circle of the emitter,
-											// rather than just the radius
+											// rather than just on the edge of it
 		m_snow->SetParticleVelocitySpread({0.1_ws, 0, 0.1_ws}); // snow doesnt fall straight down, it kinda wafts about
 		m_snow->Start();
 	}
 
-	// particles are esentially just billboards anyway but heres an example of how you do a billboard without it being a
-	// particle a bikllboard is essentially an quad that will always face the camera, useful for things like trees
+	// particles are essentially just billboards anyway but heres an example of how you do a billboard without it being
+	// a particle. a billboard is a quad that will always face the camera, useful for things like trees. this gives back
+	// `nullptr` once there are 200 of them
 	m_billboard = g_madnightEngine.m_billboardManager.CreateBillboard("thing", m_billboardPos, {0.25_ws, 0.5_ws});
 	if (m_billboard) {
 		m_billboard->SetColour({100, 200, 50});
@@ -98,8 +103,8 @@ void BillboardsParticlesScene::frame(void) {
 	// process any camera movement
 	m_camera.Process(deltaTime);
 
-	// when you have particles its up to you to when they are active, so you decide when to process the logic behind
-	// "animating" them. which should always be done before rendering takes place
+	// when you have particles its up to you when they are active, so you decide when to process the logic behind
+	// "animating" them. they only spawn and move when you do this, and it should always be done before rendering
 	if (m_fire) {
 		m_fire->Process(deltaTime);
 	}
@@ -108,7 +113,7 @@ void BillboardsParticlesScene::frame(void) {
 		m_snow->Process(deltaTime);
 	}
 
-	// now tell the renderer to render our game objects. this also clears the screen
+	// now tell the renderer to render everything, particles and billboards too. this also clears the screen
 	renderInstance.Render();
 
 	// always last, so it goes on top
@@ -184,7 +189,7 @@ void BillboardsParticlesScene::ProcessInput(uint32_t deltaTime) {
 		m_camera.SetAngle(eastl::clamp(deltaRotationX, -0.3_pi, 0.3_pi),
 						  camRotation->y + (rotationY >> 5) * rotationSpeed * deltaTime, camRotation->z);
 	} else {
-		// follow, this moves the camera around the hero and has its own limits for up/down
+		// follow, this moves the camera around the fire and has its own limits for up/down
 		m_camera.UpdateOrbitAngles(-(rotationX >> 5) * rotationSpeed, (rotationY >> 5) * rotationSpeed, deltaTime);
 	}
 }
@@ -199,7 +204,7 @@ void BillboardsParticlesScene::SwitchToNewCamera(void) {
 		m_camera.SetFixed(CAMERA_POSITIONS[m_currentCameraMode]);
 	} break;
 
-	case CameraMode::FOLLOW: { // follow auto looks at the target, and moves with it
+	case CameraMode::FOLLOW: { // follow auto looks at the target, and moves with it if it moves
 		m_camera.SetFollow(&m_lookPos, 1.0_ws);
 	} break;
 
