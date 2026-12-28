@@ -37,10 +37,14 @@ struct SkeletonBone {
 
 struct Skeleton {
 	uint8_t numBones = 0;
-	SkeletonBone bones[MAX_BONES] = {};
-	Animation* animation = nullptr;
 	uint16_t animationCurrentFrame = 0;
+	Animation* animation = nullptr;
+	uint32_t lastPlayedRender = 0;		// the last `Render` this moved forward in, so sharing it doesn't speed it up
+	SkeletonBone bones[MAX_BONES] = {}; // keep this last, a copy only has memory for the bones it uses
 };
+
+// makes a copy that plays on its own from here, free it with `psyqo_free`
+Skeleton* CopySkeleton(const Skeleton* skeleton);
 
 class SkeletonController {
   public:

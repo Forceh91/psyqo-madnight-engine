@@ -8,10 +8,33 @@
 #include "../../defs.hh"
 #include "../../math/matrix.hh"
 
+#include <psyqo/alloc.h>
 #include <psyqo/fixed-point.hh>
 #include <psyqo/gte-math.hh>
 #include <psyqo/matrix.hh>
 #include <psyqo/vector.hh>
+
+#include <cstddef>
+
+Skeleton* CopySkeleton(const Skeleton* skeleton) {
+	if (!skeleton) {
+		return nullptr;
+	}
+
+	// not all of them have MAX_BONES, and the ones they don't use would be most of the memory
+	const auto size = offsetof(Skeleton, bones) + sizeof(SkeletonBone) * skeleton->numBones;
+	auto* copy = (Skeleton*)psyqo_malloc(size);
+	if (!copy) {
+		return nullptr;
+	}
+
+	__builtin_memcpy(copy, skeleton, size);
+	for (int32_t i = 0; i < copy->numBones; i++) {
+		copy->bones[i].isDirty = true;
+	}
+
+	return copy;
+}
 
 void SkeletonController::UpdateSkeletonBoneMatrices(Skeleton* skeleton) {
 	if (!skeleton) {

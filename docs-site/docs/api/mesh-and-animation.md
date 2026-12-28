@@ -92,12 +92,12 @@ Limits:
 
 `src/mesh/skeleton/skeleton.hh`
 
-A skinned mesh carries a `Skeleton`, reached through the mesh. To play a clip on it, give the clip to `SetAnimation`:
+To play a clip on a game object with a skinned mesh, give its skeleton and the clip to `SetAnimation`:
 
 ```cpp
 auto *hero = g_madnightEngine.m_gameObjectManager.GetGameObjectByName("hero");
 Animation *walk = g_madnightEngine.m_animationManager.GetAnimationFromName("walk");
-g_madnightEngine.m_skeletonController.SetAnimation(hero->mesh()->skeleton, walk);
+g_madnightEngine.m_skeletonController.SetAnimation(hero->skeleton(), walk);
 ```
 
 That is all you need to do. The renderer advances the clip, poses the bones and moves the vertices every frame for each skinned object it draws, so you do not call `PlayAnimation`, `UpdateSkeletonBoneMatrices` or `MarkBonesClean` yourself.
@@ -106,6 +106,10 @@ That is all you need to do. The renderer advances the clip, poses the bones and 
 
 `ClearAnimation` stops the clip and leaves the mesh in the pose it was in. `SetAnimation` starts it again from frame 0.
 
+`skeleton()` is the object's own copy of the mesh's skeleton, so each object plays its own clip. The copy is made the first time you call it, and takes 268 bytes per bone. `SetMesh` and destroying the object free it, so ask for it again after a `SetMesh` instead of keeping the pointer. It is `nullptr` for a mesh with no bones.
+
+An object that never had `skeleton()` called uses `mesh()->skeleton`, together with all the others like it. That is cheaper for a crowd that moves in step, because the pose is only worked out once per frame.
+
 To see where a clip is, read `skeleton->animationCurrentFrame`. `skeleton->animation` is the clip that is playing.
 
 Limits:
@@ -113,7 +117,7 @@ Limits:
 - Clips advance by display refreshes, so the same clip plays about 20% faster on NTSC than on PAL. See [Time base](../guides/animbin#time-base).
 - A looping clip (flag bit 0 set) wraps to the start. Any other clip stops on its last frame.
 - Only rotation keys move bones. Translation keys are loaded but not applied.
-- The skeleton belongs to the mesh, not the game object. Every object using the same skinned mesh shows the same pose and shares one current clip, and each visible one advances it, so two visible copies play twice as fast.
+- Objects with their own skeleton still share the mesh's vertices, so while more than one of them is on screen a stopped one costs about as much as a playing one.
 - An object that is off screen is not drawn, so its clip does not advance while it is off screen.
 
 ## Quaternion

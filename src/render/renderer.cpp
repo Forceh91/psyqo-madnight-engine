@@ -330,6 +330,7 @@ void Renderer::RenderGameObjects(uint32_t deltaTime, const psyqo::Matrix33& came
 
 	// now for each object...
 	int renderedObjects = 0;
+	m_renderCount++;
 	for (const auto& gameObject : gameObjects) {
 		// we dont need to get mesh data for every single vert since it wont change, so lets only do that once
 		const auto* mesh = gameObject->mesh();
@@ -411,18 +412,27 @@ void Renderer::RenderGameObjects(uint32_t deltaTime, const psyqo::Matrix33& came
 
 		// if we've got a skeleton on this mesh
 		if (mesh->hasSkeleton) {
-			g_madnightEngine.m_skeletonController.PlayAnimation(mesh->skeleton, deltaTime);
+			auto* skeleton = gameObject->activeSkeleton();
+			// a shared skeleton only moves forward once, no matter how many objects use it
+			if (skeleton->lastPlayedRender != m_renderCount) {
+				skeleton->lastPlayedRender = m_renderCount;
+				g_madnightEngine.m_skeletonController.PlayAnimation(skeleton, deltaTime);
+			}
+
+			// the verts have the pose of another object, so all of them need redoing and not just the ones that moved
+			const bool redoAllVerts = mesh->posedSkeleton != skeleton;
+			mesh->posedSkeleton = skeleton;
 
 			// update the bone/rotation matrices
-			g_madnightEngine.m_skeletonController.UpdateSkeletonBoneMatrices(mesh->skeleton);
+			g_madnightEngine.m_skeletonController.UpdateSkeletonBoneMatrices(skeleton);
 
 			// compute the bone rotation/translation offsets once per bone
 			psyqo::Matrix33 boneRotationOffsets[MAX_BONES];
 			psyqo::Vec3 boneTranslationOffsets[MAX_BONES];
 
-			for (int i = 0; i < mesh->skeleton->numBones; i++) {
-				auto& bone = mesh->skeleton->bones[i];
-				if (!bone.isDirty) {
+			for (int i = 0; i < skeleton->numBones; i++) {
+				auto& bone = skeleton->bones[i];
+				if (!bone.isDirty && !redoAllVerts) {
 					continue;
 				}
 
@@ -445,8 +455,8 @@ void Renderer::RenderGameObjects(uint32_t deltaTime, const psyqo::Matrix33& came
 					auto vert = face.isQuad ? mesh->quads[face.rendererFaceIx].verts[j]
 											: mesh->tris[face.rendererFaceIx].verts[j];
 
-					auto& bone = mesh->skeleton->bones[mesh->boneForVertex[vertIx]];
-					if (!bone.isDirty) {
+					auto& bone = skeleton->bones[mesh->boneForVertex[vertIx]];
+					if (!bone.isDirty && !redoAllVerts) {
 						continue;
 					}
 
@@ -467,7 +477,7 @@ void Renderer::RenderGameObjects(uint32_t deltaTime, const psyqo::Matrix33& came
 			}
 
 			// mark all bones as clean
-			g_madnightEngine.m_skeletonController.MarkBonesClean(mesh->skeleton);
+			g_madnightEngine.m_skeletonController.MarkBonesClean(skeleton);
 
 			// give it its rotation data back since we just clobbered it doing math
 			psyqo::GTE::writeSafe<psyqo::GTE::PseudoRegister::Rotation>(finalCameraMatrix);
@@ -553,9 +563,9 @@ void Renderer::RenderGameObjects(uint32_t deltaTime, const psyqo::Matrix33& came
 		}
 
 #if ENABLE_BONE_DEBUG
-		if (mesh->hasSkeleton && mesh->skeleton.numBones > 0) {
-			for (int j = 0; j < mesh->skeleton->numBones; j++) {
-				auto& bone = mesh->skeleton->bones[j];
+		if (mesh->hasSkeleton && gameObject->activeSkeleton()->numBones > 0) {
+			for (int j = 0; j < gameObject->activeSkeleton()->numBones; j++) {
+				auto& bone = gameObject->activeSkeleton()->bones[j];
 				psyqo::GTE::writeSafe<psyqo::GTE::PseudoRegister::V0>(bone.startPos);
 				psyqo::GTE::writeSafe<psyqo::GTE::PseudoRegister::V1>(bone.endPos);
 				psyqo::GTE::Kernels::rtpt();

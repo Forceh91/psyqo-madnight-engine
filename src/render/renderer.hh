@@ -73,6 +73,7 @@ class Renderer final {
 
 	psyqo::GPU& m_gpu;
 	uint32_t m_lastFrameCounter = 0;
+	uint32_t m_renderCount = 0;
 
 	// bytes of the bump allocator a whole frame used, read just before `Process` resets it, and the most since boot
 	uint32_t m_lastFrameAllocatorBytes = 0;

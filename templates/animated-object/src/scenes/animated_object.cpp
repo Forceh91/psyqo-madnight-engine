@@ -41,8 +41,8 @@ void AnimatedObjectScene::start(StartReason reason) {
 
 	// give the hero an animation from the pool, again this needs to be loaded before we do this. this is the name of
 	// the animation, NOT the name of the animation file. this is because you can only have one loaded animbin at a time
-	// so all of your animations would go in one file. note that gameobjects with the same mesh will share animation
-	// frames right now. this gives back `nullptr` if there's no animation with that name, and then nothing plays
+	// so all of your animations would go in one file. this gives back `nullptr` if there's no animation with that name,
+	// and then nothing plays
 	m_heroAnim = g_madnightEngine.m_animationManager.GetAnimationFromName("walk");
 
 	// set up the camera and tell the renderer about it. the renderer only keeps a pointer to it, and this one goes away
@@ -107,15 +107,16 @@ void AnimatedObjectScene::SetupInput(void) {
 		// toggle the animation on/off when the user presses triangle
 		if (event.button == psyqo::AdvancedPad::Button::Triangle) {
 			if (!m_isAnimPlaying) {
-				// apply an animation to the hero's mesh skeleton. once an animation is set on a skeleton, it will
-				// automatically play during rendering no need for you to manually play the animation. it always starts
-				// from the first frame, so only set it when it changes. doing it every frame would keep him on that
-				// one. whether it loops is saved in the animation file
-				g_madnightEngine.m_skeletonController.SetAnimation(m_hero->mesh()->skeleton, m_heroAnim);
+				// apply an animation to the hero's own skeleton, so others with the same mesh can play something else.
+				// once an animation is set on a skeleton, it will automatically play during rendering no need for you
+				// to manually play the animation. it always starts from the first frame, so only set it when it
+				// changes. doing it every frame would keep him on that one. whether it loops is saved in the animation
+				// file
+				g_madnightEngine.m_skeletonController.SetAnimation(m_hero->skeleton(), m_heroAnim);
 			} else {
-				// remove the animation from the hero's mesh skeleton. he stays in the pose he was in, so for him to
+				// remove the animation from the hero's skeleton. he stays in the pose he was in, so for him to
 				// stand still properly you'd set a standing animation instead
-				g_madnightEngine.m_skeletonController.ClearAnimation(m_hero->mesh()->skeleton);
+				g_madnightEngine.m_skeletonController.ClearAnimation(m_hero->skeleton());
 			}
 
 			m_isAnimPlaying = !m_isAnimPlaying;

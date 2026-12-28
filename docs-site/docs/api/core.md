@@ -37,7 +37,7 @@ street->SetPosition({0.05_fp, 0, 0.5_fp});
 street->SetRotation(0, 1.0_pi, 0.25_pi);
 ```
 
-`pos()`, `rotation()`, `mesh()`, `texture()`, `tag()`, `name()`, `nameHash()` and `id()` read the current state back. `posPtr()` gives you a pointer to the position, which is what [`Camera::SetFollow`](./render#camera) wants.
+`pos()`, `rotation()`, `mesh()`, `texture()`, `tag()`, `name()`, `nameHash()` and `id()` read the current state back. `skeleton()` gives the object [its own skeleton](./mesh-and-animation#skeleton--skeletoncontroller) to animate. `posPtr()` gives you a pointer to the position, which is what [`Camera::SetFollow`](./render#camera) wants.
 
 ### Triggers
 
