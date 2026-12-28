@@ -32,9 +32,8 @@ void BillboardsParticlesScene::start(StartReason reason) {
 		return;
 	}
 
-	// a game object is something in the world with a position and rotation. the mesh and texture need to be loaded
-	// already, see `InitialLoad` in entry.cpp, and use the same names. this gives back `nullptr` once there are 500 of
-	// them, so check for that if your game creates a lot
+	// an emitter spawns particles around a position. the numbers are how wide the circle they spawn on is, how many
+	// particles a second, and how many seconds each one lives. this gives back `nullptr` once there are 10 emitters
 	m_fire = g_madnightEngine.m_particleEmitterManager.CreateParticleEmitter("FIRE", m_firePos, 0.2_ws, 40, 2);
 	if (m_fire) {
 		m_fire->SetParticles2D(true);

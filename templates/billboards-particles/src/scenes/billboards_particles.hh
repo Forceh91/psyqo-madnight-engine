@@ -6,9 +6,8 @@
 
 #pragma once
 
-#include "core/billboard/billboard.hh"
-#include "core/particles/particle_emitter.hh"
-#include <core/object/gameobject.hh>
+#include <core/billboard/billboard.hh>
+#include <core/particles/particle_emitter.hh>
 #include <render/camera.hh>
 #include <ui/hud/gameplay_hud.hh>
 
@@ -24,7 +23,7 @@ class BillboardsParticlesScene final : public psyqo::Scene {
 	void UpdateCameraName(void);
 	void ProcessInput(uint32_t deltaTime);
 
-	GameplayHUD m_hud = GameplayHUD("Game Object HUD", {.pos = {0, 0}, .size = {320, 240}});
+	GameplayHUD m_hud = GameplayHUD("Billboards Particles HUD", {.pos = {0, 0}, .size = {320, 240}});
 	TextHUDElement* m_currentCameraName = nullptr;
 	TextHUDElement* m_cameraControls = nullptr;
 
