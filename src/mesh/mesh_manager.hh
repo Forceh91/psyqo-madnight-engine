@@ -54,6 +54,8 @@ struct MeshBin {
 	// skeleton info
 	Skeleton* skeleton = nullptr;
 	uint8_t* boneForVertex = nullptr; // vertex index -> bone index
+	// whose pose `boneAdjustedVerts` has right now, objects with their own skeleton take turns with it
+	mutable const Skeleton* posedSkeleton = nullptr;
 
 	// basic min/max collision box
 	AABBCollision collisionBox = {};

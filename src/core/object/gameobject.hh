@@ -41,22 +41,25 @@ class GameObject final {
 
 	uint64_t m_nameHash = 0;
 	eastl::fixed_string<char, MAX_GAMEOBJECT_NAME_LENGTH> m_name = "";
+	// these two share 4 bytes. apart, each gets 2 bytes of padding, and there are always 500 game objects in the pool
 	int16_t m_id = INVALID_POOL_ID;
+	uint16_t m_renderFlags = 0;
 	GameObjectQuadType m_quadType = GameObjectQuadType::Quad;
 	GameObjectTag m_tag = GameObjectTag::NONE;
 	psyqo::Vec3 m_pos = {0, 0, 0};
 	GameObjectRotation m_rotation = {0, 0, 0};
 	psyqo::Matrix33 m_rotationMatrix = {0};
 	MeshBin* m_mesh = nullptr;
+	Skeleton* m_skeleton = nullptr; // its own copy, see `skeleton`
 	TimFile* m_texture = nullptr;
 	OBB m_obb = {0};
 	CollisionType m_collisionType = CollisionType::SOLID;
-	uint16_t m_renderFlags = 0;
 	uint32_t m_flags = 0;
 
 	void GenerateRotationMatrix(void);
 	void GenerateOBB(void);
 	void UpdateOBB(void);
+	void FreeSkeleton(void);
 
 	void Init(const eastl::string_view& name, const uint64_t& nameHash, const psyqo::Vec3& pos,
 			  const GameObjectRotation& rotation, const GameObjectTag& tag, const int16_t& id) {
@@ -88,6 +91,15 @@ class GameObject final {
 	const constexpr psyqo::Matrix33& rotationMatrix() const { return m_rotationMatrix; }
 	const constexpr MeshBin* mesh() const { return m_mesh; }
 	const constexpr TimFile* texture() const { return m_texture; }
+
+	// this object's own copy of the mesh's skeleton, so it can play its own animation. the copy is made the first time
+	// you call this and freed by `SetMesh` or when the object is destroyed. until then the object uses the mesh's
+	// skeleton, which it shares with every other object that has no copy. `nullptr` if the mesh has no skeleton
+	Skeleton* skeleton(void);
+
+	// the skeleton this object is drawn with, never makes a copy
+	Skeleton* activeSkeleton(void) const { return m_skeleton ? m_skeleton : (m_mesh ? m_mesh->skeleton : nullptr); }
+
 	const constexpr GameObjectTag& tag() const { return m_tag; }
 	const constexpr GameObjectQuadType& quadType() const { return m_quadType; }
 	const constexpr OBB& obb() const { return m_obb; }
