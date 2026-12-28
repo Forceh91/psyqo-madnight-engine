@@ -7,9 +7,12 @@
 #include "gameobject.hh"
 
 #include "../../madnight.hh"
+
 #include <psyqo/fixed-point.hh>
 #include <psyqo/gte-math.hh>
 #include <psyqo/soft-math.hh>
+
+#include <EASTL/sort.h>
 
 using namespace psyqo::fixed_point_literals;
 
@@ -29,9 +32,14 @@ void GameObject::Destroy(void) {
 	m_flags = 0;
 	m_renderFlags = 0;
 	m_quadType = GameObjectQuadType::Quad;
+	m_lods = {};
+	m_isUsingLOD = nullptr;
 }
 
 void GameObject::SetMesh(const eastl::string_view& meshName) {
+	m_lods = {};
+	m_isUsingLOD = nullptr;
+
 	FreeSkeleton();
 	g_madnightEngine.m_meshManager.GetMeshFromName(meshName, &m_mesh);
 	GenerateOBB();
@@ -52,6 +60,57 @@ void GameObject::FreeSkeleton(void) {
 
 void GameObject::SetTexture(const eastl::string_view& textureName) {
 	g_madnightEngine.m_textureManager.GetTextureFromName(textureName, &m_texture);
+}
+
+bool GameObject::SetLOD(const eastl::string_view& meshName, const psyqo::FixedPoint<>& minDistance) {
+	int freeIx = -1;
+	for (int i = 0; i < MAX_LOD_COUNT; i++) {
+		if (m_lods[i].mesh == nullptr) {
+			freeIx = i;
+			break;
+		}
+	}
+
+	if (freeIx == -1) {
+		return false;
+	}
+
+	// try and load the mesh from the name
+	MeshBin* lodMeshBin = nullptr;
+	g_madnightEngine.m_meshManager.GetMeshFromName(meshName, &lodMeshBin);
+	if (lodMeshBin == nullptr) {
+		return false;
+	}
+
+	// store that into the lod slot
+	m_lods[freeIx] = {lodMeshBin, minDistance};
+
+	// sort by distance, farthest furst, for quicker selection later
+	eastl::sort(m_lods.begin(), m_lods.end(),
+				[](const GameObjectLOD& a, const GameObjectLOD& b) { return a.minDistance > b.minDistance; });
+
+	return true;
+}
+
+MeshBin* GameObject::BestLOD(const psyqo::FixedPoint<>& distance) {
+	// this should be sorted by distance so the first one less than the distance asked for is the best pick
+	for (const auto& lod : m_lods) {
+		// break when we see an empty mesh so the object doesn't disappear
+		if (lod.mesh == nullptr) {
+			break;
+		}
+
+		auto minDistance = m_isUsingLOD == lod.mesh ? lod.minDistance - 0.5_ws : lod.minDistance;
+		if (minDistance <= distance) {
+			m_isUsingLOD = lod.mesh;
+			return lod.mesh;
+		}
+	}
+
+	m_isUsingLOD = nullptr;
+
+	// nothing found, fall back to the main mesh
+	return m_mesh;
 }
 
 void GameObject::SetPosition(const psyqo::Vec3& pos) {
