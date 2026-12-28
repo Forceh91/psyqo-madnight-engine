@@ -480,9 +480,15 @@ void Renderer::RenderGameObjects(uint32_t deltaTime, const psyqo::Matrix33& came
 		}
 
 		// transform the game object into view space. after the skeleton, which uses the same GTE registers
-		TransformObjectToViewSpace(gameObject->pos(), cameraRotationMatrix, finalCameraMatrix);
+		auto pos = TransformObjectToViewSpace(gameObject->pos(), cameraRotationMatrix, finalCameraMatrix);
 
-		// now we've done all this we can render the mesh and apply texture (if needed)
+		// determine if we use the lod or the main mesh
+		auto* lod = gameObject->BestLOD(pos.z);
+		if (lod == nullptr) { // should never be the case...
+			continue;
+		}
+
+		// now we've done all this we can render the mesh (or its lod) and apply texture (if needed)
 		// we dont need to get texture data for every single vert since it wont change, so lets only do that once
 		// if its not a nullptr fill out some data so we don't have to do it every face
 		const auto texture = gameObject->texture();
@@ -517,7 +523,7 @@ void Renderer::RenderGameObjects(uint32_t deltaTime, const psyqo::Matrix33& came
 			m_qafIROCount = 0;
 		}
 
-		ProcessFaceData processData = {mesh, &faceData};
+		ProcessFaceData processData = {lod, &faceData};
 		auto processFace = [this, args = &processData] {
 			for (int32_t i = 0; i < args->mesh->facesCount; i++) {
 				const auto& rendererFace = args->mesh->facesData[i];

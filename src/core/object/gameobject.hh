@@ -5,7 +5,6 @@
  */
 #pragma once
 
-#include "../../helpers/archive.hh"
 #include "../../mesh/mesh_manager.hh"
 #include "../../textures/texture_manager.hh"
 #include "../collision_types.hh"
@@ -14,6 +13,8 @@
 #include <psyqo/fixed-point.hh>
 #include <psyqo/trigonometry.hh>
 #include <psyqo/vector.hh>
+
+#include <EASTL/fixed_vector.h>
 
 static constexpr uint8_t MAX_GAMEOBJECT_NAME_LENGTH = 32;
 
@@ -35,7 +36,14 @@ enum RenderFlags {
 								 rather than drawing it twice (useful for detailed characters)*/
 };
 
+struct GameObjectLOD {
+	MeshBin* mesh = nullptr;
+	psyqo::FixedPoint<> minDistance = 0;
+};
+
 class GameObject final {
+	static constexpr uint8_t MAX_LOD_COUNT = 2; // not including the main mesh, so gives you three levels
+
 	friend class GameObjectManager;
 	template <class T, int16_t N> friend class Pool;
 
@@ -52,6 +60,11 @@ class GameObject final {
 	MeshBin* m_mesh = nullptr;
 	Skeleton* m_skeleton = nullptr; // its own copy, see `skeleton`
 	TimFile* m_texture = nullptr;
+	MeshBin* m_isUsingLOD = nullptr;
+
+	// this adds 18kb of usage for every 500 game objects. better way of doing this?
+	eastl::fixed_vector<GameObjectLOD, MAX_LOD_COUNT, false> m_lods = {};
+
 	OBB m_obb = {0};
 	CollisionType m_collisionType = CollisionType::SOLID;
 	uint32_t m_flags = 0;
@@ -110,6 +123,13 @@ class GameObject final {
 	void SetRotation(psyqo::Angle x, psyqo::Angle y, psyqo::Angle z);
 	void SetMesh(const eastl::string_view& meshName);
 	void SetTexture(const eastl::string_view& textureName);
+	// a LOD will share the same texture and UVs as the main mesh. you should use this for scenery rather than the
+	// player, you dont want to have three different details that. (far away) scenery objects will benefit more
+	bool SetLOD(const eastl::string_view& meshName, const psyqo::FixedPoint<>& minDistance);
+
+	// used by the renderer to determine the best meshbin to use
+	MeshBin* BestLOD(const psyqo::FixedPoint<>& distance);
+
 	// note: doesn't actually do anything yet. need to figure it out later when its important
 	void SetQuadType(const GameObjectQuadType quadType) { m_quadType = quadType; }
 	void SetAsTrigger(const psyqo::Vec3& size);
