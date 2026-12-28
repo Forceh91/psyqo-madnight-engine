@@ -36,6 +36,7 @@ class BillboardsParticlesScene final : public psyqo::Scene {
 	Billboard* m_billboard = nullptr;
 
 	psyqo::Vec3 m_firePos = {0, 0, -0.5_ws};
-	psyqo::Vec3 m_billboardPos = {-0.3_ws, -0.1_ws, -0.1_ws};
-	psyqo::Vec3 m_snowPos = {0, -2.0_ws, -0.35_ws};
+	psyqo::Vec3 m_lookPos = {0, -0.35_ws, -0.5_ws};
+	psyqo::Vec3 m_billboardPos = {-0.55_ws, -0.25_ws, -0.5_ws};
+	psyqo::Vec3 m_snowPos = {0, -2.0_ws, -0.5_ws};
 };

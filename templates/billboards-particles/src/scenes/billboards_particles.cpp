@@ -5,17 +5,16 @@
  */
 
 #include "billboards_particles.hh"
-#include "game.hh"
 
 #include <madnight.hh>
 #include <render/renderer.hh>
 
 // `_ws` is world space, and 0.5_ws is a metre. up is negative, so this is 0.6 metres off the ground
-static constexpr psyqo::FixedPoint<> CAMERA_Y_POS = -0.3_ws;
+static constexpr psyqo::FixedPoint<> CAMERA_Y_POS = -0.6_ws;
 static constexpr psyqo::Vec3 CAMERA_POSITIONS[3] = {
-	{0, CAMERA_Y_POS, 1.0_ws},		  // fixed
-	{0, CAMERA_Y_POS, 1.0_ws},		  // follow, not used. it works out its own position from what it follows
-	{-0.25_ws, CAMERA_Y_POS, 1.0_ws}, // free
+	{0, CAMERA_Y_POS, 0.5_ws},		  // fixed
+	{0.4_ws, CAMERA_Y_POS, 0.45_ws},  // follow, not used. it works out its own position from what it follows
+	{-0.4_ws, CAMERA_Y_POS, 0.45_ws}, // free
 };
 
 void BillboardsParticlesScene::start(StartReason reason) {
@@ -61,7 +60,7 @@ void BillboardsParticlesScene::start(StartReason reason) {
 
 	// particles are esentially just billboards anyway but heres an example of how you do a billboard without it being a
 	// particle a bikllboard is essentially an quad that will always face the camera, useful for things like trees
-	m_billboard = g_madnightEngine.m_billboardManager.CreateBillboard("thing", m_billboardPos, {0.1_ws, 0.1_ws});
+	m_billboard = g_madnightEngine.m_billboardManager.CreateBillboard("thing", m_billboardPos, {0.25_ws, 0.5_ws});
 	if (m_billboard) {
 		m_billboard->SetColour({100, 200, 50});
 	}
@@ -71,7 +70,7 @@ void BillboardsParticlesScene::start(StartReason reason) {
 	m_camera.SetFixed(CAMERA_POSITIONS[m_currentCameraMode]);
 	m_camera.SetAngle({0, 0, 0});
 
-	m_camera.LookAt(&m_firePos);
+	m_camera.LookAt(&m_lookPos);
 	instance.SetActiveCamera(&m_camera);
 
 	m_currentCameraName = m_hud.AddTextHUDElement(TextHUDElement("CAMERA", {.pos{10, 200}}));
@@ -102,8 +101,13 @@ void BillboardsParticlesScene::frame(void) {
 
 	// when you have particles its up to you to when they are active, so you decide when to process the logic behind
 	// "animating" them. which should always be done before rendering takes place
-	m_fire->Process(deltaTime);
-	m_snow->Process(deltaTime);
+	if (m_fire) {
+		m_fire->Process(deltaTime);
+	}
+
+	if (m_snow) {
+		m_snow->Process(deltaTime);
+	}
 
 	// now tell the renderer to render our game objects. this also clears the screen
 	renderInstance.Render();
@@ -197,7 +201,7 @@ void BillboardsParticlesScene::SwitchToNewCamera(void) {
 	} break;
 
 	case CameraMode::FOLLOW: { // follow auto looks at the target, and moves with it
-		m_camera.SetFollow(&m_firePos, 1.0_ws);
+		m_camera.SetFollow(&m_lookPos, 1.0_ws);
 	} break;
 
 	case CameraMode::FREE_LOOK: {
@@ -205,7 +209,7 @@ void BillboardsParticlesScene::SwitchToNewCamera(void) {
 	} break;
 	}
 
-	m_camera.LookAt(&m_firePos);
+	m_camera.LookAt(&m_lookPos);
 }
 
 void BillboardsParticlesScene::UpdateCameraName(void) {
