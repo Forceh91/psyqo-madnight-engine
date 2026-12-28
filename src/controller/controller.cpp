@@ -8,6 +8,12 @@
 #include "../madnight.hh"
 #include "psyqo/advancedpad.hh"
 
+void ControllerHelper::init(bool defaultToAnalog) {
+	if (defaultToAnalog) {
+		DefaultToAnalog();
+	}
+}
+
 void ControllerHelper::DefaultToAnalog(bool enabled) { g_madnightEngine.m_input.defaultToAnalog(enabled); }
 
 int ControllerHelper::GetNormalizedAnalogStickInput(psyqo::AdvancedPad::Pad pad, uint8_t analog_index) {

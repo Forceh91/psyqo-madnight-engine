@@ -29,15 +29,15 @@ If the pad is not connected, or is not in analog mode, it returns `0`, so you do
 A DualShock powers up in digital mode, so its sticks read `0` until the player pushes the Analog button. A game that prefers the sticks can ask for analog mode once, for example at the start of its `InitialLoad`:
 
 ```cpp
-g_madnightEngine.m_controllerHelper.DefaultToAnalog();
+g_madnightEngine.m_controllerHelper.init(true);
 ```
 
-Every pad that is connected is switched to analog mode, and so is any pad plugged in later. If your game never calls it, pads are left alone.
+Every pad that is connected is switched to analog mode, and so is any pad plugged in later. The engine doesn't call `init` itself, and `init()` without `true` leaves pads alone.
 
 - The player can still turn analog mode off with the Analog button. The pad then stays digital until it is unplugged.
 - The switch takes a few frames, so read the sticks every frame instead of checking for an analog pad once.
 - Digital pads, and older analog pads that software can't switch, keep working in the mode they are in.
-- `DefaultToAnalog(false)` stops asking, for example from an options menu. It doesn't put pads back in digital mode.
+- To change it later, for example from an options menu, call `DefaultToAnalog()` or `DefaultToAnalog(false)`. The second one stops asking, it doesn't put pads back in digital mode.
 
 ## Deadzone
 
