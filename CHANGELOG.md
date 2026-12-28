@@ -1,5 +1,27 @@
 # Changelog
 
+## [2.2.0](https://github.com/Forceh91/psyqo-madnight-engine/compare/v2.1.0...v2.2.0) (2026-12-28)
+
+
+### Features
+
+* **animation:** let each game object play its own animation ([#220](https://github.com/Forceh91/psyqo-madnight-engine/issues/220)) ([a8fec95](https://github.com/Forceh91/psyqo-madnight-engine/commit/a8fec9508c718335d88e57a11a84319dee77c584))
+* **controller:** let a game default pads to analog mode ([#216](https://github.com/Forceh91/psyqo-madnight-engine/issues/216)) ([5cb8dd5](https://github.com/Forceh91/psyqo-madnight-engine/commit/5cb8dd51a27d1acaa05158627273a979f60d2f8d))
+* **templates:** add a Makefile for each example ([#205](https://github.com/Forceh91/psyqo-madnight-engine/issues/205)) ([5d0211d](https://github.com/Forceh91/psyqo-madnight-engine/commit/5d0211dbfd60f8965f9f4b2ab3535e934f1c4501))
+* **templates:** add animated object template ([#213](https://github.com/Forceh91/psyqo-madnight-engine/issues/213)) ([37df59c](https://github.com/Forceh91/psyqo-madnight-engine/commit/37df59cc1337250499a24736434a35649037ea87))
+* **templates:** add billboards/particles template ([#218](https://github.com/Forceh91/psyqo-madnight-engine/issues/218)) ([a258d0a](https://github.com/Forceh91/psyqo-madnight-engine/commit/a258d0a1e12769446aad9baec21d1070676da1a9))
+* **templates:** add game object template ([#209](https://github.com/Forceh91/psyqo-madnight-engine/issues/209)) ([412a20c](https://github.com/Forceh91/psyqo-madnight-engine/commit/412a20ca6596b89fd263dbf11343a43f5c020fdc))
+* **templates:** add hud/menu template ([#207](https://github.com/Forceh91/psyqo-madnight-engine/issues/207)) ([0048a99](https://github.com/Forceh91/psyqo-madnight-engine/commit/0048a9978bbb91db8f8ebd019445edaf621685a0))
+* **tools:** make bootable discs from an asset directory ([#203](https://github.com/Forceh91/psyqo-madnight-engine/issues/203)) ([6e0771e](https://github.com/Forceh91/psyqo-madnight-engine/commit/6e0771e130b200d9409e6860a1ddfe46c184fa96))
+* **ui:** text alignment and word wrap for HUD text and menu items ([#206](https://github.com/Forceh91/psyqo-madnight-engine/issues/206)) ([20f5811](https://github.com/Forceh91/psyqo-madnight-engine/commit/20f581184141945d85e35c398d9ea46632903731))
+
+
+### Bug Fixes
+
+* **camera:** keep looking at a close target ([#210](https://github.com/Forceh91/psyqo-madnight-engine/issues/210)) ([2448967](https://github.com/Forceh91/psyqo-madnight-engine/commit/24489672bd7b38ba5030b5856f2b0754af89f74c))
+* **camera:** LookAt keeps the camera's angle in step ([#212](https://github.com/Forceh91/psyqo-madnight-engine/issues/212)) ([8beab80](https://github.com/Forceh91/psyqo-madnight-engine/commit/8beab80d3200d0baccc78747e2c6b2b7ae50cf6e))
+* **render:** draw 2D particles whichever way the camera faces ([#217](https://github.com/Forceh91/psyqo-madnight-engine/issues/217)) ([d09e852](https://github.com/Forceh91/psyqo-madnight-engine/commit/d09e8529f1cd4421745564c4441b94af02249d89))
+
 ## [2.1.0](https://github.com/Forceh91/psyqo-madnight-engine/compare/v2.0.0...v2.1.0) (2026-12-25)
 
 
