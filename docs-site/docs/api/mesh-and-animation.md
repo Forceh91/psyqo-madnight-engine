@@ -24,7 +24,7 @@ co_await g_madnightEngine.HardLoadingScreen(eastl::move(files), &gameplayScene);
 street->SetMesh("MODELS/STREET.MB");
 ```
 
-This is the pattern `src/game.cpp` uses. Every game object that uses the same name shares one copy of the mesh.
+This is the pattern `src/game.cpp` uses. Every game object that uses the same name shares one copy of the mesh. An object can also switch to simpler meshes when it is far away, see [Level of detail](./core#level-of-detail).
 
 To load one yourself from a coroutine:
 
