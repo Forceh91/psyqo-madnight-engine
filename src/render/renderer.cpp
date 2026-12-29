@@ -338,8 +338,9 @@ void Renderer::RenderGameObjects(uint32_t deltaTime, const psyqo::Matrix33& came
 			continue;
 		}
 
-		// get the rotation matrix for the game object and then combine with the camera rotations
-		psyqo::GteMath::multiplyMatrix33(cameraRotationMatrix, gameObject->rotationMatrix(), &finalCameraMatrix);
+		// combine the rotations of the game object and the camera. `multiplyMatrix33` applies its first argument first, and
+		// the object has to turn before the camera does
+		psyqo::GteMath::multiplyMatrix33(gameObject->rotationMatrix(), cameraRotationMatrix, &finalCameraMatrix);
 
 		// see if the entire game object will be visible based off its aabb centre
 		psyqo::Vec3 centre = gameObject->mesh()->bsphere.centre + gameObject->pos();

@@ -85,7 +85,7 @@ bool GameObject::SetLOD(const eastl::string_view& meshName, const psyqo::FixedPo
 	// store that into the lod slot
 	m_lods[freeIx] = {lodMeshBin, minDistance};
 
-	// sort by distance, farthest furst, for quicker selection later
+	// sort by distance, farthest first, for quicker selection later
 	eastl::sort(m_lods.begin(), m_lods.end(),
 				[](const GameObjectLOD& a, const GameObjectLOD& b) { return a.minDistance > b.minDistance; });
 
