@@ -435,7 +435,8 @@ void Renderer::RenderGameObjects(uint32_t deltaTime, const psyqo::Matrix33& came
 					continue;
 				}
 
-				psyqo::GteMath::multiplyMatrix33(bone.worldMatrix.rotationMatrix, bone.bindPoseInverse.rotationMatrix,
+				// undo the bind pose first, then apply the pose
+				psyqo::GteMath::multiplyMatrix33(bone.bindPoseInverse.rotationMatrix, bone.worldMatrix.rotationMatrix,
 												 &boneRotationOffsets[i]);
 
 				// translation offset = world_T + (R_world * bindPoseInverse.translation)

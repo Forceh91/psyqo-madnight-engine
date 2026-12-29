@@ -89,9 +89,9 @@ void SkeletonController::UpdateSkeletonBoneMatrices(Skeleton* skeleton) {
 				continue;
 			}
 
-			// rotation
+			// rotation. `multiplyMatrix33` applies its first argument first, and the bone turns before its parent does
 			psyqo::Matrix33 worldRot;
-			psyqo::GteMath::multiplyMatrix33(parent->worldMatrix.rotationMatrix, bone->localMatrix.rotationMatrix,
+			psyqo::GteMath::multiplyMatrix33(bone->localMatrix.rotationMatrix, parent->worldMatrix.rotationMatrix,
 											 &worldRot);
 
 			// translation
