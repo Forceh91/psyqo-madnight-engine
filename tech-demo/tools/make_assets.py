@@ -38,10 +38,15 @@ PILLAR_EVERY = 4
 PILLAR_SIZE = 0.3
 HALL_SEGMENT = 2  # floor, ceiling and side wall faces are this many units long
 HALL_FLOOR_ACROSS = 3  # floor and ceiling faces across the width of the hall
+PILLAR_CENTRE = 0.1  # how far the middle of a pillar stands out from the wall
+PILLAR_BLOCK = 0.18  # half the width of the blocks at the top and bottom of a pillar
+PILLAR_SHAFT = 0.13  # and of the shaft between them
 HALL_PIECE = 4  # the hall mesh is split into stretches this many units long, see hall_pieces()
 
 WALK_FRAMES = 40
 LIMB_REST_DEGREES = 0
+
+PILLAR_CELL = (64, 64, 64, 64)  # the pillar's part of the hall texture, in texels
 
 
 class Obj:
@@ -200,26 +205,29 @@ def hero_texture():
 # ---------------------------------------------------------------- hall
 
 
+def hall_shade(y, z):
+    return grey(max(56, 112 - int(z * 1.5) + int(y * 16)))
+
+
 def hall_mesh():
     # returns the whole hall as one Obj (what the collision is built from) and every quad
-    # in it, each tagged with the z it is sorted into a piece by, see hall_pieces()
+    # that is drawn as part of it, each tagged with the z it is sorted into a piece by, see
+    # hall_pieces()
     o = Obj(128)
     quads = []
     half = HALL_WIDTH / 2
     top = -HALL_HEIGHT
-    FLOOR, WALL, CEIL, PILLAR = (0, 0, 64, 64), (64, 0, 64, 64), (0, 64, 64, 64), (64, 64, 64, 64)
+    FLOOR, WALL, CEIL = (0, 0, 64, 64), (64, 0, 64, 64), (0, 64, 64, 64)
 
-    def put(corners, normal, cell, colours, z=None):
+    def put(corners, normal, cell, colours):
         o.quad(corners, normal, cell, colours)
-        if z is None:
-            z = sum(c[2] for c in corners) / len(corners)
+        z = sum(c[2] for c in corners) / len(corners)
         quads.append((z, corners, normal, cell, colours))
 
     def shade(c):
         # darker towards the far end and towards the ceiling, so the hall reads as dim
         # even before the fog takes over
-        level = max(56, 112 - int(c[2] * 1.5) + int(c[1] * 16))
-        return (level, level, level)
+        return hall_shade(c[1], c[2])
 
     def face(corners, normal, cell):
         put(corners, normal, cell, [shade(c) for c in corners])
@@ -251,7 +259,8 @@ def hall_mesh():
                     corners = [(x0, y1, z), (x1, y1, z), (x1, y0, z), (x0, y0, z)]
                 put(corners, normal, WALL, [shade(c) for c in corners])
 
-    # square pillars against both walls
+    # square pillars against both walls. only the collision uses these, the scene draws
+    # pillar_mesh() at each of them
     p = PILLAR_SIZE
     for zi in range(PILLAR_EVERY, HALL_LENGTH, PILLAR_EVERY):
         z = float(zi)
@@ -269,19 +278,56 @@ def hall_mesh():
             else:
                 faces.append(([(x0, top, z1), (x0, top, z0), (x0, 0, z0), (x0, 0, z1)], (-1, 0, 0)))
             for corners, normal in faces:
-                # a pillar goes into one piece whole, sorted by its middle
-                put(corners, normal, PILLAR, [shade(c) for c in corners], z)
+                o.quad(corners, normal, PILLAR_CELL, [shade(c) for c in corners])
     return o, quads
+
+
+def pillar_mesh(lod):
+    # One pillar against the left wall, with the origin on the floor at its middle. The scene
+    # turns the ones on the right round. LOD 0 has eight sides and a moulding above and below
+    # the shaft, LOD 1 keeps that outline with fewer faces, and LOD 2 is a plain box. Every
+    # LOD takes its texels from the height on the pillar, so the stones stay where they are
+    # when it changes. The sides against the wall are left out.
+    top = -HALL_HEIGHT
+    block, shaft = PILLAR_BLOCK, PILLAR_SHAFT
+    plain = (block + shaft * 2) / 3
+    # (height, half width) from the floor up
+    outline = [
+        [(0, block), (-0.12, block), (-0.2, shaft), (-0.75, shaft), (-1.3, shaft), (-1.38, block), (top, block)],
+        [(0, block), (-0.2, shaft), (-1.3, shaft), (top, block)],
+        [(0, plain), (top, plain)],
+    ][lod]
+    sides = 4 if lod == 2 else 8
+
+    def corner(k, y, width):
+        # the corners go round from the wall on the near side to the wall on the far side.
+        # `width` is to the middle of a side, so both shapes are equally wide
+        a = 2 * math.pi * (k - 0.5) / sides - math.pi / 2
+        r = width / math.cos(math.pi / sides)
+        return (max(-PILLAR_CENTRE, r * math.cos(a)), y, r * math.sin(a))
+
+    o = Obj(128)
+    x, y, w, h = PILLAR_CELL
+    count = sides // 2 + 1  # the sides that face the hall
+    for (y0, w0), (y1, w1) in zip(outline, outline[1:]):
+        v0, v1 = (int(round((h - 1) * (1 - c / top))) for c in (y0, y1))
+        for k in range(count):
+            corners = [corner(k, y1, w1), corner(k + 1, y1, w1), corner(k + 1, y0, w0), corner(k, y0, w0)]
+            a = 2 * math.pi * k / sides - math.pi / 2
+            normal = unit((math.cos(a), (w1 - w0) / (y0 - y1), math.sin(a)))
+            u0, u1 = (w - 1) * k // count, (w - 1) * (k + 1) // count
+            o.quad(corners, normal, (x + u0, y + v1, u1 - u0 + 1, v0 - v1 + 1),
+                   [hall_shade(c[1], HALL_LENGTH / 2) for c in corners])
+    return o
 
 
 def hall_pieces(quads):
     # The engine lights each object once, from the middle of its mesh's bounding sphere: a
     # light gets one direction and one strength for the whole object. One hall-long mesh
     # would be lit evenly end to end, so the hall is split into HALL_PIECE-unit stretches,
-    # and each stretch into its floor, its ceiling and each side (wall plus pillars), so a
-    # piece's middle sits on its own surface and a light beside it lights it from the
-    # right side. The end walls are a piece each. Every piece costs the renderer a little
-    # on its own, so the pillars go in with their wall rather than in pieces of their own
+    # and each stretch into its floor, its ceiling and each side, so a piece's middle sits on
+    # its own surface and a light beside it lights it from the right side. The end walls are a piece each. The pillars are objects of their own, see
+    # pillar_mesh()
     groups = {}
     for z, corners, normal, cell, colours in quads:
         stretch = min(int(z // HALL_PIECE), HALL_LENGTH // HALL_PIECE - 1)
@@ -512,6 +558,9 @@ MANIFEST = """\
 texture TEXTURES/HALL.TIM 320 0 0 240
 texture_extra TEXTURES/HERO.TIM 384 0 0 241 1
 @HALL_OBJECTS@
+object MODELS/PILLAR0.MB
+object MODELS/PILLAR1.MB
+object MODELS/PILLAR2.MB
 object MODELS/HERO.MB
 colbin COLBIN/HALL.CB
 animation ANIMS/HERO.AB
@@ -558,6 +607,10 @@ def main():
             piece.write(os.path.join(tmp, "hall.obj"))
             run(os.path.join(ENGINE_TOOLS, "obj-to-meshbin.py"), os.path.join(tmp, "hall.obj"),
                 os.path.join(OUT, name), "128")
+        for lod in range(3):
+            pillar_mesh(lod).write(os.path.join(tmp, "pillar.obj"))
+            run(os.path.join(ENGINE_TOOLS, "obj-to-meshbin.py"), os.path.join(tmp, "pillar.obj"),
+                os.path.join(OUT, "MODELS", "PILLAR%d.MB" % lod), "128")
         hero, header = hero_mesh()
         hero.write(os.path.join(tmp, "hero.obj"), header)
         run(os.path.join(ENGINE_TOOLS, "obj-to-meshbin.py"), os.path.join(tmp, "hero.obj"),
