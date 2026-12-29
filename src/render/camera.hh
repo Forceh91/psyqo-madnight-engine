@@ -49,21 +49,21 @@ class Camera final {
 	Camera() {
 		m_initialPos = m_pos;
 		m_initialAngle = m_angle;
-		SetRotationMatrixSoft();
+		SetRotationMatrixSlow();
 	}
 
 	Camera(psyqo::Vec3 pos) {
 		m_pos = pos;
 		m_initialPos = m_pos;
 		m_initialAngle = m_angle;
-		SetRotationMatrixSoft();
+		SetRotationMatrixSlow();
 	}
 
 	Camera(psyqo::FixedPoint<12> x, psyqo::FixedPoint<12> y, psyqo::FixedPoint<12> z) {
 		m_pos = {x, y, z};
 		m_initialPos = m_pos;
 		m_initialAngle = m_angle;
-		SetRotationMatrixSoft();
+		SetRotationMatrixSlow();
 	}
 
 	~Camera() {};
@@ -143,6 +143,6 @@ class Camera final {
 	CameraMaxAngle m_maxFreeLookAngles = {0.5_pi, 1.0_pi, 0.5_pi};
 
 	void SetRotationMatrix(void);
-	void SetRotationMatrixSoft(void); // used once on constructor to avoid a hardware crash
+	void SetRotationMatrixSlow(void); // used once on constructor to avoid a hardware crash
 	psyqo::Vec3 CalculateOrbitPosition(void);
 };

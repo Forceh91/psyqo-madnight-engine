@@ -55,7 +55,7 @@ void Camera::SetRotationMatrix(void) {
 	m_rotationMatrix = rotationMatrixY;
 }
 
-void Camera::SetRotationMatrixSoft(void) {
+void Camera::SetRotationMatrixSlow(void) {
 	auto rotationMatrixX =
 		psyqo::SoftMath::generateRotationMatrix33(m_angle.x, psyqo::SoftMath::Axis::X, g_madnightEngine.m_trig);
 	auto rotationMatrixY =
