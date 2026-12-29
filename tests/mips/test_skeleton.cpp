@@ -3,7 +3,11 @@
 #include "mesh/skeleton/skeleton.hh"
 
 #include <psyqo/alloc.h>
+#include <psyqo/fixed-point.hh>
+#include <psyqo/gte-math.hh>
 #include <third_party/snitch/snitch_all.hpp>
+
+using namespace psyqo::fixed_point_literals;
 
 static Skeleton s_source;
 static Animation s_walk;
@@ -72,4 +76,28 @@ TEST_CASE("There is no copy without a skeleton") {
 	CHECK(object->skeleton() == nullptr);
 	CHECK(object->activeSkeleton() == nullptr);
 	g_madnightEngine.m_gameObjectManager.DestroyGameObject(object);
+}
+
+static Quaternion QuarterTurn(char axis) {
+	const psyqo::FixedPoint<> s = 0.70710678_fp;
+	return {s, axis == 'x' ? s : 0.0_fp, axis == 'y' ? s : 0.0_fp, axis == 'z' ? s : 0.0_fp};
+}
+
+TEST_CASE("A bone turns by its own rotation before its parent's") {
+	SetUpSource(2);
+	s_source.bones[0].localRotation = QuarterTurn('x');
+	s_source.bones[1].localRotation = QuarterTurn('z');
+	s_source.bones[0].isDirty = true;
+	s_source.bones[1].isDirty = true;
+
+	SkeletonController controller;
+	controller.UpdateSkeletonBoneMatrices(&s_source);
+
+	// x goes to y with the child's turn around z, then to z with the parent's turn around x
+	psyqo::Vec3 turned;
+	psyqo::GteMath::matrixVecMul3(s_source.bones[1].worldMatrix.rotationMatrix, {1.0_fp, 0, 0}, &turned);
+	CAPTURE(turned.x.value, turned.y.value, turned.z.value);
+	CHECK(turned.x.abs() < 0.01_fp);
+	CHECK(turned.y.abs() < 0.01_fp);
+	CHECK((turned.z - 1.0_fp).abs() < 0.01_fp);
 }
