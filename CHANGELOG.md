@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.3.0](https://github.com/Forceh91/psyqo-madnight-engine/compare/v2.2.0...v2.3.0) (2026-12-29)
+
+
+### Features
+
+* **gameobject:** add support for lods ([#221](https://github.com/Forceh91/psyqo-madnight-engine/issues/221)) ([168327f](https://github.com/Forceh91/psyqo-madnight-engine/commit/168327ff66137f7cd35ccba38634f7d2fe907187))
+* **tech-demo:** pillars with LODs ([#224](https://github.com/Forceh91/psyqo-madnight-engine/issues/224)) ([ee40d1c](https://github.com/Forceh91/psyqo-madnight-engine/commit/ee40d1cb036b150020f203b15dbd7992cbffa9dc))
+
+
+### Bug Fixes
+
+* **build:** make the build folder on Windows without an sh ([#222](https://github.com/Forceh91/psyqo-madnight-engine/issues/222)) ([f8085d4](https://github.com/Forceh91/psyqo-madnight-engine/commit/f8085d423beca5787406adbf85418628d1335d65))
+* **render:** turn a game object before the camera, not after ([#227](https://github.com/Forceh91/psyqo-madnight-engine/issues/227)) ([754bfc1](https://github.com/Forceh91/psyqo-madnight-engine/commit/754bfc1e07f16ff98a040add16b85d8a4bfca9c3))
+* **skeleton:** turn a bone before its parent, not after ([#229](https://github.com/Forceh91/psyqo-madnight-engine/issues/229)) ([b494832](https://github.com/Forceh91/psyqo-madnight-engine/commit/b494832cec30c6ea23f850782e82c35ab6ca08fb))
+* **tools:** export the root bone the way the armature is turned ([#230](https://github.com/Forceh91/psyqo-madnight-engine/issues/230)) ([e0e2796](https://github.com/Forceh91/psyqo-madnight-engine/commit/e0e2796adbd44306ffc7605057daeb339ff32684))
+
 ## [2.2.0](https://github.com/Forceh91/psyqo-madnight-engine/compare/v2.1.0...v2.2.0) (2026-12-28)
 
 
