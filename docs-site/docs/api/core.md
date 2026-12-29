@@ -185,6 +185,8 @@ With no texture it draws as a flat coloured quad. To texture it, pass the textur
 glow->SetTexture("TEXTURES/GLOW.TIM", uv); // uv is an eastl::array<psyqo::PrimPieces::UVCoords, 4>
 ```
 
+The corners count from the image, not from its texture page. For a 16x16 image they are `{{{0, 0}, {15, 0}, {0, 15}, {15, 15}}}`.
+
 `SetPosition`, `setSize` (note the lower-case `s`), `SetColour` and `SetUVCoords` change the rest. Set the colour yourself after creating a billboard rather than relying on the default.
 
 Only the hash of the name is stored, so `Billboard` has no `name()`. Hold on to the name yourself if you need to display it.
@@ -226,7 +228,12 @@ if (sparks != nullptr) {
 
 The `Set*` calls with one value use it for both the start and the end. The two-value versions give the start and end values the particle blends between. The maximum number of live particles is `particlesPerSecond * lifetimeSecs`, so the example above never has more than 16.
 
-Particles are 2D sprites by default, drawn at a size that scales with distance. A 2D particle uses only the first of the four UV corners you pass. `SetParticles2D(false)` switches to full 3D quads, which cost more.
+Particles are 2D sprites by default, drawn at a size that scales with distance. `SetParticles2D(false)` switches to full 3D quads, which cost more.
+
+A texture is scaled to the size of the particle. Pass its corners in this order, which is right for both 2D and 3D: first `v = 0` on the left and right, then the largest `v` on the left and right. What the numbers count from is different:
+
+- **2D:** from the top left of the texture page, so an image that isn't at the start of its page needs its position in the page added. Use the full size: a 16x16 image at the start of its page is `{{{0, 0}, {16, 0}, {0, 16}, {16, 16}}}`. If you only fill in the first corner, the texture is drawn at its own size and cropped to the particle.
+- **3D:** from the image itself. Use the last pixel: `{{{0, 0}, {15, 0}, {0, 15}, {15, 15}}}`.
 
 ### Updating
 
