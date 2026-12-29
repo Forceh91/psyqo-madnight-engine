@@ -243,18 +243,14 @@ psyqo::PrimPieces::TPageAttr TextureManager::GetTPageAttr(const TimFile& tim) {
 };
 
 psyqo::Rect TextureManager::GetTPageUVForTim(const TimFile& tim) {
-	uint16_t tpageX = (tim.x / texturePageWidth) * texturePageWidth,
-			 tpageY = (tim.y / texturePageHeight) * texturePageHeight;
-	psyqo::Rect rect = {.pos{static_cast<int16_t>((tim.x - tpageX)), static_cast<int16_t>((tim.y - tpageY))}};
-	return rect;
+	// the tim's position is in VRAM pixels but UVs count texels, and a VRAM pixel is 4 texels wide in 4-bit, 2 in 8-bit
+	// and 1 in 16-bit
+	const int texelShift = 2 - static_cast<int>(tim.colourMode);
+	return {.pos{static_cast<int16_t>((tim.x % texturePageWidth) << texelShift),
+				 static_cast<int16_t>(tim.y % texturePageHeight)}};
 }
 
-psyqo::Rect TextureManager::GetTPageUVForTim(const TimFile* tim) {
-	uint16_t tpageX = (tim->x / texturePageWidth) * texturePageWidth,
-			 tpageY = (tim->y / texturePageHeight) * texturePageHeight;
-	psyqo::Rect rect = {.pos{static_cast<int16_t>((tim->x - tpageX)), static_cast<int16_t>((tim->y - tpageY))}};
-	return rect;
-}
+psyqo::Rect TextureManager::GetTPageUVForTim(const TimFile* tim) { return GetTPageUVForTim(*tim); }
 
 TimFile* TextureManager::IsTextureLoaded(const eastl::string_view& name) { return IsTextureLoaded(HashName(name)); }
 
