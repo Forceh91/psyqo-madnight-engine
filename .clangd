@@ -1,0 +1,9 @@
+# compile_flags.txt has the target and the include paths. clangd reads the
+# compiler's own headers only when it is started with
+# --query-driver=**/mipsel-*-g*
+If:
+  PathMatch: .*\.(cpp|hh|hpp|h)
+  PathExclude: (.*/)?third_party/.*
+CompileFlags:
+  Add: [-xc++, -std=c++20]
+  Compiler: mipsel-none-elf-g++

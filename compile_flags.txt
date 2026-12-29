@@ -1,0 +1,10 @@
+-march=mips1
+-mabi=32
+-ffreestanding
+-fno-builtin
+-fno-exceptions
+-fno-rtti
+-Isrc
+-Ithird_party/nugget
+-Ithird_party/nugget/third_party/EASTL/include
+-Ithird_party/nugget/third_party/EABase/include/Common
