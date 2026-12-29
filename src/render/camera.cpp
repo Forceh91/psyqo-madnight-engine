@@ -55,22 +55,6 @@ void Camera::SetRotationMatrix(void) {
 	m_rotationMatrix = rotationMatrixY;
 }
 
-void Camera::SetRotationMatrixSlow(void) {
-	auto rotationMatrixX =
-		psyqo::SoftMath::generateRotationMatrix33(m_angle.x, psyqo::SoftMath::Axis::X, g_madnightEngine.m_trig);
-	auto rotationMatrixY =
-		psyqo::SoftMath::generateRotationMatrix33(m_angle.y, psyqo::SoftMath::Axis::Y, g_madnightEngine.m_trig);
-	auto rotationMatrixZ =
-		psyqo::SoftMath::generateRotationMatrix33(m_angle.z, psyqo::SoftMath::Axis::Z, g_madnightEngine.m_trig);
-
-	// xyz multiplication order
-	psyqo::SoftMath::multiplyMatrix33(rotationMatrixY, rotationMatrixX, &rotationMatrixY);
-	psyqo::SoftMath::multiplyMatrix33(rotationMatrixY, rotationMatrixZ, &rotationMatrixY);
-
-	// update calculated rotation matrix
-	m_rotationMatrix = rotationMatrixY;
-}
-
 void Camera::SetPosition(psyqo::FixedPoint<12> x, psyqo::FixedPoint<12> y, psyqo::FixedPoint<12> z) {
 	m_pos = {x, y, z};
 }

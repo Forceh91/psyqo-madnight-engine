@@ -49,21 +49,18 @@ class Camera final {
 	Camera() {
 		m_initialPos = m_pos;
 		m_initialAngle = m_angle;
-		SetRotationMatrixSlow();
 	}
 
 	Camera(psyqo::Vec3 pos) {
 		m_pos = pos;
 		m_initialPos = m_pos;
 		m_initialAngle = m_angle;
-		SetRotationMatrixSlow();
 	}
 
 	Camera(psyqo::FixedPoint<12> x, psyqo::FixedPoint<12> y, psyqo::FixedPoint<12> z) {
 		m_pos = {x, y, z};
 		m_initialPos = m_pos;
 		m_initialAngle = m_angle;
-		SetRotationMatrixSlow();
 	}
 
 	~Camera() {};
@@ -135,7 +132,8 @@ class Camera final {
 	CameraAngle m_angle = {0, 0, 0};
 	CameraAngle m_orbitAngle = {0, 0, 0}; // only used when camera is in FOLLOW mode
 	CameraAngle m_initialAngle = {0, 0, 0};
-	psyqo::Matrix33 m_rotationMatrix = {0, 0, 0};
+	// no rotation. a global camera is built before `m_trig` is, so don't calculate this in the constructor
+	psyqo::Matrix33 m_rotationMatrix = {{{1.0_fp, 0, 0}, {0, 1.0_fp, 0}, {0, 0, 1.0_fp}}};
 	CameraMode m_cameraMode = CameraMode::FIXED;
 	CameraMode m_prevCameraMode = m_cameraMode;
 	psyqo::FixedPoint<> m_movementSpeed = 0.001_fp;
@@ -143,6 +141,5 @@ class Camera final {
 	CameraMaxAngle m_maxFreeLookAngles = {0.5_pi, 1.0_pi, 0.5_pi};
 
 	void SetRotationMatrix(void);
-	void SetRotationMatrixSlow(void); // used once on constructor to avoid a hardware crash
 	psyqo::Vec3 CalculateOrbitPosition(void);
 };
