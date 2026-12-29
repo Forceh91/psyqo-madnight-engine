@@ -815,7 +815,7 @@ void Renderer::RenderParticles(uint32_t deltaTime, const psyqo::Matrix33& camera
 					auto uvHeight = particle.uv()[2].v - particle.uv()[0].v;
 
 					// if the particle isnt the same size as the texture on either length, use a textured quad instead
-					if ((uvWidth > 0 && scaledSize.w != uvWidth) || (uvHeight > 0 && scaledSize.h != uvHeight)) {
+					if ((uvWidth != 0 && scaledSize.w != uvWidth) || (uvHeight != 0 && scaledSize.h != uvHeight)) {
 						auto& tquad = allocator.allocateFragment<psyqo::Prim::TexturedQuad>();
 
 						tquad.primitive.pointA = {pos.x, pos.y};
