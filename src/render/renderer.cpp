@@ -338,8 +338,8 @@ void Renderer::RenderGameObjects(uint32_t deltaTime, const psyqo::Matrix33& came
 			continue;
 		}
 
-		// combine the rotations of the game object and the camera. `multiplyMatrix33` applies its first argument first, and
-		// the object has to turn before the camera does
+		// combine the rotations of the game object and the camera. `multiplyMatrix33` applies its first argument first,
+		// and the object has to turn before the camera does
 		psyqo::GteMath::multiplyMatrix33(gameObject->rotationMatrix(), cameraRotationMatrix, &finalCameraMatrix);
 
 		// see if the entire game object will be visible based off its aabb centre
@@ -789,7 +789,8 @@ void Renderer::RenderParticles(uint32_t deltaTime, const psyqo::Matrix33& camera
 				// calculate size and make sure its at least one pixel
 				auto w = (particle.size().x.value * PROJECTION_DISTANCE) / int32_t(sz);
 				auto h = (particle.size().y.value * PROJECTION_DISTANCE) / int32_t(sz);
-				auto scaledSize = psyqo::Vertex{eastl::clamp<int16_t>(w, 1, w), eastl::clamp<int16_t>(h, 1, h)};
+				auto scaledSize =
+					psyqo::Vertex{.w = eastl::clamp<int16_t>(w, 1, w), .h = eastl::clamp<int16_t>(h, 1, h)};
 
 				// make sure pos is sane, and the scaled size isnt gonna full the screen
 				auto pos = psyqo::Vertex{static_cast<int16_t>(vertex.x - scaledSize.x / 2),
@@ -810,26 +811,75 @@ void Renderer::RenderParticles(uint32_t deltaTime, const psyqo::Matrix33& camera
 
 				// if its textured use a sprite
 				if (texture) {
-					auto& sprite = allocator.allocateFragment<psyqo::Prim::Sprite>();
-					// update sprite with clut/uv data
-					sprite.primitive.texInfo.clut = psyqo::PrimPieces::ClutIndex(
-						psyqo::Vertex{{.x = int16_t(texture->clutX), .y = int16_t(texture->clutY)}});
+					auto uvWidth = particle.uv()[0].u + particle.uv()[1].u;
+					auto uvHeight = particle.uv()[0].v + particle.uv()[2].v;
 
-					// as particles can be quads they have 4 lots of uv data, so just take the first one
-					sprite.primitive.texInfo.u = particle.uv()[0].u;
-					sprite.primitive.texInfo.v = particle.uv()[0].v;
+					// if the particle isnt the same size as the texture on either length, use a textured quad instead
+					if (scaledSize.w != uvWidth || scaledSize.h != uvHeight) {
+						auto& tquad = allocator.allocateFragment<psyqo::Prim::TexturedQuad>();
 
-					sprite.primitive.position = pos;
-					sprite.primitive.size = scaledSize;
+						tquad.primitive.pointA = {pos.x, pos.y};
+						tquad.primitive.pointB = {static_cast<int16_t>(pos.x + scaledSize.w), pos.y};
+						tquad.primitive.pointC = {pos.x, static_cast<int16_t>(pos.y + scaledSize.h)};
+						tquad.primitive.pointD = {static_cast<int16_t>(pos.x + scaledSize.w),
+												  static_cast<int16_t>(pos.y + scaledSize.h)};
 
-					// set colour
-					sprite.primitive.setColor(colour);
+						// set colour
+						tquad.primitive.setColor(colour);
 
-					auto& spriteTPage = allocator.allocateFragment<psyqo::Prim::TPage>();
-					spriteTPage.primitive.attr = tpage;
+						// texture page and the info for that
+						tquad.primitive.tpage = tpage;
 
-					ot.insert(sprite, zIndex);
-					ot.insert(spriteTPage, zIndex);
+						// set its clut if it has one
+						if (texture->hasClut) {
+							tquad.primitive.clutIndex = psyqo::PrimPieces::ClutIndex(
+								psyqo::Vertex{{.x = int16_t(texture->clutX), .y = int16_t(texture->clutY)}});
+						}
+
+						// tpage offset for the uvs
+						offset = g_madnightEngine.m_textureManager.GetTPageUVForTim(texture);
+
+						// set its uv coords
+						auto uvA = particle.uv()[0];
+						tquad.primitive.uvA.u = offset.pos.x + uvA.u;
+						tquad.primitive.uvA.v = offset.pos.y + uvA.v;
+
+						auto uvB = particle.uv()[1];
+						tquad.primitive.uvB.u = offset.pos.x + uvB.u;
+						tquad.primitive.uvB.v = offset.pos.y + uvB.v;
+
+						auto uvC = particle.uv()[2];
+						tquad.primitive.uvC.u = offset.pos.x + uvC.u;
+						tquad.primitive.uvC.v = offset.pos.y + uvC.v;
+
+						auto uvD = particle.uv()[3];
+						tquad.primitive.uvD.u = offset.pos.x + uvD.u;
+						tquad.primitive.uvD.v = offset.pos.y + uvD.v;
+
+						// insert into OT
+						ot.insert(tquad, zIndex);
+					} else {
+						auto& sprite = allocator.allocateFragment<psyqo::Prim::Sprite>();
+						// update sprite with clut/uv data
+						sprite.primitive.texInfo.clut = psyqo::PrimPieces::ClutIndex(
+							psyqo::Vertex{{.x = int16_t(texture->clutX), .y = int16_t(texture->clutY)}});
+
+						// as particles can be quads they have 4 lots of uv data, so just take the first one
+						sprite.primitive.texInfo.u = particle.uv()[0].u;
+						sprite.primitive.texInfo.v = particle.uv()[0].v;
+
+						sprite.primitive.position = pos;
+						sprite.primitive.size = scaledSize;
+
+						// set colour
+						sprite.primitive.setColor(colour);
+
+						auto& spriteTPage = allocator.allocateFragment<psyqo::Prim::TPage>();
+						spriteTPage.primitive.attr = tpage;
+
+						ot.insert(sprite, zIndex);
+						ot.insert(spriteTPage, zIndex);
+					}
 				} else {
 					// otherwise use a rectangle
 					auto& rectangle = allocator.allocateFragment<psyqo::Prim::Rectangle>();
