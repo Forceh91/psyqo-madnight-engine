@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.3.1](https://github.com/Forceh91/psyqo-madnight-engine/compare/v2.3.0...v2.3.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **camera:** crashing on hardware when global ([#234](https://github.com/Forceh91/psyqo-madnight-engine/issues/234)) ([6d3d114](https://github.com/Forceh91/psyqo-madnight-engine/commit/6d3d1146ec02d4b859eee351bbc77de9e41adb60))
+* **particles:** now switch to quads if texture scaling is required ([#232](https://github.com/Forceh91/psyqo-madnight-engine/issues/232)) ([b64cbef](https://github.com/Forceh91/psyqo-madnight-engine/commit/b64cbef197102ed02c52b333a2478e512ef23338))
+* **textures:** count the UV offset of a texture in texels ([#237](https://github.com/Forceh91/psyqo-madnight-engine/issues/237)) ([57b2e5a](https://github.com/Forceh91/psyqo-madnight-engine/commit/57b2e5aa5ca65cb30f70d333ec450c99bdb183f2))
+
 ## [2.3.0](https://github.com/Forceh91/psyqo-madnight-engine/compare/v2.2.0...v2.3.0) (2026-12-29)
 
 
