@@ -811,11 +811,11 @@ void Renderer::RenderParticles(uint32_t deltaTime, const psyqo::Matrix33& camera
 
 				// if its textured use a sprite
 				if (texture) {
-					auto uvWidth = particle.uv()[0].u + particle.uv()[1].u;
-					auto uvHeight = particle.uv()[0].v + particle.uv()[2].v;
+					auto uvWidth = particle.uv()[1].u - particle.uv()[0].u;
+					auto uvHeight = particle.uv()[2].v - particle.uv()[0].v;
 
 					// if the particle isnt the same size as the texture on either length, use a textured quad instead
-					if (scaledSize.w != uvWidth || scaledSize.h != uvHeight) {
+					if ((uvWidth > 0 && scaledSize.w != uvWidth) || (uvHeight > 0 && scaledSize.h != uvHeight)) {
 						auto& tquad = allocator.allocateFragment<psyqo::Prim::TexturedQuad>();
 
 						tquad.primitive.pointA = {pos.x, pos.y};
@@ -836,25 +836,11 @@ void Renderer::RenderParticles(uint32_t deltaTime, const psyqo::Matrix33& camera
 								psyqo::Vertex{{.x = int16_t(texture->clutX), .y = int16_t(texture->clutY)}});
 						}
 
-						// tpage offset for the uvs
-						offset = g_madnightEngine.m_textureManager.GetTPageUVForTim(texture);
-
 						// set its uv coords
-						auto uvA = particle.uv()[0];
-						tquad.primitive.uvA.u = offset.pos.x + uvA.u;
-						tquad.primitive.uvA.v = offset.pos.y + uvA.v;
-
-						auto uvB = particle.uv()[1];
-						tquad.primitive.uvB.u = offset.pos.x + uvB.u;
-						tquad.primitive.uvB.v = offset.pos.y + uvB.v;
-
-						auto uvC = particle.uv()[2];
-						tquad.primitive.uvC.u = offset.pos.x + uvC.u;
-						tquad.primitive.uvC.v = offset.pos.y + uvC.v;
-
-						auto uvD = particle.uv()[3];
-						tquad.primitive.uvD.u = offset.pos.x + uvD.u;
-						tquad.primitive.uvD.v = offset.pos.y + uvD.v;
+						tquad.primitive.uvA = particle.uv()[0];
+						tquad.primitive.uvB = particle.uv()[1];
+						tquad.primitive.uvC = {particle.uv()[2].u, particle.uv()[2].v};
+						tquad.primitive.uvD = {particle.uv()[3].u, particle.uv()[3].v};
 
 						// insert into OT
 						ot.insert(tquad, zIndex);
