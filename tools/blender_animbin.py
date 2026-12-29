@@ -16,13 +16,10 @@ from bpy.props import StringProperty, IntProperty, EnumProperty, BoolProperty
 
 FP12_SCALE = 4096
 
-# Go from Blender's coordinate system into PS1's coordinate system:
-axis_basis_change = mathutils.Matrix(
-    ((1.0,  0.0,  0.0, 0.0),
-     (0.0,  -1.0,  0.0, 0.0),
-     (0.0, 0.0,  -1.0, 0.0),
-     (0.0,  0.0,  0.0, 1.0))
-)
+# Go from Blender's coordinate system into PS1's coordinate system, the same way the OBJ+SKEL
+# exporter does for the mesh
+axis_basis_change = axis_conversion(from_forward='Y', from_up='Z',
+                                    to_forward='Z', to_up='-Y').to_4x4()
 
 # ------------------------------------------------------------
 # Fixed-point helper
@@ -136,7 +133,8 @@ def write_animation(f, arm, action, scene, start_frame, end_frame,
             pbone = arm_eval.pose.bones[bone_name]
 
             if pbone.parent is None:
-                transform = axis_basis_change @ pbone.matrix
+                # bones are relative to the armature object, which can be turned itself
+                transform = axis_basis_change @ arm_eval.matrix_world @ pbone.matrix
             else:
                 transform = pbone.parent.matrix.inverted_safe() @ pbone.matrix
 

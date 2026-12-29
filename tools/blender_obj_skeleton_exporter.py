@@ -15,14 +15,6 @@ from bpy_extras.io_utils import ExportHelper, axis_conversion
 from bpy.props import StringProperty, BoolProperty, FloatProperty, EnumProperty, FloatVectorProperty
 from mathutils import Vector
 
-# Go from Blender's coordinate system into PS1's coordinate system:
-axis_basis_change = mathutils.Matrix(
-    ((1.0,  0.0,  0.0, 0.0),
-     (0.0,  -1.0,  0.0, 0.0),
-     (0.0, 0.0,  -1.0, 0.0),
-     (0.0,  0.0,  0.0, 1.0))
-)
-
 def scale_bone_translation(bone, translation, global_matrix, arm_world):
     bone_head_ws = arm_world @ bone.head
     if bone.parent:
@@ -170,7 +162,8 @@ def export_obj_skel(context, filepath, apply_modifiers=True, export_selected=Tru
                     parent_idx = bone_index_map[bone.parent.name] if bone.parent else -1
 
                     if bone.parent is None:
-                        transform = axis_basis_change @ bone.matrix
+                        # bones are relative to the armature object, which can be turned itself
+                        transform = arm_world @ bone.matrix
                     else:
                         transform = bone.parent.matrix.inverted_safe() @ bone.matrix
 
