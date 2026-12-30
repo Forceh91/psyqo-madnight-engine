@@ -3,6 +3,8 @@ ENGINEDIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 
 LIBRARIES += $(ENGINEDIR)libmadnight-engine.a
 
+include $(ENGINEDIR)face-stack.mk
+
 include $(ENGINEDIR)third_party/nugget/psyqo-paths/psyqo-paths.mk
 include $(ENGINEDIR)third_party/nugget/psyqo/psyqo.mk
 

@@ -97,6 +97,11 @@ psyqo::Coroutine<> FileLoader::LoadFiles(eastl::vector<LoadQueue>&& files, bool 
 			m_totalFiles += m_queue.size() - before;
 			break;
 		}
+
+		case LoadFileType::LEVEL: {
+			co_await g_madnightEngine.m_levelbinLoader.LoadLevel(file.name);
+			break;
+		}
 		}
 
 		m_loadedFiles++;

@@ -41,9 +41,9 @@ struct GameObjectLOD {
 	psyqo::FixedPoint<> minDistance = 0;
 };
 
-class GameObject final {
-	static constexpr uint8_t MAX_LOD_COUNT = 2; // not including the main mesh, so gives you three levels
+static constexpr uint8_t MAX_LOD_COUNT = 2; // not including the main mesh, so gives you three levels
 
+class GameObject final {
 	friend class GameObjectManager;
 	template <class T, int16_t N> friend class Pool;
 
