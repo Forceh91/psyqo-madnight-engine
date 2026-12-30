@@ -792,12 +792,12 @@ void Renderer::RenderParticles(uint32_t deltaTime, const psyqo::Matrix33& camera
 				auto scaledSize =
 					psyqo::Vertex{.w = eastl::clamp<int16_t>(w, 1, w), .h = eastl::clamp<int16_t>(h, 1, h)};
 
-				// make sure pos is sane, and the scaled size isnt gonna full the screen
+				// make sure some of it is on screen, and the scaled size isnt gonna full the screen
 				auto pos = psyqo::Vertex{static_cast<int16_t>(vertex.x - scaledSize.x / 2),
 										 static_cast<int16_t>(vertex.y - scaledSize.y / 2)};
 				static constexpr int16_t maxParticleSize = SCREEN_SPACE.size.y / 8;
-				if (pos.x < 0 || pos.x >= SCREEN_SPACE.size.x || pos.y < 0 || pos.y >= SCREEN_SPACE.size.y ||
-					scaledSize.y > maxParticleSize) {
+				if (pos.x + scaledSize.w <= 0 || pos.x >= SCREEN_SPACE.size.x || pos.y + scaledSize.h <= 0 ||
+					pos.y >= SCREEN_SPACE.size.y || scaledSize.y > maxParticleSize) {
 					continue;
 				}
 
