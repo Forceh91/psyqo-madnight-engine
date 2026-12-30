@@ -57,16 +57,16 @@ psyqo::Coroutine<> LevelBinLoader::LoadLevel(const eastl::string_view& name) {
 
 	// header verified, now we can load the rest of the file
 	for (auto i = 0; i < level.header.count; i++) {
-	// the type and size come first, with some unused padding in-between
-	auto type = static_cast<LevelBinType>(*ptr++);
+		// the type and size come first, with some unused padding in-between
+		auto type = static_cast<LevelBinType>(*ptr++);
 
-	// unused padding
-	ptr += sizeof(uint8_t);
+		// unused padding
+		ptr += sizeof(uint8_t);
 
-	// size of this entry
-	auto size = 0;
+		// size of this entry
+		auto size = 0;
 		__builtin_memcpy(&size, ptr, sizeof(uint16_t));
-	ptr += sizeof(uint16_t);
+		ptr += sizeof(uint16_t);
 
 		auto next = ptr + size;
 
@@ -154,7 +154,26 @@ psyqo::Coroutine<> LevelBinLoader::LoadLevel(const eastl::string_view& name) {
 			}
 
 			// now we have everything we need to create the game object
-			// TODO: create the game object
+			auto* object = g_madnightEngine.m_gameObjectManager.CreateGameObject(objectName, pos, rotation, tag);
+			object->SetMesh(meshName);
+			object->SetTexture(textureName);
+
+			for (auto i = 0; i < lodCount; i++) {
+				object->SetLOD(lods[i].name, psyqo::FixedPoint<>(lods[i].minDistance, psyqo::FixedPoint<>::RAW));
+			}
+
+			if (renderFlags & (1 << RF_DISTANCE_CHECK)) {
+				object->SetRenderFlag(RF_DISTANCE_CHECK);
+			}
+			if (renderFlags & (1 << RF_QUICK_ADVANCED_FOG)) {
+				object->SetRenderFlag(RF_QUICK_ADVANCED_FOG);
+			}
+
+			if (boxType == 1) { // trigger
+				object->SetAsTrigger(boxSize);
+			} else if (boxType == 2) {
+				object->SetCollisionBox(boxSize);
+			}
 			break;
 		};
 
