@@ -529,7 +529,9 @@ class LevelExporter:
             if len(images) > 1:
                 self.warn("%s uses %d textures and a game object takes one, only %s is used. "
                           "blender_split_mesh.py splits a mesh by material" % (obj.name, len(images), images[0].name))
-            stem = os.path.splitext(os.path.basename(bpy.path.abspath(images[0].filepath)) or images[0].name)[0]
+            # the name it has in Blender, so it can be renamed to match a TIM. Blender puts .001 on
+            # the end of a name that is taken
+            stem = os.path.splitext(re.sub(r"\.\d{3}$", "", images[0].name))[0]
             texture = self.texture_folder + re.sub(r"[^A-Za-z0-9]+", "_", stem).upper() + ".TIM"
             entry["texture"] = texture
             self.textures[texture] = images[0].size[0]

@@ -25,7 +25,7 @@ Place objects as you would in any scene. Each mesh and each empty becomes a game
 | Name | The object's name, up to 31 characters. |
 | Position and rotation | The object's origin and rotation. |
 | Mesh | The object's mesh. Objects that share a mesh (Alt+D) share one meshbin. |
-| Texture | The image file name of the first Image Texture node in its material: `atlas.png` becomes `TEXTURES/ATLAS.TIM`. |
+| Texture | The name in Blender of the image in its material's first Image Texture node: `atlas.png` becomes `TEXTURES/ATLAS.TIM`. If your TIM is called something else, rename the image in Blender to match. |
 | Tag, box, render flags, LODs | The Madnight panel. |
 
 - **Scale goes in the mesh.** A game object has no scale, so a mesh used at two sizes becomes two
