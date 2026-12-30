@@ -2,6 +2,7 @@
 #include "../core/object/gameobject.hh"
 #include "../madnight.hh"
 
+#include <psyqo/fixed-point.hh>
 #include <psyqo/vector.hh>
 
 #include <EASTL/string_view.h>
@@ -54,6 +55,8 @@ psyqo::Coroutine<> LevelBinLoader::LoadLevel(const eastl::string_view& name) {
 
 	ptr += sizeof(LevelBinHeader);
 
+	// header verified, now we can load the rest of the file
+	for (auto i = 0; i < level.header.count; i++) {
 	// the type and size come first, with some unused padding in-between
 	auto type = static_cast<LevelBinType>(*ptr++);
 
@@ -62,11 +65,11 @@ psyqo::Coroutine<> LevelBinLoader::LoadLevel(const eastl::string_view& name) {
 
 	// size of this entry
 	auto size = 0;
-	__builtin_memcpy(&size, ptr, sizeof(LevelBinType));
+		__builtin_memcpy(&size, ptr, sizeof(uint16_t));
 	ptr += sizeof(uint16_t);
 
-	// header verified, now we can load the rest of the file
-	for (auto i = 0; i < level.header.count; i++) {
+		auto next = ptr + size;
+
 		switch (type) {
 		case LevelBinType::GAME_OBJECT: {
 			// position
@@ -78,14 +81,18 @@ psyqo::Coroutine<> LevelBinLoader::LoadLevel(const eastl::string_view& name) {
 
 			// rotation
 			GameObjectRotation rotation = {};
+			int16_t tempVal = 0;
 
-			__builtin_memcpy(&rotation.x.value, ptr, sizeof(int16_t));
+			__builtin_memcpy(&tempVal, ptr, sizeof(int16_t));
+			rotation.x.value = tempVal;
 			ptr += sizeof(int16_t);
 
-			__builtin_memcpy(&rotation.y.value, ptr, sizeof(int16_t));
+			__builtin_memcpy(&tempVal, ptr, sizeof(int16_t));
+			rotation.y.value = tempVal;
 			ptr += sizeof(int16_t);
 
-			__builtin_memcpy(&rotation.z.value, ptr, sizeof(int16_t));
+			__builtin_memcpy(&tempVal, ptr, sizeof(int16_t));
+			rotation.z.value = tempVal;
 			ptr += sizeof(int16_t);
 
 			// render flags
@@ -129,8 +136,8 @@ psyqo::Coroutine<> LevelBinLoader::LoadLevel(const eastl::string_view& name) {
 			ptr += nameLen;
 
 			// LODs
+			LevelBinLod lods[MAX_LOD_COUNT] = {};
 			if (lodCount > 0 && lodCount <= MAX_LOD_COUNT) {
-				LevelBinLod lods[MAX_LOD_COUNT] = {};
 				for (auto i = 0; i < lodCount; i++) {
 					// min distance before lod appears
 					__builtin_memcpy(&lods[i].minDistance, ptr, sizeof(int32_t));
@@ -151,11 +158,12 @@ psyqo::Coroutine<> LevelBinLoader::LoadLevel(const eastl::string_view& name) {
 			break;
 		};
 
-		default: {		 // anything unknown, including point lights and emitters for now
-			ptr += size; // we dont know what this is so skip over it
+		default: { // anything unknown, including point lights and emitters for now
 			break;
 		}
 		}
+
+		ptr = next;
 	}
 
 	buffer.clear();
