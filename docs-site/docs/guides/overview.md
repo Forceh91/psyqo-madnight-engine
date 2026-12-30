@@ -27,6 +27,10 @@ python3 madnight_engine/tools/obj-to-meshbin.py ../assets/level/ cdrom/assets/le
 
 A mesh can have at most 999 faces, and [point lights](../api/render#point-lights) light each object as a whole. So a level works best as many small meshes. [`blender_split_mesh.py`](https://github.com/Forceh91/psyqo-madnight-engine/blob/main/tools/blender_split_mesh.py) is a Blender add-on that cuts one up for you: select the meshes, then run Object > Split Meshes for Madnight. To export the pieces, turn on One File per Object in the exporter. The [tools README](https://github.com/Forceh91/psyqo-madnight-engine/blob/main/tools/README.md#splitting-level-meshes) has the details.
 
+### Exporting a whole level
+
+The same add-on can export a level with its objects where you placed them, so you don't have to create them one by one in code. See the [LEVELBIN format](levelbin).
+
 ## Textures
 
 Create a texture in GIMP and export as jpg/png (256x256 max, must be square). Convert it with ImageMagick into something the PSX will understand:

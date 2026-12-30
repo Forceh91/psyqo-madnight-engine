@@ -1,18 +1,23 @@
 bl_info = {
     "name": "Export OBJ+SKEL (.objskel)",
-    "author": "Madnight & ChatGPT",
-    "version": (1, 2),
+    "author": "Madnight & Rix",
+    "version": (1, 3),
     "blender": (3, 0, 0),
-    "location": "File > Export > OBJ+SKEL",
-    "description": "Exports mesh with skeleton & vertex-bone mapping, with standard OBJ export options",
+    "location": "File > Export > OBJ+SKEL, File > Export > Madnight level",
+    "description": "Exports mesh with skeleton & vertex-bone mapping, and levels as meshes plus a list of objects",
     "category": "Import-Export",
 }
 
+import json
+import math
 import os
+import re
+import zlib
 import bpy
 import mathutils
 from bpy_extras.io_utils import ExportHelper, axis_conversion
-from bpy.props import StringProperty, BoolProperty, FloatProperty, EnumProperty, FloatVectorProperty
+from bpy.props import (StringProperty, BoolProperty, FloatProperty, EnumProperty, FloatVectorProperty, IntProperty,
+                       PointerProperty)
 from mathutils import Vector
 
 def scale_bone_translation(bone, translation, global_matrix, arm_world):
@@ -46,11 +51,15 @@ def generate_aabb_for_verts(verts):
 
 def export_obj_skel(context, filepath, apply_modifiers=True, export_selected=True,
                     global_scale=1.0, forward_axis='Z', up_axis='-Y',
-                    aabb_auto=True, aabb_min=(0.0, 0.0, 0.0), aabb_max=(0.0, 0.0, 0.0), objs=None):
-
+                    aabb_auto=True, aabb_min=(0.0, 0.0, 0.0), aabb_max=(0.0, 0.0, 0.0), objs=None, placement=None):
+    # placement is a transform to leave out of the vertices, for an object that gets its position
+    # and rotation from the engine. Without one they're exported where they are in the scene
     global_matrix = axis_conversion(from_forward='Y', from_up='Z',
                                     to_forward=forward_axis, to_up=up_axis).to_4x4()
     global_matrix @= mathutils.Matrix.Scale(global_scale, 4)
+
+    if placement is not None:
+        global_matrix = global_matrix @ placement.inverted()
 
     ONE_ENGINE_METRE = global_scale
 
@@ -76,7 +85,11 @@ def export_obj_skel(context, filepath, apply_modifiers=True, export_selected=Tru
             depsgraph = context.evaluated_depsgraph_get()
             mesh_eval = obj.evaluated_get(depsgraph).to_mesh() if apply_modifiers else obj.to_mesh()
 
-            mesh_eval.transform(global_matrix @ obj.matrix_world)
+            to_engine = global_matrix @ obj.matrix_world
+            mesh_eval.transform(to_engine)
+            if to_engine.determinant() < 0:
+                # a mirrored object comes out of transform() inside out
+                mesh_eval.flip_normals()
 
             f.write(f"o {obj.name}\n")
 
@@ -329,18 +342,335 @@ def objects_to_export(context, use_selection):
     return sorted((o for o in objs if o.type == "MESH"), key=lambda o: o.name)
 
 
+# --- levels: the meshes, plus a list of what stands where ---
+
+# keep in sync with GameObjectTag in src/core/object/gameobject_defs.hh
+LEVEL_TAGS = ("NONE", "ENVIRONMENT", "INTERACTABLE", "PORTAL", "PORTAL_ENTRANCE", "PORTAL_EXIT")
+
+MAX_LODS = 2  # MAX_LOD_COUNT in src/core/object/gameobject.hh
+
+
+class MadnightObjectSettings(bpy.types.PropertyGroup):
+    export: BoolProperty(
+        name="Export",
+        description="Put this object in the level. Turn it off for helpers and anything the game creates itself",
+        default=True,
+    )
+    tag: EnumProperty(
+        name="Tag",
+        description="Game code can find objects by their tag, with GetGameObjectsWithTag",
+        items=[(t, t.replace("_", " ").title(), "GameObjectTag::" + t, n) for n, t in enumerate(LEVEL_TAGS)]
+        + [("NUMBER", "Number", "A tag of your own, as a number", 255)],
+        default="NONE",
+    )
+    tag_number: IntProperty(name="Tag Number", description="The value of your own tag", min=0, max=255)
+    box: EnumProperty(
+        name="Box",
+        description="The box this object collides with",
+        items=(("none", "From Mesh", "A solid box around the mesh, or none for an empty"),
+               ("trigger", "Trigger", "Nothing is blocked by it, the game checks when something is inside. "
+                                      "Centred on the object's origin"),
+               ("collision", "Collision", "A solid box of your own size")),
+        default="none",
+    )
+    box_size: FloatVectorProperty(
+        name="Box Size",
+        description="Full size along the object's own axes, in Blender units. All 0 takes it from "
+                    "the size of the mesh or the empty",
+        size=3, min=0.0, default=(0.0, 0.0, 0.0),
+    )
+    quick_advanced_fog: BoolProperty(
+        name="Quick Advanced Fog",
+        description="With advanced fog on, covers the object with one see-through quad and doesn't draw it "
+                    "twice. For detailed characters",
+    )
+    lod1: PointerProperty(
+        name="LOD 1", type=bpy.types.Object, poll=lambda self, o: o.type == "MESH",
+        description="A simpler mesh to draw when this object is far away. The object you pick is not placed "
+                    "in the level itself",
+    )
+    lod1_distance: FloatProperty(
+        name="From", description="How far from the camera LOD 1 takes over, in Blender units", min=0.0, default=5.0)
+    lod2: PointerProperty(
+        name="LOD 2", type=bpy.types.Object, poll=lambda self, o: o.type == "MESH",
+        description="An even simpler mesh for further away than LOD 1",
+    )
+    lod2_distance: FloatProperty(
+        name="From", description="How far from the camera LOD 2 takes over, in Blender units", min=0.0, default=10.0)
+
+
+class MadnightMaterialPanel(bpy.types.Panel):
+    bl_label = "Madnight"
+    bl_idname = "MATERIAL_PT_madnight"
+    bl_space_type = "PROPERTIES"
+    bl_region_type = "WINDOW"
+    bl_context = "material"
+
+    @classmethod
+    def poll(cls, context):
+        return context.material
+
+    def draw(self, context):
+        self.layout.use_property_split = True
+        self.layout.prop(context.material, "madnight_texture")
+
+
+class MadnightObjectPanel(bpy.types.Panel):
+    bl_label = "Madnight"
+    bl_idname = "OBJECT_PT_madnight"
+    bl_space_type = "PROPERTIES"
+    bl_region_type = "WINDOW"
+    bl_context = "object"
+
+    @classmethod
+    def poll(cls, context):
+        return context.object and context.object.type in {"MESH", "EMPTY"}
+
+    def draw_header(self, context):
+        self.layout.prop(context.object.madnight, "export", text="")
+
+    def draw(self, context):
+        layout = self.layout
+        layout.use_property_split = True
+        settings = context.object.madnight
+        layout.active = settings.export
+        layout.prop(settings, "tag")
+        if settings.tag == "NUMBER":
+            layout.prop(settings, "tag_number")
+        layout.prop(settings, "box")
+        if settings.box != "none":
+            layout.prop(settings, "box_size")
+        if context.object.type == "MESH":
+            layout.prop(settings, "quick_advanced_fog")
+            layout.prop(settings, "lod1")
+            if settings.lod1:
+                layout.prop(settings, "lod1_distance")
+                layout.prop(settings, "lod2")
+                if settings.lod2:
+                    layout.prop(settings, "lod2_distance")
+
+
+def split_transform(obj):
+    # a game object has a position and a rotation but no scale, so what's left of the object's
+    # transform once those two are taken out has to go in the mesh
+    position, rotation, _ = obj.matrix_world.decompose()
+    rotation = rotation.to_matrix()
+    return position, rotation, rotation.transposed() @ obj.matrix_world.to_3x3()
+
+
+def engine_rotation(rotation, axes):
+    # GameObject::GenerateRotationMatrix turns about z, then y, then x, and its angles go the
+    # other way round to Blender's
+    euler = (axes @ rotation @ axes.transposed()).to_euler("ZYX")
+    return [round(-math.degrees(a), 4) + 0.0 for a in euler]
+
+
+def object_textures(obj, folder):
+    # archive path -> width, for each of the object's materials that has a texture. The width is
+    # only a fallback, the converter goes by the TIM
+    textures = {}
+    for slot in obj.material_slots:
+        material = slot.material
+        if not material:
+            continue
+        nodes = material.node_tree.nodes if material.node_tree else []
+        image = next((n.image for n in nodes if n.type == "TEX_IMAGE" and n.image), None)
+        name = material.madnight_texture.strip()
+        if not name:
+            if not image:
+                continue
+            # Blender puts .001 on the end of a name that is taken
+            stem = os.path.splitext(re.sub(r"\.\d{3}$", "", image.name))[0]
+            name = re.sub(r"[^A-Za-z0-9]+", "_", stem).upper()
+        if "/" not in name:
+            name = folder + name
+        if "." not in name:
+            name += ".TIM"
+        textures.setdefault(name, image.size[0] if image and image.size[0] else 256)
+    return textures
+
+
+class LevelExporter:
+    def __init__(self, context, filepath, mesh_folder, texture_folder, apply_modifiers, global_scale, forward_axis, up_axis):
+        self.context = context
+        self.mesh_folder = mesh_folder
+        self.texture_folder = texture_folder
+        self.apply_modifiers = apply_modifiers
+        self.global_scale = global_scale
+        self.forward_axis = forward_axis
+        self.up_axis = up_axis
+        self.axes = axis_conversion(from_forward="Y", from_up="Z", to_forward=forward_axis, to_up=up_axis)
+        self.filepath = filepath
+        self.obj_folder = os.path.splitext(filepath)[0] + "_meshes"
+        self.meshes = {}  # what makes a mesh the same -> its entry
+        self.mesh_names = set()
+        self.textures = {}  # archive path -> width of the image in Blender
+        self.warnings = []
+
+    def warn(self, message):
+        if message not in self.warnings:
+            self.warnings.append(message)
+            print("Warning: " + message)
+
+    def mesh(self, obj, bake, texture):
+        # objects that share a mesh in Blender and are the same size share one in the engine
+        data = obj if any(m.type != "ARMATURE" for m in obj.modifiers) else obj.data
+        key = (data, self.textures.get(texture), tuple(round(v, 4) + 0.0 for row in bake for v in row))
+        if key in self.meshes:
+            if texture and texture not in self.meshes[key]["textures"]:
+                self.meshes[key]["textures"].append(texture)
+            return self.meshes[key]["name"]
+
+        # a mesh keeps its name from one export to the next, whatever else is in the level, so
+        # that a scenebin can list it. A scaled one is named after its scale
+        base = re.sub(r"[^A-Za-z0-9]+", "_", data.name).strip("_").upper() or "MESH"
+        if any(abs(bake[row][col] - (row == col)) > 0.0001 for row in range(3) for col in range(3)):
+            base += "_%04X" % (zlib.crc32(repr(key[2]).encode()) & 0xffff)
+        name, n = base, 1
+        while name in self.mesh_names:
+            name = "%s_%d" % (base, n)
+            n += 1
+        self.mesh_names.add(name)
+
+        os.makedirs(self.obj_folder, exist_ok=True)
+        export_obj_skel(self.context, os.path.join(self.obj_folder, name + ".obj"), self.apply_modifiers, True,
+                        self.global_scale, self.forward_axis, self.up_axis, objs=[obj],
+                        placement=obj.matrix_world @ bake.to_4x4().inverted())
+        self.meshes[key] = {"name": self.mesh_folder + name + ".MB",
+                            "source": "%s/%s.obj" % (os.path.basename(self.obj_folder), name),
+                            "textures": [texture] if texture else []}
+        return self.meshes[key]["name"]
+
+    def box_size(self, obj, bake):
+        size = Vector(obj.madnight.box_size)
+        if size.length == 0:
+            if obj.type == "EMPTY":
+                full = Vector([obj.empty_display_size * 2] * 3)
+                size = Vector([full[i] * bake.col[i].length for i in range(3)])
+            else:
+                corners = [bake @ Vector(c) for c in obj.bound_box]
+                size = Vector([max(c[i] for c in corners) - min(c[i] for c in corners) for i in range(3)])
+        # the engine's axes are Blender's in another order, a size has no sign
+        return [round(abs(v) * self.global_scale, 6) for v in self.axes @ size]
+
+    def entry(self, obj):
+        settings = obj.madnight
+        position, rotation, bake = split_transform(obj)
+        entry = {
+            "type": "object",
+            "name": obj.name,
+            "position": [round(v * self.global_scale, 6) + 0.0 for v in self.axes @ position],
+            "rotation": engine_rotation(rotation, self.axes),
+            "tag": settings.tag_number if settings.tag == "NUMBER" else LEVEL_TAGS.index(settings.tag),
+        }
+        if settings.box != "none":
+            entry["box"] = settings.box
+            entry["boxSize"] = self.box_size(obj, bake)
+        if obj.type != "MESH" or not obj.data.polygons:
+            return entry
+
+        textures = object_textures(obj, self.texture_folder)
+        texture = next(iter(textures), None)
+        if texture:
+            if len(textures) > 1:
+                self.warn("%s uses %d textures and a game object takes one, only %s is used. "
+                          "blender_split_mesh.py splits a mesh by material" % (obj.name, len(textures), texture))
+            entry["texture"] = texture
+            self.textures[texture] = textures[texture]
+        entry["mesh"] = self.mesh(obj, bake, texture)
+
+        if settings.quick_advanced_fog:
+            entry["renderFlags"] = ["quick_advanced_fog"]
+
+        # a LOD is the same size as the object it stands in for, whatever its own scale says
+        lods = [(settings.lod1, settings.lod1_distance), (settings.lod2, settings.lod2_distance)]
+        lods = [{"mesh": self.mesh(lod, bake, texture), "distance": round(distance * self.global_scale, 6)}
+                for lod, distance in lods[:MAX_LODS] if lod]
+        if lods:
+            entry["lods"] = lods
+        return entry
+
+    def export(self, objs):
+        lods = {lod for o in self.context.scene.objects for lod in (o.madnight.lod1, o.madnight.lod2) if lod}
+        collision = {o for c in bpy.data.collections if c.name.lower() == "col" for o in c.all_objects}
+        entries = []
+        for obj in sorted(objs, key=lambda o: o.name):
+            if obj.type not in {"MESH", "EMPTY"} or not obj.madnight.export or obj in lods:
+                continue
+            if obj in collision or obj.name.lower().startswith("col_"):
+                continue  # shapes for blender_colbin.py
+            if obj.type == "EMPTY" and obj.instance_type == "COLLECTION":
+                self.warn("%s is a collection instance and was left out, use Object > Apply > Make Instances Real" % obj.name)
+                continue
+            entries.append(self.entry(obj))
+
+        with open(self.filepath, "w", encoding="utf-8") as f:
+            json.dump({"version": 1, "textures": self.textures, "meshes": list(self.meshes.values()),
+                       "entries": entries}, f, indent=2)
+            f.write("\n")
+        print("Exported %d objects and %d meshes to %s" % (len(entries), len(self.meshes), self.filepath))
+        return entries
+
+
+class ExportMadnightLevel(bpy.types.Operator, ExportHelper):
+    """Export the meshes of a level and a list of its objects, for tools/levelbin_converter.py"""
+    bl_idname = "export_scene.madnight_level"
+    bl_label = "Madnight level"
+    filename_ext = ".json"
+    filter_glob: StringProperty(default="*.json", options={'HIDDEN'})
+
+    use_selection: BoolProperty(
+        name="Selected Objects Only",
+        description="Otherwise every visible object is exported",
+        default=False,
+    )
+    apply_modifiers: BoolProperty(name="Apply Modifiers", description="Export meshes the way their modifiers "
+                                  "make them look", default=True)
+    mesh_folder: StringProperty(name="Mesh Folder", description="Where the meshes go in the archive", default="MODELS/")
+    texture_folder: StringProperty(name="Texture Folder", description="Where the textures are in the archive",
+                                   default="TEXTURES/")
+    global_scale: FloatProperty(name="Scale", description="Leave this at 1 unless the other exporters use a "
+                                "different scale too", default=1.0, min=0.0001)
+    forward_axis: ExportObjSkel.__annotations__["forward_axis"]
+    up_axis: ExportObjSkel.__annotations__["up_axis"]
+
+    def execute(self, context):
+        objs = context.selected_objects if self.use_selection else [o for o in context.view_layer.objects if o.visible_get()]
+        exporter = LevelExporter(context, self.filepath, self.mesh_folder, self.texture_folder, self.apply_modifiers,
+                                 self.global_scale, self.forward_axis, self.up_axis)
+        entries = exporter.export(objs)
+        for warning in exporter.warnings:
+            self.report({'WARNING'}, warning)
+        self.report({'INFO'}, "Exported %d objects and %d meshes" % (len(entries), len(exporter.meshes)))
+        return {'FINISHED'}
+
+
 def menu_func_export(self, context):
     self.layout.operator(ExportObjSkel.bl_idname, text="Wavefront with skeleton (.obj)")
+    self.layout.operator(ExportMadnightLevel.bl_idname, text="Madnight level (.json)")
+
+
+CLASSES = (ExportObjSkel, MadnightObjectSettings, MadnightMaterialPanel, MadnightObjectPanel, ExportMadnightLevel)
 
 
 def register():
-    bpy.utils.register_class(ExportObjSkel)
+    for cls in CLASSES:
+        bpy.utils.register_class(cls)
+    bpy.types.Object.madnight = PointerProperty(type=MadnightObjectSettings)
+    bpy.types.Material.madnight_texture = StringProperty(
+        name="Texture Name",
+        description="The TIM that objects with this material use, by its name in the engine and not where it is on "
+                    "your disk. HALL is short for TEXTURES/HALL.TIM. Empty takes the name of the image",
+    )
     bpy.types.TOPBAR_MT_file_export.append(menu_func_export)
 
 
 def unregister():
-    bpy.utils.unregister_class(ExportObjSkel)
     bpy.types.TOPBAR_MT_file_export.remove(menu_func_export)
+    del bpy.types.Material.madnight_texture
+    del bpy.types.Object.madnight
+    for cls in reversed(CLASSES):
+        bpy.utils.unregister_class(cls)
 
 
 if __name__ == "__main__":
