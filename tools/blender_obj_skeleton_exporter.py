@@ -383,6 +383,22 @@ class MadnightObjectSettings(bpy.types.PropertyGroup):
     lod2_distance: FloatProperty(name="From", description="In Blender units", min=0.0, default=10.0)
 
 
+class MadnightMaterialPanel(bpy.types.Panel):
+    bl_label = "Madnight"
+    bl_idname = "MATERIAL_PT_madnight"
+    bl_space_type = "PROPERTIES"
+    bl_region_type = "WINDOW"
+    bl_context = "material"
+
+    @classmethod
+    def poll(cls, context):
+        return context.material
+
+    def draw(self, context):
+        self.layout.use_property_split = True
+        self.layout.prop(context.material, "madnight_texture")
+
+
 class MadnightObjectPanel(bpy.types.Panel):
     bl_label = "Madnight"
     bl_idname = "OBJECT_PT_madnight"
@@ -433,15 +449,29 @@ def engine_rotation(rotation, axes):
     return [round(-math.degrees(a), 4) + 0.0 for a in euler]
 
 
-def object_images(obj):
-    # the image each of the object's materials uses
-    images = []
+def object_textures(obj, folder):
+    # archive path -> width, for each of the object's materials that has a texture. The width is
+    # only a fallback, the converter goes by the TIM
+    textures = {}
     for slot in obj.material_slots:
-        if slot.material and slot.material.node_tree:
-            nodes = [n for n in slot.material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image]
-            if nodes and nodes[0].image not in images:
-                images.append(nodes[0].image)
-    return images
+        material = slot.material
+        if not material:
+            continue
+        nodes = material.node_tree.nodes if material.node_tree else []
+        image = next((n.image for n in nodes if n.type == "TEX_IMAGE" and n.image), None)
+        name = material.madnight_texture.strip()
+        if not name:
+            if not image:
+                continue
+            # Blender puts .001 on the end of a name that is taken
+            stem = os.path.splitext(re.sub(r"\.\d{3}$", "", image.name))[0]
+            name = re.sub(r"[^A-Za-z0-9]+", "_", stem).upper()
+        if "/" not in name:
+            name = folder + name
+        if "." not in name:
+            name += ".TIM"
+        textures.setdefault(name, image.size[0] if image and image.size[0] else 256)
+    return textures
 
 
 class LevelExporter:
@@ -523,18 +553,14 @@ class LevelExporter:
         if obj.type != "MESH" or not obj.data.polygons:
             return entry
 
-        images = object_images(obj)
-        texture = None
-        if images:
-            if len(images) > 1:
+        textures = object_textures(obj, self.texture_folder)
+        texture = next(iter(textures), None)
+        if texture:
+            if len(textures) > 1:
                 self.warn("%s uses %d textures and a game object takes one, only %s is used. "
-                          "blender_split_mesh.py splits a mesh by material" % (obj.name, len(images), images[0].name))
-            # the name it has in Blender, so it can be renamed to match a TIM. Blender puts .001 on
-            # the end of a name that is taken
-            stem = os.path.splitext(re.sub(r"\.\d{3}$", "", images[0].name))[0]
-            texture = self.texture_folder + re.sub(r"[^A-Za-z0-9]+", "_", stem).upper() + ".TIM"
+                          "blender_split_mesh.py splits a mesh by material" % (obj.name, len(textures), texture))
             entry["texture"] = texture
-            self.textures[texture] = images[0].size[0]
+            self.textures[texture] = textures[texture]
         entry["mesh"] = self.mesh(obj, bake, texture)
 
         if settings.quick_advanced_fog:
@@ -605,18 +631,24 @@ def menu_func_export(self, context):
     self.layout.operator(ExportMadnightLevel.bl_idname, text="Madnight level (.json)")
 
 
-CLASSES = (ExportObjSkel, MadnightObjectSettings, MadnightObjectPanel, ExportMadnightLevel)
+CLASSES = (ExportObjSkel, MadnightObjectSettings, MadnightMaterialPanel, MadnightObjectPanel, ExportMadnightLevel)
 
 
 def register():
     for cls in CLASSES:
         bpy.utils.register_class(cls)
     bpy.types.Object.madnight = PointerProperty(type=MadnightObjectSettings)
+    bpy.types.Material.madnight_texture = StringProperty(
+        name="Texture Name",
+        description="The TIM objects with this material use in the engine, e.g. HALL for TEXTURES/HALL.TIM. "
+                    "Empty takes the name of the image",
+    )
     bpy.types.TOPBAR_MT_file_export.append(menu_func_export)
 
 
 def unregister():
     bpy.types.TOPBAR_MT_file_export.remove(menu_func_export)
+    del bpy.types.Material.madnight_texture
     del bpy.types.Object.madnight
     for cls in reversed(CLASSES):
         bpy.utils.unregister_class(cls)

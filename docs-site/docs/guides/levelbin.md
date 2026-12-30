@@ -15,8 +15,8 @@ the objects are created. Listing both in a [SCENEBIN](scenebin) does that.
 ## From Blender
 
 Install [`blender_obj_skeleton_exporter.py`](https://github.com/Forceh91/psyqo-madnight-engine/blob/main/tools/blender_obj_skeleton_exporter.py)
-as an add-on. It adds two things: File > Export > Madnight level, and a Madnight panel in the
-Object properties of meshes and empties.
+as an add-on. It adds File > Export > Madnight level, a Madnight panel in the Object properties of
+meshes and empties, and another in the Material properties for the texture.
 
 Place objects as you would in any scene. Each mesh and each empty becomes a game object:
 
@@ -25,7 +25,7 @@ Place objects as you would in any scene. Each mesh and each empty becomes a game
 | Name | The object's name, up to 31 characters. |
 | Position and rotation | The object's origin and rotation. |
 | Mesh | The object's mesh. Objects that share a mesh (Alt+D) share one meshbin. |
-| Texture | The name in Blender of the image in its material's first Image Texture node: `atlas.png` becomes `TEXTURES/ATLAS.TIM`. If your TIM is called something else, rename the image in Blender to match. |
+| Texture | Texture Name in the material's Madnight panel: `HALL` becomes `TEXTURES/HALL.TIM`. If it's empty, the name of the image in the material's first Image Texture node: `atlas.png` becomes `TEXTURES/ATLAS.TIM`. |
 | Tag, box, render flags, LODs | The Madnight panel. |
 
 - **Scale goes in the mesh.** A game object has no scale, so a mesh used at two sizes becomes two
