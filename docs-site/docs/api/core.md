@@ -230,6 +230,8 @@ The `Set*` calls with one value use it for both the start and the end. The two-v
 
 Particles are 2D sprites by default, drawn at a size that scales with distance. `SetParticles2D(false)` switches to full 3D quads, which cost more.
 
+A 2D particle that would be more than 30 pixels high on screen isn't drawn, so one right in front of the camera can't fill the view. A `0.1_ws` particle disappears when it's closer than about `0.4_ws`. If yours blink out near the camera, make them smaller or use 3D particles, which don't have this limit.
+
 A texture is scaled to the size of the particle. Pass its corners in this order, which is right for both 2D and 3D: first `v = 0` on the left and right, then the largest `v` on the left and right. What the numbers count from is different:
 
 - **2D:** from the top left of the texture page, so an image that isn't at the start of its page needs its position in the page added. Use the full size: a 16x16 image at the start of its page is `{{{0, 0}, {16, 0}, {0, 16}, {16, 16}}}`. If you only fill in the first corner, the texture is drawn at its own size and cropped to the particle.
