@@ -460,6 +460,7 @@ class LevelExporter:
         self.obj_folder = os.path.splitext(filepath)[0] + "_meshes"
         self.meshes = {}  # what makes a mesh the same -> its entry
         self.mesh_names = set()
+        self.textures = {}  # archive path -> width of the image in Blender
         self.warnings = []
 
     def warn(self, message):
@@ -467,11 +468,13 @@ class LevelExporter:
             self.warnings.append(message)
             print("Warning: " + message)
 
-    def mesh(self, obj, bake, texture_size):
+    def mesh(self, obj, bake, texture):
         # objects that share a mesh in Blender and are the same size share one in the engine
         data = obj if any(m.type != "ARMATURE" for m in obj.modifiers) else obj.data
-        key = (data, texture_size, tuple(round(v, 4) + 0.0 for row in bake for v in row))
+        key = (data, self.textures.get(texture), tuple(round(v, 4) + 0.0 for row in bake for v in row))
         if key in self.meshes:
+            if texture and texture not in self.meshes[key]["textures"]:
+                self.meshes[key]["textures"].append(texture)
             return self.meshes[key]["name"]
 
         # a mesh keeps its name from one export to the next, whatever else is in the level, so
@@ -491,7 +494,7 @@ class LevelExporter:
                         placement=obj.matrix_world @ bake.to_4x4().inverted())
         self.meshes[key] = {"name": self.mesh_folder + name + ".MB",
                             "source": "%s/%s.obj" % (os.path.basename(self.obj_folder), name),
-                            "textureSize": texture_size}
+                            "textures": [texture] if texture else []}
         return self.meshes[key]["name"]
 
     def box_size(self, obj, bake):
@@ -523,15 +526,16 @@ class LevelExporter:
             return entry
 
         images = object_images(obj)
-        texture_size = 0
+        texture = None
         if images:
             if len(images) > 1:
                 self.warn("%s uses %d textures and a game object takes one, only %s is used. "
                           "blender_split_mesh.py splits a mesh by material" % (obj.name, len(images), images[0].name))
             stem = os.path.splitext(os.path.basename(bpy.path.abspath(images[0].filepath)) or images[0].name)[0]
-            entry["texture"] = self.texture_folder + re.sub(r"[^A-Za-z0-9]+", "_", stem).upper() + ".TIM"
-            texture_size = images[0].size[0]
-        entry["mesh"] = self.mesh(obj, bake, texture_size)
+            texture = self.texture_folder + re.sub(r"[^A-Za-z0-9]+", "_", stem).upper() + ".TIM"
+            entry["texture"] = texture
+            self.textures[texture] = images[0].size[0]
+        entry["mesh"] = self.mesh(obj, bake, texture)
 
         flags = [name for name, on in (("distance_check", settings.distance_check),
                                        ("quick_advanced_fog", settings.quick_advanced_fog)) if on]
@@ -540,7 +544,7 @@ class LevelExporter:
 
         # a LOD is the same size as the object it stands in for, whatever its own scale says
         lods = [(settings.lod1, settings.lod1_distance), (settings.lod2, settings.lod2_distance)]
-        lods = [{"mesh": self.mesh(lod, bake, texture_size), "distance": round(distance * self.global_scale, 6)}
+        lods = [{"mesh": self.mesh(lod, bake, texture), "distance": round(distance * self.global_scale, 6)}
                 for lod, distance in lods[:MAX_LODS] if lod]
         if lods:
             entry["lods"] = lods
@@ -560,7 +564,8 @@ class LevelExporter:
             entries.append(self.entry(obj))
 
         with open(self.filepath, "w", encoding="utf-8") as f:
-            json.dump({"version": 1, "meshes": list(self.meshes.values()), "entries": entries}, f, indent=2)
+            json.dump({"version": 1, "textures": self.textures, "meshes": list(self.meshes.values()),
+                       "entries": entries}, f, indent=2)
             f.write("\n")
         print("Exported %d objects and %d meshes to %s" % (len(entries), len(self.meshes), self.filepath))
         return entries

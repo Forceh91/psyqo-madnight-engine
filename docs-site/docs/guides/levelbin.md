@@ -33,7 +33,7 @@ Place objects as you would in any scene. Each mesh and each empty becomes a game
 - **One texture per object.** A mesh with more materials only gets its first texture, and the
   exporter warns about it. `blender_split_mesh.py` splits a mesh by material.
 - **LODs** are other objects in the scene. An object picked as a LOD is not placed in the level
-  itself, and is exported at the size of the object it stands in for.
+  itself. It is exported at the size of the object it stands in for.
 - **Empties** are for things without a mesh, such as triggers and spawn points. Set Box to Trigger
   and leave Box Size at 0 to use the size of the empty; the Cube display type shows the real box.
 - **Not exported:** hidden objects, objects with the panel's checkbox off, anything in a collection
@@ -49,10 +49,11 @@ That writes the level and every mesh into `assets/`, and prints the lines to put
 Texture placement stays in the scenebin, so exporting the level again does not touch it. A mesh
 keeps its name from one export to the next.
 
-| Option | |
-|---|---|
-| `--texture-size N` | The size of the TIMs, when it is not the size of the images in Blender. |
-| `--no-meshes` | Only write the level, for when objects moved but no mesh changed. |
+Add `--no-meshes` to only write the level, for when objects moved but no mesh changed.
+
+Make the TIMs before converting. Textures can all be different sizes: each mesh gets its UVs for the
+size of its own TIM, read from the asset root, so the image in Blender can also be bigger than the
+TIM. Until a TIM is there the size of the image in Blender is used, with a warning.
 
 ## Binary layout
 

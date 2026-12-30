@@ -10,6 +10,9 @@ Usage:
 
 Everything is written under the asset root, the level at the path you give and each mesh at the
 path the level loads it from. It prints the scenebin lines that load it all.
+
+Make the TIMs first: each mesh's UVs are written for the size of its own texture, read from the TIM
+in the asset root.
 """
 
 import argparse
@@ -109,12 +112,45 @@ def load_mesh_converter():
     return module
 
 
-def mesh_texture_size(mesh, override):
-    size = override or mesh.get("textureSize") or 256
-    if size > 256:
-        raise LevelError(f"{mesh['name']}: its texture is {size} wide in Blender and the most is 256, "
-                         "give the size of the TIM with --texture-size")
-    return size
+def tim_size(path):
+    # width and height in texels
+    data = path.read_bytes()
+    try:
+        magic, flags = struct.unpack_from("<II", data)
+        if magic != 0x10:
+            raise LevelError(f"{path} is not a TIM")
+        offset = 8
+        if flags & 8:  # skip the CLUT
+            offset += struct.unpack_from("<I", data, offset)[0]
+        width, height = struct.unpack_from("<HH", data, offset + 8)
+    except struct.error:
+        raise LevelError(f"{path} is cut short")
+    # the width is stored in 16 bit pixels, which hold four 4 bit texels or two 8 bit ones
+    return width * {0: 4, 1: 2}.get(flags & 7, 1), height
+
+
+def texture_size(name, blender_size, asset_root):
+    # the TIM is what the game loads, so its size is the one the UVs have to be in. the image in
+    # Blender can be bigger
+    path = asset_root / name
+    if path.exists():
+        width, height = tim_size(path)
+        if width != height:
+            print(f"Warning: {name} is {width}x{height}, meshbin UVs need a square texture")
+        return width
+    if blender_size > 256:
+        raise LevelError(f"{name} is not in {asset_root} yet, and its image in Blender is {blender_size} wide "
+                         "so it can't be used as is. Make the TIM first")
+    print(f"Warning: {name} is not in {asset_root} yet, going by its {blender_size} wide image in Blender")
+    return blender_size
+
+
+def mesh_texture_size(mesh, sizes):
+    found = {sizes[t] for t in mesh["textures"]}
+    if len(found) > 1:
+        raise LevelError(f"{mesh['name']} is used with textures of different sizes, and its UVs can only fit one: "
+                         + ", ".join(f"{t} ({sizes[t]})" for t in mesh["textures"]))
+    return found.pop() if found else 256
 
 
 def main():
@@ -122,8 +158,6 @@ def main():
     parser.add_argument("source", type=Path, help="the .json written by the Blender exporter")
     parser.add_argument("destination", help="path of the level inside the asset root, e.g. LEVELS/STORE.LVL")
     parser.add_argument("--asset-root", type=Path, required=True, help="directory that becomes the archive")
-    parser.add_argument("--texture-size", type=int,
-                        help="size of the textures, if the TIMs are not the size of the images in Blender")
     parser.add_argument("--no-meshes", action="store_true",
                         help="only write the level, for when objects moved but no mesh changed")
     args = parser.parse_args()
@@ -134,7 +168,11 @@ def main():
             raise LevelError(f"{args.source} is version {level.get('version')}, this tool reads version 1")
         entries, meshes = level["entries"], level["meshes"]
         data = pack_level(entries)
-        sizes = [mesh_texture_size(m, args.texture_size) for m in meshes]
+        if args.no_meshes:
+            sizes = []
+        else:
+            textures = {t: texture_size(t, size, args.asset_root) for t, size in level["textures"].items()}
+            sizes = [mesh_texture_size(m, textures) for m in meshes]
     except (LevelError, OSError, json.JSONDecodeError) as e:
         sys.exit(f"error: {e}")
 
