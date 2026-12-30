@@ -1,0 +1,163 @@
+#include "levelbin_loader.hh"
+#include "../core/object/gameobject.hh"
+#include "../madnight.hh"
+
+#include <psyqo/vector.hh>
+
+#include <EASTL/string_view.h>
+
+struct LevelBinLod {
+	uint32_t minDistance;
+	eastl::string_view name;
+};
+
+psyqo::Coroutine<> LevelBinLoader::LoadLevel(const eastl::string_view& name) {
+	auto buffer = co_await g_madnightEngine.m_archiveHelper.LoadFile(name);
+	auto data = buffer.data();
+	auto bufferSize = buffer.size();
+
+	if (data == nullptr || bufferSize == 0) {
+		printf("LEVELBIN: Failed to load level or it has no file size.\n");
+		buffer.clear();
+		co_return;
+	}
+
+	if (bufferSize < sizeof(LevelBinHeader)) {
+		printf("LEVELBIN: File size is smaller than expected for this file, aborting load.\n");
+		buffer.clear();
+		co_return;
+	}
+
+	const uint8_t* ptr = data;
+
+	LevelBin level = {};
+
+	// header validation
+	__builtin_memcpy(&level.header, data, sizeof(LevelBinHeader));
+	if (eastl::string_view(level.header.magic, sizeof(LEVELBIN_MAGIC)) != LEVELBIN_MAGIC) {
+		printf("LEVELBIN: Invalid magic, aborting load.\n");
+		buffer.clear();
+		co_return;
+	}
+
+	if (level.header.version != 1) {
+		printf("LEVELBIN: Invalid version, aborting load.\n");
+		buffer.clear();
+		co_return;
+	}
+
+	if (level.header.count == 0) {
+		printf("LEVELBIN: No objects to load, aborting load.\n");
+		buffer.clear();
+		co_return;
+	}
+
+	ptr += sizeof(LevelBinHeader);
+
+	// the type and size come first, with some unused padding in-between
+	auto type = static_cast<LevelBinType>(*ptr++);
+
+	// unused padding
+	ptr += sizeof(uint8_t);
+
+	// size of this entry
+	auto size = 0;
+	__builtin_memcpy(&size, ptr, sizeof(LevelBinType));
+	ptr += sizeof(uint16_t);
+
+	// header verified, now we can load the rest of the file
+	for (auto i = 0; i < level.header.count; i++) {
+		switch (type) {
+		case LevelBinType::GAME_OBJECT: {
+			// position
+			psyqo::Vec3 pos = {};
+			for (auto i = 0; i < 3; i++) {
+				__builtin_memcpy(&pos[i].value, ptr, sizeof(int32_t));
+				ptr += sizeof(int32_t);
+			}
+
+			// rotation
+			GameObjectRotation rotation = {};
+
+			__builtin_memcpy(&rotation.x.value, ptr, sizeof(int16_t));
+			ptr += sizeof(int16_t);
+
+			__builtin_memcpy(&rotation.y.value, ptr, sizeof(int16_t));
+			ptr += sizeof(int16_t);
+
+			__builtin_memcpy(&rotation.z.value, ptr, sizeof(int16_t));
+			ptr += sizeof(int16_t);
+
+			// render flags
+			uint16_t renderFlags = 0;
+			__builtin_memcpy(&renderFlags, ptr, sizeof(uint16_t));
+			ptr += sizeof(uint16_t);
+
+			// game object tag
+			GameObjectTag tag = static_cast<GameObjectTag>(*ptr++);
+
+			// box type
+			uint8_t boxType = *ptr++;
+
+			// box size
+			psyqo::Vec3 boxSize = {};
+			for (auto i = 0; i < 3; i++) {
+				__builtin_memcpy(&boxSize[i].value, ptr, sizeof(int32_t));
+				ptr += sizeof(int32_t);
+			}
+
+			// lod count (loaded later)
+			uint8_t lodCount = *ptr++;
+			printf("lod count=%d\n", lodCount);
+
+			// game object name
+			uint8_t nameLen = *ptr++;
+
+			eastl::string_view objectName(reinterpret_cast<const char*>(ptr), nameLen);
+			ptr += nameLen;
+
+			// mesh name
+			nameLen = *ptr++;
+
+			eastl::string_view meshName(reinterpret_cast<const char*>(ptr), nameLen);
+			ptr += nameLen;
+
+			// texture name
+			nameLen = *ptr++;
+
+			eastl::string_view textureName(reinterpret_cast<const char*>(ptr), nameLen);
+			ptr += nameLen;
+
+			// LODs
+			if (lodCount > 0 && lodCount <= MAX_LOD_COUNT) {
+				LevelBinLod lods[MAX_LOD_COUNT] = {};
+				for (auto i = 0; i < lodCount; i++) {
+					// min distance before lod appears
+					__builtin_memcpy(&lods[i].minDistance, ptr, sizeof(int32_t));
+					ptr += sizeof(int32_t);
+
+					// name of the meshbin this lod will use
+					nameLen = *ptr++;
+
+					eastl::string_view lodMeshName(reinterpret_cast<const char*>(ptr), nameLen);
+					ptr += nameLen;
+
+					lods[i].name = lodMeshName;
+				}
+			}
+
+			// now we have everything we need to create the game object
+			// TODO: create the game object
+			break;
+		};
+
+		default: {		 // anything unknown, including point lights and emitters for now
+			ptr += size; // we dont know what this is so skip over it
+			break;
+		}
+		}
+	}
+
+	buffer.clear();
+	printf("LEVELBIN: Successfully loaded %d level objects.\n", level.header.count);
+};

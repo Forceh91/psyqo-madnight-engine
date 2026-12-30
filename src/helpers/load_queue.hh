@@ -9,7 +9,7 @@
 #include "archive.hh"
 #include <EASTL/fixed_string.h>
 
-enum class LoadFileType { OBJECT, TEXTURE, MOD_FILE, ANIMATION, COLBIN, VAG, TEXTURE_EXTRA, FONT, SCENE = 255 };
+enum class LoadFileType { OBJECT, TEXTURE, MOD_FILE, ANIMATION, COLBIN, VAG, TEXTURE_EXTRA, FONT, LEVEL, SCENE = 255 };
 
 struct LoadQueue {
 	eastl::fixed_string<char, MAX_ARCHIVE_FILE_NAME_LEN> name = "";
