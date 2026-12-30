@@ -183,6 +183,9 @@ def parse_source(path: Path):
             f"too many entries ({len(entries)}), fileCount is a uint16_t, max {MAX_ENTRIES}"
         )
 
+    # the objects in a level use the other files, so those have to load first
+    entries.sort(key=lambda entry: entry["type"] == "level")
+
     return entries
 
 
