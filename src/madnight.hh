@@ -24,6 +24,7 @@
 #include "mesh/mesh_manager.hh"
 #include "mesh/skeleton/skeleton.hh"
 #include "rand.hh"
+#include "scenes/levelbin_loader.hh"
 #include "sound/mod_sound_manager.hh"
 #include "sound/sound_manager.hh"
 #include "textures/texture_manager.hh"
@@ -61,6 +62,7 @@ class MadnightEngine final : public psyqo::Application {
 	ArchiveHelper m_archiveHelper; // used for loading a single file from an archive
 	MemoryCard m_memoryCardHelper;
 	FontManager m_fontManager; // used for loading fonts and rendering them
+	LevelBinLoader m_levelbinLoader;
 
 	// helpers for various things like controller, collisions, etc.
 	ControllerHelper m_controllerHelper;
