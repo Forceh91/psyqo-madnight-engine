@@ -659,8 +659,8 @@ def register():
     bpy.types.Object.madnight = PointerProperty(type=MadnightObjectSettings)
     bpy.types.Material.madnight_texture = StringProperty(
         name="Texture Name",
-        description="The TIM objects with this material use in the engine, e.g. HALL for TEXTURES/HALL.TIM. "
-                    "Empty takes the name of the image",
+        description="The TIM that objects with this material use, by its name in the engine and not where it is on "
+                    "your disk. HALL is short for TEXTURES/HALL.TIM. Empty takes the name of the image",
     )
     bpy.types.TOPBAR_MT_file_export.append(menu_func_export)
 
