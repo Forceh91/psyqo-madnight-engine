@@ -1,9 +1,14 @@
+#include "core/collision.hh"
 #include "core/object/gameobject.hh"
 #include "core/object/gameobject_manager.hh"
 
 #include "helpers/archive.hh"
 #include <EASTL/span.h>
+#include <psyqo/gte-math.hh>
 #include <third_party/snitch/snitch_all.hpp>
+
+using namespace psyqo::fixed_point_literals;
+using namespace psyqo::trig_literals;
 
 static GameObjectRotation ZeroRotation() { return GameObjectRotation{0, 0, 0}; }
 
@@ -228,4 +233,28 @@ TEST_CASE("Dump clears a previously-set renderable list, not just the pool") {
 	const auto& active = mgr.GetActiveGameObjects();
 	REQUIRE(active.size() == 1);
 	REQUIRE(active[0] == b);
+}
+
+// --- Collision box ---
+
+TEST_CASE("a rotated collision box covers the same place as the object's mesh") {
+	GameObjectManager mgr;
+	Collision collision;
+	CollisionTest result;
+
+	// long and thin, so a box turned the other way misses both ends
+	auto* wall = mgr.CreateGameObject("wall", ZeroPos(), {0.1_pi, 0.2_pi, 0.3_pi});
+	REQUIRE(wall != nullptr);
+	wall->SetCollisionBox({4.0_fp, 0.25_fp, 0.25_fp});
+
+	psyqo::Vec3 end;
+	psyqo::GteMath::matrixVecMul3(wall->rotationMatrix(), {1.8_fp, 0, 0}, &end);
+
+	auto* probe = mgr.CreateGameObject("probe", end, ZeroRotation());
+	REQUIRE(probe != nullptr);
+	probe->SetCollisionBox({0.1_fp, 0.1_fp, 0.1_fp});
+	REQUIRE(collision.IsSATCollision(wall->obb(), probe->obb(), &result));
+
+	probe->SetPosition(end.x, end.y, -end.z);
+	REQUIRE(!collision.IsSATCollision(wall->obb(), probe->obb(), &result));
 }
