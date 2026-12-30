@@ -9,7 +9,9 @@ rwildcard=$(wildcard $1$2) $(foreach d,$(wildcard $1*),$(call rwildcard,$d/,$2))
 SRCS := $(call rwildcard,$(ENGINEDIR)src/,*.cpp)
 SRCS += $(ENGINEDIR)third_party/nugget/modplayer/modplayer.c
 
-EXTRA_DEPS += $(ENGINEDIR)madnight-engine.mk
+EXTRA_DEPS += $(ENGINEDIR)madnight-engine.mk $(ENGINEDIR)face-stack.mk
+
+include $(ENGINEDIR)face-stack.mk
 
 include $(ENGINEDIR)third_party/nugget/psyqo/psyqo.mk
 include $(ENGINEDIR)third_party/nugget/psyqo-paths/psyqo-paths.mk

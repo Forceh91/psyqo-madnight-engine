@@ -97,8 +97,9 @@ class Renderer final {
 	BA m_allocators[2];
 
 	// put the stack on the scratchpad to speed up face processing. subdivision needs more than 712 bytes at -Os
-	// and -O0, so those builds use a stack in RAM instead
-#if defined(__OPTIMIZE_SIZE__) || !defined(__OPTIMIZE__)
+	// and -O0, so those builds use a stack in RAM instead. -Og needs more too, but looks the same as -O1 from here, so
+	// face-stack.mk defines FACE_LOOP_STACK_IN_RAM for it
+#if defined(__OPTIMIZE_SIZE__) || !defined(__OPTIMIZE__) || defined(FACE_LOOP_STACK_IN_RAM)
 	psyqo::Stackful<2048> m_faceLoop;
 #else
 	psyqo::ScratchpadStackful<712>
