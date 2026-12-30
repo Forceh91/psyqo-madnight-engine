@@ -187,7 +187,8 @@ psyqo::Coroutine<> LevelBinLoader::LoadLevel(const eastl::string_view& name) {
 
 				loadedCount++;
 			} else {
-				printf("LEVELBIN: WARNING!! GAME OBJECT LIMIT EXCEEDED, OBJECT %s SKIPPED.\n", objectName);
+				printf("LEVELBIN: WARNING!! GAME OBJECT LIMIT EXCEEDED, OBJECT %.*s SKIPPED.\n",
+					   int(objectName.length()), objectName.data());
 			}
 			break;
 		};
