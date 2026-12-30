@@ -176,6 +176,13 @@ void GameObject::GenerateRotationMatrix(void) {
 	UpdateOBB();
 }
 
+// the directions the box's own x, y and z point in once it is turned, which are the columns of the matrix
+static void SetBoxAxes(const psyqo::Matrix33& rotation, OBB& obb) {
+	obb.axes[0] = {rotation.vs[0].x, rotation.vs[1].x, rotation.vs[2].x};
+	obb.axes[1] = {rotation.vs[0].y, rotation.vs[1].y, rotation.vs[2].y};
+	obb.axes[2] = {rotation.vs[0].z, rotation.vs[1].z, rotation.vs[2].z};
+}
+
 void GameObject::GenerateOBB(void) {
 	if (m_mesh == nullptr) {
 		// printf("GAME OBJECT: [WARNING] You tried to generate an OBB before you had a mesh assigned.\n");
@@ -188,9 +195,7 @@ void GameObject::GenerateOBB(void) {
 	m_obb.center = m_pos + rotatedCentre;
 	m_obb.halfExtents = (m_mesh->collisionBox.max - m_mesh->collisionBox.min) / 2;
 
-	m_obb.axes[0] = m_rotationMatrix.vs[0];
-	m_obb.axes[1] = m_rotationMatrix.vs[1];
-	m_obb.axes[2] = m_rotationMatrix.vs[2];
+	SetBoxAxes(m_rotationMatrix, m_obb);
 }
 
 void GameObject::UpdateOBB(void) {
@@ -205,7 +210,5 @@ void GameObject::UpdateOBB(void) {
 	m_obb.center = m_pos + rotatedCentre;
 
 	// and the new rotation matrix
-	m_obb.axes[0] = m_rotationMatrix.vs[0];
-	m_obb.axes[1] = m_rotationMatrix.vs[1];
-	m_obb.axes[2] = m_rotationMatrix.vs[2];
+	SetBoxAxes(m_rotationMatrix, m_obb);
 }
