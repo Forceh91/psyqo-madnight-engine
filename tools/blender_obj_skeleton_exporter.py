@@ -353,21 +353,24 @@ MAX_LODS = 2  # MAX_LOD_COUNT in src/core/object/gameobject.hh
 class MadnightObjectSettings(bpy.types.PropertyGroup):
     export: BoolProperty(
         name="Export",
-        description="Put this object in the level",
+        description="Put this object in the level. Turn it off for helpers and anything the game creates itself",
         default=True,
     )
     tag: EnumProperty(
         name="Tag",
-        items=[(t, t.replace("_", " ").title(), "", n) for n, t in enumerate(LEVEL_TAGS)]
+        description="Game code can find objects by their tag, with GetGameObjectsWithTag",
+        items=[(t, t.replace("_", " ").title(), "GameObjectTag::" + t, n) for n, t in enumerate(LEVEL_TAGS)]
         + [("NUMBER", "Number", "A tag of your own, as a number", 255)],
         default="NONE",
     )
-    tag_number: IntProperty(name="Tag Number", min=0, max=255)
+    tag_number: IntProperty(name="Tag Number", description="The value of your own tag", min=0, max=255)
     box: EnumProperty(
         name="Box",
-        items=(("none", "From Mesh", "The mesh's own box, or none without a mesh"),
-               ("trigger", "Trigger", "SetAsTrigger, centred on the object's origin"),
-               ("collision", "Collision", "SetCollisionBox")),
+        description="The box this object collides with",
+        items=(("none", "From Mesh", "A solid box around the mesh, or none for an empty"),
+               ("trigger", "Trigger", "Nothing is blocked by it, the game checks when something is inside. "
+                                      "Centred on the object's origin"),
+               ("collision", "Collision", "A solid box of your own size")),
         default="none",
     )
     box_size: FloatVectorProperty(
@@ -376,11 +379,24 @@ class MadnightObjectSettings(bpy.types.PropertyGroup):
                     "the size of the mesh or the empty",
         size=3, min=0.0, default=(0.0, 0.0, 0.0),
     )
-    quick_advanced_fog: BoolProperty(name="Quick Advanced Fog", description="RF_QUICK_ADVANCED_FOG")
-    lod1: PointerProperty(name="LOD 1", type=bpy.types.Object, poll=lambda self, o: o.type == "MESH")
-    lod1_distance: FloatProperty(name="From", description="In Blender units", min=0.0, default=5.0)
-    lod2: PointerProperty(name="LOD 2", type=bpy.types.Object, poll=lambda self, o: o.type == "MESH")
-    lod2_distance: FloatProperty(name="From", description="In Blender units", min=0.0, default=10.0)
+    quick_advanced_fog: BoolProperty(
+        name="Quick Advanced Fog",
+        description="With advanced fog on, covers the object with one see-through quad and doesn't draw it "
+                    "twice. For detailed characters",
+    )
+    lod1: PointerProperty(
+        name="LOD 1", type=bpy.types.Object, poll=lambda self, o: o.type == "MESH",
+        description="A simpler mesh to draw when this object is far away. The object you pick is not placed "
+                    "in the level itself",
+    )
+    lod1_distance: FloatProperty(
+        name="From", description="How far from the camera LOD 1 takes over, in Blender units", min=0.0, default=5.0)
+    lod2: PointerProperty(
+        name="LOD 2", type=bpy.types.Object, poll=lambda self, o: o.type == "MESH",
+        description="An even simpler mesh for further away than LOD 1",
+    )
+    lod2_distance: FloatProperty(
+        name="From", description="How far from the camera LOD 2 takes over, in Blender units", min=0.0, default=10.0)
 
 
 class MadnightMaterialPanel(bpy.types.Panel):
@@ -576,11 +592,12 @@ class LevelExporter:
 
     def export(self, objs):
         lods = {lod for o in self.context.scene.objects for lod in (o.madnight.lod1, o.madnight.lod2) if lod}
+        collision = {o for c in bpy.data.collections if c.name.lower() == "col" for o in c.all_objects}
         entries = []
         for obj in sorted(objs, key=lambda o: o.name):
             if obj.type not in {"MESH", "EMPTY"} or not obj.madnight.export or obj in lods:
                 continue
-            if any(c.name.lower() == "col" for c in obj.users_collection):
+            if obj in collision or obj.name.lower().startswith("col_"):
                 continue  # shapes for blender_colbin.py
             if obj.type == "EMPTY" and obj.instance_type == "COLLECTION":
                 self.warn("%s is a collection instance and was left out, use Object > Apply > Make Instances Real" % obj.name)
@@ -607,11 +624,13 @@ class ExportMadnightLevel(bpy.types.Operator, ExportHelper):
         description="Otherwise every visible object is exported",
         default=False,
     )
-    apply_modifiers: BoolProperty(name="Apply Modifiers", default=True)
+    apply_modifiers: BoolProperty(name="Apply Modifiers", description="Export meshes the way their modifiers "
+                                  "make them look", default=True)
     mesh_folder: StringProperty(name="Mesh Folder", description="Where the meshes go in the archive", default="MODELS/")
     texture_folder: StringProperty(name="Texture Folder", description="Where the textures are in the archive",
                                    default="TEXTURES/")
-    global_scale: FloatProperty(name="Scale", default=1.0, min=0.0001)
+    global_scale: FloatProperty(name="Scale", description="Leave this at 1 unless the other exporters use a "
+                                "different scale too", default=1.0, min=0.0001)
     forward_axis: ExportObjSkel.__annotations__["forward_axis"]
     up_axis: ExportObjSkel.__annotations__["up_axis"]
 

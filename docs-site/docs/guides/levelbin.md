@@ -36,8 +36,8 @@ Place objects as you would in any scene. Each mesh and each empty becomes a game
   itself. It is exported at the size of the object it stands in for.
 - **Empties** are for things without a mesh, such as triggers and spawn points. Set Box to Trigger
   and leave Box Size at 0 to use the size of the empty; the Cube display type shows the real box.
-- **Not exported:** hidden objects, objects with the panel's checkbox off, anything in a collection
-  named `COL`, and collection instances (use Object > Apply > Make Instances Real).
+- **Not exported:** hidden objects, objects with the panel's checkbox off, collision shapes for
+  `blender_colbin.py` (anything in a collection named `COL`, or with a name that starts with `col_`), and collection instances (use Object > Apply > Make Instances Real).
 
 Export to `store.json`. The meshes go next to it in `store_meshes/`. Then convert it all:
 
