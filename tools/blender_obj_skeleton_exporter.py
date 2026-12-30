@@ -376,7 +376,6 @@ class MadnightObjectSettings(bpy.types.PropertyGroup):
                     "the size of the mesh or the empty",
         size=3, min=0.0, default=(0.0, 0.0, 0.0),
     )
-    distance_check: BoolProperty(name="Distance Check", description="RF_DISTANCE_CHECK")
     quick_advanced_fog: BoolProperty(name="Quick Advanced Fog", description="RF_QUICK_ADVANCED_FOG")
     lod1: PointerProperty(name="LOD 1", type=bpy.types.Object, poll=lambda self, o: o.type == "MESH")
     lod1_distance: FloatProperty(name="From", description="In Blender units", min=0.0, default=5.0)
@@ -410,7 +409,6 @@ class MadnightObjectPanel(bpy.types.Panel):
         if settings.box != "none":
             layout.prop(settings, "box_size")
         if context.object.type == "MESH":
-            layout.prop(settings, "distance_check")
             layout.prop(settings, "quick_advanced_fog")
             layout.prop(settings, "lod1")
             if settings.lod1:
@@ -537,10 +535,8 @@ class LevelExporter:
             self.textures[texture] = images[0].size[0]
         entry["mesh"] = self.mesh(obj, bake, texture)
 
-        flags = [name for name, on in (("distance_check", settings.distance_check),
-                                       ("quick_advanced_fog", settings.quick_advanced_fog)) if on]
-        if flags:
-            entry["renderFlags"] = flags
+        if settings.quick_advanced_fog:
+            entry["renderFlags"] = ["quick_advanced_fog"]
 
         # a LOD is the same size as the object it stands in for, whatever its own scale says
         lods = [(settings.lod1, settings.lod1_distance), (settings.lod2, settings.lod2_distance)]
