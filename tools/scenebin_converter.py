@@ -36,6 +36,7 @@ TYPE_MAP = {
     "vag": 5,
 	"texture_extra": 6,
 	"font": 7,
+    "level": 8,
 }
 
 MAX_ARCHIVE_FILE_NAME_LEN = 255  # keep in sync with the C++ constant

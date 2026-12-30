@@ -1,0 +1,109 @@
+---
+title: LEVELBIN Format
+sidebar_position: 6
+---
+
+# LEVELBIN
+
+A list of what is in a level and where: one entry per object, with its mesh, texture, position,
+rotation, tag and collision box. Made from a Blender scene by the level exporter and
+`tools/levelbin_converter.py`.
+
+A LEVELBIN does not contain meshes or textures. It names them, and they have to be loaded before
+the objects are created. Listing both in a [SCENEBIN](scenebin) does that.
+
+## From Blender
+
+Install [`blender_obj_skeleton_exporter.py`](https://github.com/Forceh91/psyqo-madnight-engine/blob/main/tools/blender_obj_skeleton_exporter.py)
+as an add-on. It adds two things: File > Export > Madnight level, and a Madnight panel in the
+Object properties of meshes and empties.
+
+Place objects as you would in any scene. Each mesh and each empty becomes a game object:
+
+| In the engine | Comes from |
+|---|---|
+| Name | The object's name, up to 31 characters. |
+| Position and rotation | The object's origin and rotation. |
+| Mesh | The object's mesh. Objects that share a mesh (Alt+D) share one meshbin. |
+| Texture | The image file name of the first Image Texture node in its material: `atlas.png` becomes `TEXTURES/ATLAS.TIM`. |
+| Tag, box, render flags, LODs | The Madnight panel. |
+
+- **Scale goes in the mesh.** A game object has no scale, so a mesh used at two sizes becomes two
+  meshbins.
+- **One texture per object.** A mesh with more materials only gets its first texture, and the
+  exporter warns about it. `blender_split_mesh.py` splits a mesh by material.
+- **LODs** are other objects in the scene. An object picked as a LOD is not placed in the level
+  itself, and is exported at the size of the object it stands in for.
+- **Empties** are for things without a mesh, such as triggers and spawn points. Set Box to Trigger
+  and leave Box Size at 0 to use the size of the empty; the Cube display type shows the real box.
+- **Not exported:** hidden objects, objects with the panel's checkbox off, anything in a collection
+  named `COL`, and collection instances (use Object > Apply > Make Instances Real).
+
+Export to `store.json`. The meshes go next to it in `store_meshes/`. Then convert it all:
+
+```bash
+python3 madnight_engine/tools/levelbin_converter.py store.json LEVELS/STORE.LVL --asset-root assets/
+```
+
+That writes the level and every mesh into `assets/`, and prints the lines to put in the scenebin.
+Texture placement stays in the scenebin, so exporting the level again does not touch it. A mesh
+keeps its name from one export to the next.
+
+| Option | |
+|---|---|
+| `--texture-size N` | The size of the TIMs, when it is not the size of the images in Blender. |
+| `--no-meshes` | Only write the level, for when objects moved but no mesh changed. |
+
+## Binary layout
+
+Every multi-byte field is little-endian. A string is a `uint8_t` length followed by that many
+characters, with no terminator. Because of them, the numbers in an entry are not aligned.
+
+| Field | Type | Bytes | Notes |
+|---|---|---|---|
+| magic | char[8] | 8 | `LEVELBIN`, no terminator. |
+| version | uint8_t | 1 | `1`. |
+| unused | uint8_t | 1 | `0`. |
+| count | uint16_t | 2 | Number of entries, of every type. |
+
+Then `count` entries, each starting with:
+
+| Field | Type | Bytes | Notes |
+|---|---|---|---|
+| type | uint8_t | 1 | See below. |
+| unused | uint8_t | 1 | `0`. |
+| size | uint16_t | 2 | Bytes in this entry after this field. |
+
+Always go to the next entry with `size`. It is what lets a loader skip a type it does not know, or
+fields added to the end of one it does.
+
+| Type | Entry |
+|---|---|
+| 0 | Game object |
+| 1 | Reserved for point lights |
+| 2 | Reserved for particle emitters |
+
+### Game object
+
+| Field | Type | Bytes | Notes |
+|---|---|---|---|
+| position | int32_t[3] | 12 | Raw values of a `psyqo::Vec3`. |
+| rotation | int16_t[3] | 6 | Raw values of a `GameObjectRotation`, from `-1.0_pi` up to `1.0_pi`. |
+| renderFlags | uint16_t | 2 | Bit n is set when `RenderFlags` n is. |
+| tag | uint8_t | 1 | A `GameObjectTag`. |
+| boxType | uint8_t | 1 | `0` none, `1` for `SetAsTrigger`, `2` for `SetCollisionBox`. |
+| boxSize | int32_t[3] | 12 | Full size, raw. All 0 when `boxType` is 0. |
+| lodCount | uint8_t | 1 | 0-2. |
+| name | string | | |
+| mesh | string | | Archive path. Length 0 means no mesh. |
+| texture | string | | Archive path. Length 0 means no texture. |
+
+Then `lodCount` times:
+
+| Field | Type | Bytes | Notes |
+|---|---|---|---|
+| minDistance | int32_t | 4 | Raw. |
+| mesh | string | | Archive path. |
+
+`SetMesh` clears the LODs and replaces the collision box, so call it before `SetLOD`,
+`SetAsTrigger` and `SetCollisionBox`.

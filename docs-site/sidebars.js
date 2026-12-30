@@ -26,6 +26,7 @@ const sidebars = {
         'guides/animbin',
         'guides/fontbin',
         'guides/scenebin',
+        'guides/levelbin',
       ],
     },
     {

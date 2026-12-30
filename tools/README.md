@@ -32,6 +32,16 @@ To export the pieces, select the `<object>_split` collections in the outliner (o
 blender -b level.blend --python madnight_engine/tools/blender_split_mesh.py -- --cell 4 --save level_split.blend
 ```
 
+### Exporting a level
+
+File > Export > Madnight level, in the same add-on as the OBJ+SKEL exporter, writes each mesh once plus a list of where every object stands. [./levelbin_converter.py] turns that into a LEVELBIN and its meshbins:
+
+```
+python3 madnight_engine/tools/levelbin_converter.py store.json LEVELS/STORE.LVL --asset-root assets/
+```
+
+How to set the scene up, and the format, are in [docs-site/docs/guides/levelbin.md](../docs-site/docs/guides/levelbin.md).
+
 ## Textures
 
 Create a texture in GIMP and export as jpg/png (256x256 max), make sure its a square. After exporting use a tool like Imagemagick to conmvert it into something the PSX will understand.
