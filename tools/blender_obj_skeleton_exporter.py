@@ -1,6 +1,6 @@
 bl_info = {
     "name": "Export OBJ+SKEL (.objskel)",
-    "author": "Madnight & ChatGPT",
+    "author": "Madnight & Rix",
     "version": (1, 3),
     "blender": (3, 0, 0),
     "location": "File > Export > OBJ+SKEL, File > Export > Madnight level",
