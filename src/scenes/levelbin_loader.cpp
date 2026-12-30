@@ -1,3 +1,8 @@
+/*
+ * Copyright (C) 2025-2026 Matt Hadden / Madnight Games
+ *
+ * SPDX-License-Identifier: LGPL-2.1-or-later
+ */
 #include "levelbin_loader.hh"
 #include "../core/object/gameobject.hh"
 #include "../madnight.hh"
@@ -35,7 +40,7 @@ psyqo::Coroutine<> LevelBinLoader::LoadLevel(const eastl::string_view& name) {
 
 	// header validation
 	__builtin_memcpy(&level.header, data, sizeof(LevelBinHeader));
-	if (eastl::string_view(level.header.magic, sizeof(LEVELBIN_MAGIC)) != LEVELBIN_MAGIC) {
+	if (eastl::string_view(level.header.magic, LEVELBIN_MAGIC.length()) != LEVELBIN_MAGIC) {
 		printf("LEVELBIN: Invalid magic, aborting load.\n");
 		buffer.clear();
 		co_return;
@@ -55,6 +60,7 @@ psyqo::Coroutine<> LevelBinLoader::LoadLevel(const eastl::string_view& name) {
 
 	ptr += sizeof(LevelBinHeader);
 
+	uint16_t loadedCount = 0;
 	// header verified, now we can load the rest of the file
 	for (auto i = 0; i < level.header.count; i++) {
 		// the type and size come first, with some unused padding in-between
@@ -115,7 +121,6 @@ psyqo::Coroutine<> LevelBinLoader::LoadLevel(const eastl::string_view& name) {
 
 			// lod count (loaded later)
 			uint8_t lodCount = *ptr++;
-			printf("lod count=%d\n", lodCount);
 
 			// game object name
 			uint8_t nameLen = *ptr++;
@@ -179,6 +184,10 @@ psyqo::Coroutine<> LevelBinLoader::LoadLevel(const eastl::string_view& name) {
 				} else if (boxType == 2) {
 					object->SetCollisionBox(boxSize);
 				}
+
+				loadedCount++;
+			} else {
+				printf("LEVELBIN: WARNING!! GAME OBJECT LIMIT EXCEEDED, OBJECT %s SKIPPED.\n", objectName);
 			}
 			break;
 		};
@@ -192,5 +201,5 @@ psyqo::Coroutine<> LevelBinLoader::LoadLevel(const eastl::string_view& name) {
 	}
 
 	buffer.clear();
-	printf("LEVELBIN: Successfully loaded %d level objects.\n", level.header.count);
+	printf("LEVELBIN: Successfully loaded %d level objects.\n", loadedCount);
 };
