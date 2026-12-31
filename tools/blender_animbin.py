@@ -15,6 +15,7 @@ from bpy_extras.io_utils import ExportHelper, axis_conversion
 from bpy.props import StringProperty, IntProperty, EnumProperty, BoolProperty
 
 FP12_SCALE = 4096
+SHORT_ANIMATION = 30  # frames, up to this many all get a key
 
 # Go from Blender's coordinate system into PS1's coordinate system, the same way the OBJ+SKEL
 # exporter does for the mesh
@@ -99,12 +100,13 @@ def bake_action(armature, action, start_frame, end_frame):
 # Write a single animation block into the file
 # ------------------------------------------------------------
 def key_frames(start_frame, end_frame, max_keys=None):
-    # the frames that get a key. The engine fills in what is between two keys, so an animation with more
-    # frames than a track can hold gets them further apart, always with one on the last frame
+    # the frames that get a key. With max_keys, an animation of more than 30 frames gets one on every 2nd
+    # frame to save memory, or fewer still if that goes over it. The engine fills in what is between two
+    # keys, and there is always one on the last frame
     count = end_frame - start_frame + 1
-    if not max_keys or count <= max_keys:
+    if not max_keys or count <= SHORT_ANIMATION:
         return list(range(start_frame, end_frame + 1))
-    step = -(-(count - 1) // (max_keys - 1))
+    step = max(2, -(-(count - 1) // (max_keys - 1)))
     return list(range(start_frame, end_frame, step)) + [end_frame]
 
 

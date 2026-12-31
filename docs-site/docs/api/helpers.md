@@ -52,7 +52,7 @@ eastl::vector<LoadQueue> queue = {
 };
 ```
 
-This is how `src/game.cpp` does it. The type is one of `OBJECT`, `TEXTURE`, `MOD_FILE`, `ANIMATION`, `COLBIN`, `VAG`, `TEXTURE_EXTRA`, `FONT` or `SCENE`. `x`, `y`, `clutX` and `clutY` only matter for textures and [fonts](./fonts#where-it-goes-in-vram), and `flags` only for `TEXTURE_EXTRA` (it is passed on as the texture's user flags).
+This is how `src/game.cpp` does it. The type is one of `OBJECT`, `TEXTURE`, `MOD_FILE`, `ANIMATION`, `COLBIN`, `VAG`, `TEXTURE_EXTRA`, `FONT`, `LEVEL`, `ANIMATION_KEEP` or `SCENE`. `x`, `y`, `clutX` and `clutY` only matter for textures and [fonts](./fonts#where-it-goes-in-vram), and `flags` only for `TEXTURE_EXTRA` (it is passed on as the texture's user flags).
 
 An entry with type `SCENE` names a [SCENEBIN manifest](../guides/scenebin), which expands into more entries when it is reached. That is the usual way to load a whole level with one line:
 

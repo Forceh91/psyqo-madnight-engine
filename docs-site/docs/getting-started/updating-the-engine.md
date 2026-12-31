@@ -22,6 +22,15 @@ Do not skip the `git submodule update`. Most releases need the nugget version th
 
 Then work through the section below for each version you are moving past. The [releases page](https://github.com/Forceh91/psyqo-madnight-engine/releases) has the full list of changes.
 
+## v2.3.1 to v2.4.0
+
+Animations take less memory and you can have a lot more of them. Your files work as they are. Check this if you load a new animation file while the game is running:
+
+- Call `GetAnimationFromName` again after loading a file. An `Animation *` from before used to point into the new file, and now it points at memory that was freed.
+- A skeleton that was playing a clip from the old file stops. Call `SetAnimation` again.
+
+See [keeping a file loaded](../api/mesh-and-animation#keeping-a-file-loaded) for the clips you need in every level.
+
 ## v1.1.0 to v2.0.0
 
 The engine draws all its text with its own [fonts](../api/fonts) now, and `LoadFileType` is an `enum class`. For most games that means a few compile errors, then a look at every screen with text on it.

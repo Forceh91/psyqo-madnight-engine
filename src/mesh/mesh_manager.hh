@@ -89,4 +89,7 @@ class MeshManager final {
 	// this is a dangerous function as it wont check if anything is used
 	void Dump(void);
 	void FreeLoadedMesh(LoadedMeshBin* mesh);
+
+	// every slot, whether there's a mesh in it or not
+	const constexpr LoadedMeshBin* GetMeshes(void) const { return m_pool.Entries(); }
 };

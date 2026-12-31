@@ -48,10 +48,11 @@ def archive_name(text, fallback):
     return re.sub(r"[^A-Za-z0-9]+", "_", text).strip("_").upper() or fallback
 
 
-# keep in sync with src/animation/animation.hh
-MAX_ANIMATIONS = 5
-MAX_TRACKS = 50
-MAX_KEYS = 30
+# keep in sync with src/animation/animation.hh and MAX_BONES in src/mesh/skeleton/skeleton.hh
+MAX_ANIMATIONS = 32
+MAX_KEYS = 120
+KEY_BYTES = 12  # in the engine's memory
+MAX_BONES = 15
 MAX_NAME_LENGTH = 31  # of an animation and of an object
 
 
@@ -404,15 +405,21 @@ def clip_frames(action):
     return int(start), max(int(end), int(start))
 
 
+def deform_bones(arm):
+    return sum(b.bone.use_deform for b in arm.pose.bones)
+
+
+def clips_size(clips):
+    # about how much of the engine's memory they take, in KB
+    keys = sum(deform_bones(arm) * len(animbin.key_frames(*clip_frames(action), MAX_KEYS)) for arm, action in clips)
+    return keys * KEY_BYTES / 1024
+
+
 def clip_problems(clips):
     # the engine doesn't load any of a file that goes over one of these
     problems = []
     if len(clips) > MAX_ANIMATIONS:
-        problems.append("%d animations are ticked, and the engine can have %d at a time" % (len(clips), MAX_ANIMATIONS))
-    for arm in dict.fromkeys(arm for arm, _ in clips):
-        bones = sum(b.bone.use_deform for b in arm.pose.bones)
-        if bones > MAX_TRACKS:
-            problems.append("%s has %d bones that deform, the most is %d" % (arm.name, bones, MAX_TRACKS))
+        problems.append("%d animations are ticked, and a file can have %d" % (len(clips), MAX_ANIMATIONS))
     for _, action in clips:
         if len(action.name) > MAX_NAME_LENGTH or not action.name.isascii():
             problems.append("%s: the name of an animation is at most %d plain letters" % (action.name, MAX_NAME_LENGTH))
@@ -426,8 +433,8 @@ def check_clips(clips):
 
 
 def write_animations(context, assets, clips):
-    # one file for all of them, because the engine has room for one. An object's own position and rotation
-    # aren't in its mesh, so they can't be in its bones either
+    # one file for all of them, because the next level's file replaces it. An object's own position and
+    # rotation aren't in its mesh, so they can't be in its bones either
     name = "ANIMS/%s.AB" % level_name(context)
     (assets / "ANIMS").mkdir(parents=True, exist_ok=True)
     placements = {}
@@ -869,9 +876,16 @@ class MADNIGHT_PT_object(MadnightStep, bpy.types.Panel):
 
     @staticmethod
     def problems(context):
-        return ["%s: the name of an object is at most %d plain letters" % (o.name, MAX_NAME_LENGTH)
-                for o in listed_objects(context)
-                if o.madnight.export and (len(o.name) > MAX_NAME_LENGTH or not o.name.isascii())]
+        problems = []
+        for obj in listed_objects(context):
+            if not obj.madnight.export:
+                continue
+            if len(obj.name) > MAX_NAME_LENGTH or not obj.name.isascii():
+                problems.append("%s: the name of an object is at most %d plain letters" % (obj.name, MAX_NAME_LENGTH))
+            arm = obj.find_armature()
+            if arm and deform_bones(arm) > MAX_BONES:
+                problems.append("%s has %d bones that deform, a mesh can have %d" % (obj.name, deform_bones(arm), MAX_BONES))
+        return problems
 
     @classmethod
     def done(cls, context):
@@ -970,8 +984,11 @@ class MADNIGHT_PT_animations(MadnightStep, bpy.types.Panel):
                 right = row.row()
                 right.alignment = "RIGHT"
                 right.label(text="%d frames" % (end - start + 1))
-        for problem in clip_problems(ticked_clips(context)):
+        clips = ticked_clips(context)
+        for problem in clip_problems(clips):
             note(context, layout, problem, "ERROR")
+        if clips:
+            note(context, layout, "About %d KB of memory in the game" % max(1, round(clips_size(clips))))
         layout.operator(MADNIGHT_OT_export_animations.bl_idname, icon="ARMATURE_DATA")
 
 

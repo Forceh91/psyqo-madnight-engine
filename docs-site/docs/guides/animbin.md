@@ -80,23 +80,33 @@ Non-looping clips clamp and hold on the last frame rather than stopping.
 
 ## Capacity limits
 
-These are the fixed array sizes in `src/animation/animation.hh`.
+A file only takes the memory for what's in it, so these limits in `src/animation/animation.hh` are there to
+catch broken files.
 
 | Constant | Value | Bounds |
 |---|---|---|
-| `MAX_ANIMATIONS` | 5 | animations per file |
+| `MAX_ANIMATIONS` | 32 | animations per file |
 | `MAX_TRACKS` | 50 | tracks per animation |
-| `MAX_KEYS` | 30 | keys per track |
+| `MAX_KEYS` | 120 | keys per track |
 | `MAX_MARKERS` | 5 | markers per animation |
 
-The engine keeps one ANIMBIN at a time, and loading another replaces it. So the
-[Blender add-on](overview#from-blender) puts all of a level's animations in one file. It warns you when
-they go over a limit, and gives an animation of more than 30 frames a key every 2nd frame, or fewer,
-so that it fits.
+A mesh can have 15 bones, so there's no use for more tracks than that.
 
-`blender_animbin.py` by itself only clamps against `MAX_KEYS` in `ALL` export mode. `ACTIVE`
-takes whatever frame range you give it, and nothing clamps the track count against the
-number of deform bones in your rig. Check your counts before exporting.
+## Memory
+
+A key is 12 bytes, and nearly everything a file takes is keys. An animation of 30 frames for 15 bones has
+30 x 15 keys, which is about 5.4 KB. A track is another 8 bytes and an animation 72.
+
+To save memory:
+
+- **Use fewer keys.** The engine fills in what's between two keys. The [Blender add-on](overview#from-blender)
+  puts one on every 2nd frame of an animation with more than 30 frames, and tells you how much memory they take.
+- **Use fewer bones.** Every bone that deforms gets a track, even if it doesn't move.
+- **Load only what the level needs.** Put what's in every level, such as the player, in a file of its own and
+  [keep it loaded](../api/mesh-and-animation#keeping-a-file-loaded).
+
+`blender_animbin.py` by itself puts a key on every frame. In `ALL` mode it only takes the first 30 frames of
+each animation, and `ACTIVE` takes the frames you give it.
 
 ## Caveats
 
@@ -105,6 +115,7 @@ number of deform bones in your rig. Check your counts before exporting.
   `// TODO: translation`. The exporter never emits one either: it bakes
   `channel_types={'ROTATION'}` and writes `keyType = 0` for every key. Animation is
   rotation-only in practice.
+- **A translation key only has 2 bytes for each number in memory**, which is up to `256.0_ws` each way.
 - **Markers are parsed and never emitted.** The exporter hardcodes `numMarkers` to 0 and has
   no marker-writing code.
 - **`Track.type` and `version` are both dead.** Written, parsed, never consulted.

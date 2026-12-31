@@ -199,6 +199,11 @@ void SkeletonController::PlayAnimation(Skeleton* skeleton, uint32_t deltaTime) {
 	for (int32_t i = 0; i < animation->numTracks; i++) {
 		const auto& track = animation->tracks[i];
 
+		// an animation made for a skeleton with more bones than this one
+		if (track.jointId >= skeleton->numBones || track.numKeys == 0) {
+			continue;
+		}
+
 		// placeholder prev/next key
 		const Key* prev = &track.keys[0];
 		const Key* next = &track.keys[0];
