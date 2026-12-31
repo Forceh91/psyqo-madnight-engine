@@ -196,7 +196,10 @@ AnimationBin* ReadAnimationBin(const uint8_t* data, size_t size) {
 psyqo::Coroutine<> AnimationManager::LoadAnimation(const eastl::string_view& animationsFile, bool keep) {
 	auto nameHash = HashName(animationsFile);
 	if (auto* loaded = FindFile(nameHash)) {
-		loaded->keep |= keep;
+		// already in memory. a file that's kept stays that way, even if it's asked for without `keep` later
+		if (keep) {
+			loaded->keep = true;
+		}
 		co_return;
 	}
 
