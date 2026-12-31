@@ -14,6 +14,8 @@ the objects are created. Listing both in a [SCENEBIN](scenebin) does that.
 
 ## From Blender
 
+The Madnight tab of the [Blender add-on](overview#from-blender) makes a level and everything in it with one button. This is how to do it with the scripts, and what goes in it is the same for both.
+
 Install [`blender_obj_skeleton_exporter.py`](https://github.com/Forceh91/psyqo-madnight-engine/blob/main/tools/blender_obj_skeleton_exporter.py)
 as an add-on. It adds File > Export > Madnight level, a Madnight panel in the Object properties of
 meshes and empties, and another in the Material properties for the texture.

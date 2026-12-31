@@ -89,8 +89,13 @@ These are the fixed array sizes in `src/animation/animation.hh`.
 | `MAX_KEYS` | 30 | keys per track |
 | `MAX_MARKERS` | 5 | markers per animation |
 
-The exporter only clamps against `MAX_KEYS` in `ALL` export mode. `ACTIVE` and `SELECTED`
-take whatever frame range you give them, and nothing clamps the track count against the
+The engine keeps one ANIMBIN at a time, and loading another replaces it. So the
+[Blender add-on](overview#from-blender) puts all of a level's animations in one file. It warns you when
+they go over a limit, and gives an animation of more than 30 frames a key every 2nd frame, or fewer,
+so that it fits.
+
+`blender_animbin.py` by itself only clamps against `MAX_KEYS` in `ALL` export mode. `ACTIVE`
+takes whatever frame range you give it, and nothing clamps the track count against the
 number of deform bones in your rig. Check your counts before exporting.
 
 ## Caveats

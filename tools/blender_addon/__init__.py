@@ -23,7 +23,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import bpy
-from bpy.props import BoolProperty, EnumProperty, IntProperty, PointerProperty, StringProperty
+from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, PointerProperty, StringProperty
 
 from . import blender_animbin as animbin
 from . import blender_colbin as colbin
@@ -102,6 +102,16 @@ class MadnightSceneSettings(bpy.types.PropertyGroup):
     level_meshes: BoolProperty(
         name="Export Meshes",
         description="Turn this off for a faster export when objects moved but no mesh changed",
+        default=True,
+    )
+    split_size: FloatProperty(
+        name="Chunk Size",
+        description="Width of each square chunk in Blender units. 0 picks one from the size of the meshes",
+        default=0.0, min=0.0,
+    )
+    split_facing: BoolProperty(
+        name="By Facing",
+        description="Split each chunk into its floor, its ceiling and its walls, so each piece is lit from its own side",
         default=True,
     )
     object_index: IntProperty(get=active_object_index, set=pick_object, options={"HIDDEN"})
@@ -532,6 +542,103 @@ class MADNIGHT_OT_export_animations(MadnightExport, bpy.types.Operator):
         return "%s written" % name
 
 
+def split_meshes(context):
+    # mesh -> the pieces it was split into
+    found = {}
+    for collection in bpy.data.collections:
+        obj = bpy.data.objects.get(collection.name.removesuffix("_split")) if collection.name.endswith("_split") else None
+        if obj and obj.type == "MESH" and collection.objects and obj.name in context.scene.objects:
+            found[obj] = list(collection.objects)
+    return found
+
+
+def meshes_to_split(context):
+    # mesh -> why it can't go in the level in one piece
+    max_faces = splitter.engine_limits()[0] - 1
+    found = {}
+    for obj, used in level_meshes(context).items():
+        if obj.find_armature():
+            continue
+        textures = len({texture[0] for texture in used.values() if texture})
+        if len(obj.data.polygons) > max_faces:
+            found[obj] = "has %d faces, a mesh can have %d" % (len(obj.data.polygons), max_faces)
+        elif textures > 1:
+            found[obj] = "has %d textures, an object can have one" % textures
+    return found
+
+
+def meshes_chosen(context):
+    # what the split button splits: the selected meshes, or else the ones that need it
+    if any(o.type == "MESH" for o in context.selected_objects):
+        return [o for o in splitter.meshes_in_scope(context) if not o.find_armature()]
+    return list(meshes_to_split(context))
+
+
+class MADNIGHT_OT_split(bpy.types.Operator):
+    """Cut the selected meshes into pieces, or with none selected the ones that have to be. The mesh itself is kept, hidden"""
+    bl_idname = "madnight.split"
+    bl_label = "Split"
+    bl_options = {"REGISTER", "UNDO"}
+
+    target: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
+
+    @classmethod
+    def description(cls, context, properties):
+        return "Split it again, with the settings below" if properties.target else cls.__doc__
+
+    @classmethod
+    def poll(cls, context):
+        # the buttons on the meshes that were split use this too
+        if context.mode != "OBJECT" or not (meshes_chosen(context) or split_meshes(context)):
+            cls.poll_message_set("Select the meshes to split")
+            return False
+        return True
+
+    def execute(self, context):
+        settings = context.scene.madnight
+        objs = [bpy.data.objects[self.target]] if self.target else meshes_chosen(context)
+        if not objs:
+            self.report({"WARNING"}, "Select the meshes to split")
+            return {"CANCELLED"}
+        lines = []
+        made = splitter.split_objects(context, objs, settings.split_size, None, settings.split_facing, log=lines.append)
+        print("\n".join(lines))
+        for line in lines:
+            kind, _, text = line.partition(": ")
+            if kind in {"ERROR", "WARNING"}:
+                self.report({kind}, text)
+        self.report({"INFO"}, "%d pieces" % len(made))
+        return {"FINISHED"}
+
+
+class MADNIGHT_OT_unsplit(bpy.types.Operator):
+    """Delete the pieces and show the mesh again"""
+    bl_idname = "madnight.unsplit"
+    bl_label = "Put Back Together"
+    bl_options = {"REGISTER", "UNDO"}
+
+    target: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
+
+    @classmethod
+    def poll(cls, context):
+        return context.mode == "OBJECT"
+
+    def execute(self, context):
+        obj = bpy.data.objects.get(self.target)
+        pieces = split_meshes(context).get(obj)
+        if not pieces:
+            return {"CANCELLED"}
+        for piece in pieces:
+            mesh = piece.data
+            bpy.data.objects.remove(piece)
+            if mesh and mesh.users == 0:
+                bpy.data.meshes.remove(mesh)
+        bpy.data.collections.remove(bpy.data.collections[obj.name + "_split"])
+        obj.hide_set(False)
+        obj.hide_render = False
+        return {"FINISHED"}
+
+
 class MADNIGHT_OT_next_object(bpy.types.Operator):
     bl_idname = "madnight.next_object"
     bl_label = "Next Object"
@@ -694,27 +801,42 @@ class MADNIGHT_PT_textures(MadnightStep, bpy.types.Panel):
 class MADNIGHT_PT_split(MadnightStep, bpy.types.Panel):
     bl_label = "3. Split"
 
-    @staticmethod
-    def too_many(context):
-        # an object in the engine has one texture
-        return [o.name for o, used in level_meshes(context).items() if len({t[0] for t in used.values() if t}) > 1]
-
     @classmethod
     def done(cls, context):
-        return not cls.too_many(context) if level_meshes(context) else None
+        return not meshes_to_split(context) if level_meshes(context) else None
 
     def draw(self, context):
+        settings = context.scene.madnight
         layout = self.layout
-        names = self.too_many(context)
-        if names:
-            note(context, layout, "%s more than one texture, and an object can only have one. Split %s"
-                 % (names[0] + " has" if len(names) == 1 else "%d objects have" % len(names),
-                    "it" if len(names) == 1 else "them"), "ERROR")
-        else:
-            note(context, layout, "Only for big meshes, such as a whole room")
-        selected = any(o.type == "MESH" for o in context.selected_objects)
-        layout.operator(splitter.OBJECT_OT_madnight_split_mesh.bl_idname,
-                        text="Split Selected..." if selected else "Split Everything...", icon="MOD_EXPLODE")
+        needed = meshes_to_split(context)
+        for obj, why in needed.items():
+            note(context, layout, "%s %s" % (obj.name, why), "ERROR")
+        done = split_meshes(context)
+        if done:
+            column = layout.box().column(align=True)
+            for obj, pieces in done.items():
+                row = column.row(align=True)
+                row.label(text=obj.name, icon="MOD_EXPLODE")
+                right = row.row(align=True)
+                right.alignment = "RIGHT"
+                right.label(text="%d pieces" % len(pieces))
+                right.operator(MADNIGHT_OT_split.bl_idname, text="", icon="FILE_REFRESH").target = obj.name
+                right.operator(MADNIGHT_OT_unsplit.bl_idname, text="", icon="LOOP_BACK").target = obj.name
+        if not needed:
+            note(context, layout, "Nothing else has to be split" if done else
+                 "Nothing has to be split. A big mesh is lit better in pieces, select it to split it")
+
+        options = layout.column()
+        options.use_property_split = True
+        options.use_property_decorate = False
+        options.prop(settings, "split_size", text="Chunk Size" if settings.split_size else "Automatic Size")
+        options.prop(settings, "split_facing")
+        chosen = meshes_chosen(context)
+        row = layout.row()
+        row.enabled = bool(chosen)
+        row.operator(MADNIGHT_OT_split.bl_idname, icon="MOD_EXPLODE",
+                     text="Select a Mesh to Split" if not chosen else "Split " + chosen[0].name if len(chosen) == 1
+                     else "Split %d Meshes" % len(chosen)).target = ""
 
 
 class MADNIGHT_UL_objects(bpy.types.UIList):
@@ -918,6 +1040,8 @@ CLASSES = (
     MADNIGHT_OT_export_meshes,
     MADNIGHT_OT_export_collision,
     MADNIGHT_OT_export_animations,
+    MADNIGHT_OT_split,
+    MADNIGHT_OT_unsplit,
     MADNIGHT_OT_next_object,
     MADNIGHT_OT_copy_settings,
     MADNIGHT_UL_objects,
