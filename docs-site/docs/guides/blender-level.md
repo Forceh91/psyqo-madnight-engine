@@ -1,0 +1,177 @@
+---
+title: "A Level from Blender, Step by Step"
+sidebar_position: 2
+---
+
+# A Level from Blender, Step by Step
+
+This builds a small storeroom in Blender and gets it running in the engine: walls and crates you can't walk through, an exit, and a worker who waves at you.
+
+![The finished storeroom in the engine](./img/level-game.png)
+
+You need Blender 4.2 or later, and Python to make the textures and build the game.
+
+## Install the add-on
+
+1. Download `madnight_blender.zip` from the [latest release](https://github.com/Forceh91/psyqo-madnight-engine/releases/latest). Don't unzip it.
+2. In Blender, go to Edit > Preferences > Add-ons, open the menu in the top right corner, and pick Install from Disk.
+3. Close the preferences and press N in the 3D view. There is a Madnight tab on the side.
+
+To update it later, install the new zip over it.
+
+## Model the scene
+
+![The storeroom in Blender, with the Madnight tab open](./img/level-scene.png)
+
+Model it any way you like. A few things matter to the engine:
+
+- **Size:** 1 Blender unit is 2 metres. The storeroom is 8 by 6 units and the worker is just under 1 unit tall.
+- **Textures:** give each material an Image Texture node. Images are square and at most 256 pixels wide, and a texture can't repeat across a face. Cut a wall into squares, and let each square show the whole image.
+- **Faces:** the engine only draws the front of a face, so make the walls of a room face inwards. Turn on Backface Culling in the viewport shading menu to see what you'll get.
+- **Copies:** duplicate crates with Alt+D and not Shift+D. The copies then share one mesh, so it's stored and loaded once.
+- **Names:** an object keeps its name in the engine, up to 31 characters. That's how your code finds it.
+
+An animated character is a mesh with an armature. Each vertex follows one bone, the one with the most weight.
+
+:::caution
+Blender doesn't save an action that nothing uses. If a character has more than one, turn on the shield next to the name of each in the Action Editor, or the others are gone the next time you open the file.
+:::
+
+## Make the textures
+
+The engine loads TIM files, and each needs its own place in video memory. The [TIM tool](https://tools.psx.dev/timweb/) lets you drag them into place and export them. Or use the script, with the place of the image after `-x` and `-y`, and the place of its colours after `-c` and `-d`:
+
+```bash
+python3 madnight_engine/tools/tim_creator.py brick.png -o assets/TEXTURES/BRICK.TIM --quantize 16 -x 336 -y 0 -c 16 -d 240
+```
+
+The storeroom has five images of 64 by 64 pixels with 16 colours. An image like that is 16 wide in video memory, so they fit side by side:
+
+| Image | `-x` | `-y` | `-c` | `-d` |
+|---|---|---|---|---|
+| `FLOOR.TIM` | 320 | 0 | 0 | 240 |
+| `BRICK.TIM` | 336 | 0 | 16 | 240 |
+| `CRATE.TIM` | 352 | 0 | 32 | 240 |
+| `DOOR.TIM` | 368 | 0 | 48 | 240 |
+| `WORKER.TIM` | 384 | 0 | 64 | 240 |
+
+If the script says the image has too many colours, reduce them first, see [Textures](overview#textures). [Placing textures in VRAM](../api/textures#placing-textures-in-vram) has the rules for bigger ones.
+
+Put them in a `TEXTURES` folder inside your game's assets folder.
+
+## Go through the steps
+
+The tab goes from top to bottom. A step has a tick when there is nothing left to do, and a warning when something needs fixing. You can go back to any of them, in any order.
+
+### 1. Assets Folder
+
+Pick the folder your game's files are in. Everything is written into it.
+
+If you build your disc from a `toc.json`, pick that too, and new files get added to it. `make_image.py` and the templates pack the whole folder, so leave it empty for those.
+
+### 2. Textures
+
+![The textures step, with one texture it can't find](./img/level-textures.png)
+
+This lists every material in the scene and the texture it will use. Without a name of your own, that's the name of the image: `brick.png` becomes `TEXTURES/BRICK.TIM`.
+
+You can type another name. It's the name in the engine, so `DOOR`, and not where the file is on your computer. Here there's a typo in one, so it isn't found.
+
+It also warns you when two textures are in the same place in video memory.
+
+### 3. Split
+
+![The split step, before and after splitting the room](./img/level-split.png)
+
+An object has one texture and at most 999 faces, and lights treat it as a whole. The room has two textures, so it has to be split. Press Split and it's cut into pieces.
+
+- To split something that doesn't need it, for better lighting, select it first.
+- The pieces all have their origin in the same place. That's right, the room's own shape puts them where they belong.
+- The room itself is still there, hidden. To change it, press the arrow next to it to put it back together, edit it, and split it again.
+
+### 4. Objects
+
+![The objects step, with the exit set up as a trigger](./img/level-objects.png)
+
+Go through your objects with Next, and set what each is for. Most can stay as they are.
+
+The storeroom has an empty called `exit` in front of the door, shown as a cube. With Box set to Trigger, nothing is stopped by it, and your game can check when the player is inside. The tag lets your code find it. With Box Size at 0, the trigger is as big as the empty.
+
+Untick an object to leave it out of the level. These are always left out:
+
+- hidden objects.
+- anything in a collection called `COL`, or with a name that starts with `col_`. They're shapes for the collision.
+- a mesh picked as another object's LOD. It's exported with that object.
+
+### 5. Collision and 6. Animations
+
+![The collision and animations steps](./img/level-animations.png)
+
+Both are made when you export, so there's often nothing to do here.
+
+Collision comes from the meshes in the level, without the triggers and the characters. To make the shapes yourself, put them in a collection called `COL`. See [COLBIN](colbin) for the options.
+
+Untick the animations you don't need. The engine can have 5 at a time, for all characters together.
+
+### 7. Export
+
+![The export step after exporting](./img/level-export.png)
+
+Give the level a name and press Export Level. Your assets folder now has:
+
+| File | What it is |
+|---|---|
+| `STOREROOM.SCN` | the list of everything below, and the only one you load yourself |
+| `LEVELS/STOREROOM.LVL` | where every object stands |
+| `MODELS/*.MB` | the meshes |
+| `COLBIN/STOREROOM.CB` | the collision |
+| `ANIMS/STOREROOM.AB` | the animations |
+
+When you change something, press Export Level again. If you only moved things, untick Export Meshes and it's a lot faster.
+
+## Load it in your game
+
+The quickest start is the [game object template](https://github.com/Forceh91/psyqo-madnight-engine/tree/main/templates/game-object), which packs its `assets` folder when you build it. Empty that folder, and put everything from above in it.
+
+Load the scene file in `src/entry.cpp`, in place of the hero:
+
+```cpp
+eastl::vector<LoadQueue> queue = {{"STOREROOM.SCN", LoadFileType::SCENE}};
+co_await g_madnightEngine.HardLoadingScreen(eastl::move(queue), new GameObjectScene());
+```
+
+The objects are all there when your scene starts. In `src/scenes/game_object.cpp`, take out the three lines that make the hero, and make the worker wave:
+
+```cpp
+auto* worker = g_madnightEngine.m_gameObjectManager.GetGameObjectByName("worker");
+auto* wave = g_madnightEngine.m_animationManager.GetAnimationFromName("WAVE");
+if (worker != nullptr) {
+	g_madnightEngine.m_skeletonController.SetAnimation(worker->skeleton(), wave);
+}
+```
+
+Then put the camera in the room. The engine's axes are not Blender's: X is the same, Blender's Y is the engine's Z, and up is minus Y. So `(0, -2, 1.2)` in Blender is this, the first of the `CAMERA_POSITIONS` at the top of the file:
+
+```cpp
+{0, -1.2_ws, -2.0_ws}, // fixed
+```
+
+And `m_heroCameraPos` in `game_object.hh` is what it looks at:
+
+```cpp
+psyqo::Vec3 m_heroCameraPos = {0, -0.9_ws, 1.5_ws};
+```
+
+Build it with `make` and run it. There's your storeroom.
+
+## If something is wrong
+
+| What you see | What to check |
+|---|---|
+| Export Level is greyed out | Pick your assets folder in step 1. |
+| A wall is missing | Its faces point the wrong way. In Edit Mode, select them and use Mesh > Normals > Flip. |
+| A texture looks scrambled | Something else is in the same place in video memory. Step 2 warns about the textures in this level, but not about your fonts and HUD. |
+| Textures bend up close | That's the console. Smaller faces bend less. |
+| The game can't find a file | With a `toc.json`, every file has to be in it. Pick it in step 1 and export again. |
+| An object isn't there | It's hidden in Blender, or unticked in step 4. |
+| A character doesn't move | Call `SetAnimation`, with the name of the animation spelled as in Blender. |
