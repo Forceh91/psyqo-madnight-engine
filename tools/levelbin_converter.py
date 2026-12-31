@@ -112,21 +112,28 @@ def load_mesh_converter():
     return module
 
 
-def tim_size(path):
-    # width and height in texels
+def tim_rects(path):
+    # colour mode, then where the TIM goes in VRAM as (x, y, width, height): its colours, None without
+    # any, and its image
     data = path.read_bytes()
     try:
         magic, flags = struct.unpack_from("<II", data)
         if magic != 0x10:
             raise LevelError(f"{path} is not a TIM")
-        offset = 8
-        if flags & 8:  # skip the CLUT
+        offset, clut = 8, None
+        if flags & 8:
+            clut = struct.unpack_from("<4H", data, offset + 4)
             offset += struct.unpack_from("<I", data, offset)[0]
-        width, height = struct.unpack_from("<HH", data, offset + 8)
+        return flags & 7, clut, struct.unpack_from("<4H", data, offset + 4)
     except struct.error:
         raise LevelError(f"{path} is cut short")
+
+
+def tim_size(path):
+    # width and height in texels
+    mode, _, (_, _, width, height) = tim_rects(path)
     # the width is stored in 16 bit pixels, which hold four 4 bit texels or two 8 bit ones
-    return width * {0: 4, 1: 2}.get(flags & 7, 1), height
+    return width * {0: 4, 1: 2}.get(mode, 1), height
 
 
 def texture_size(name, blender_size, asset_root):
@@ -177,8 +184,11 @@ def convert_level(source, destination, asset_root, with_meshes=True):
     print(f"Wrote {len(entries)} entries ({len(data)} bytes) to {out}")
     if len(entries) > MAX_GAME_OBJECTS:
         print(f"Warning: {len(entries)} objects, the engine has room for {MAX_GAME_OBJECTS}")
+    # quick advanced fog needs the texture loaded with flag 1
+    fogged = {e.get("texture") for e in entries if "quick_advanced_fog" in e.get("renderFlags", [])}
     return ([f"object {mesh['name']}" for mesh in meshes]
-            + [f"texture {t} auto auto auto auto" for t in sorted({e["texture"] for e in entries if e.get("texture")})]
+            + [f"texture_extra {t} auto auto auto auto 1" if t in fogged else f"texture {t} auto auto auto auto"
+               for t in sorted({e["texture"] for e in entries if e.get("texture")})]
             + [f"level {destination}"])
 
 

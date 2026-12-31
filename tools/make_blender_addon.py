@@ -16,7 +16,7 @@ from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent
 FILES = ("blender_animbin.py", "blender_colbin.py", "blender_obj_skeleton_exporter.py", "blender_split_mesh.py",
-         "levelbin_converter.py", "obj-to-meshbin.py")
+         "levelbin_converter.py", "obj-to-meshbin.py", "scenebin_converter.py")
 
 
 def main():

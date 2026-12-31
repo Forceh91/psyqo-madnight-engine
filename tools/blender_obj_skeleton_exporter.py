@@ -497,6 +497,16 @@ def object_textures(obj, folder):
     return textures
 
 
+def level_objects(context, objs):
+    # the ones that go in a level: LODs are part of another object, and the shapes for blender_colbin.py
+    # aren't drawn
+    lods = {lod for o in context.scene.objects for lod in (o.madnight.lod1, o.madnight.lod2) if lod}
+    collision = {o for c in bpy.data.collections if c.name.lower() == "col" for o in c.all_objects}
+    return [o for o in sorted(objs, key=lambda o: o.name)
+            if o.type in {"MESH", "EMPTY"} and o.madnight.export and o not in lods and o not in collision
+            and not o.name.lower().startswith("col_")]
+
+
 class LevelExporter:
     def __init__(self, context, filepath, mesh_folder, texture_folder, apply_modifiers, global_scale, forward_axis, up_axis):
         self.context = context
@@ -598,14 +608,8 @@ class LevelExporter:
         return entry
 
     def export(self, objs):
-        lods = {lod for o in self.context.scene.objects for lod in (o.madnight.lod1, o.madnight.lod2) if lod}
-        collision = {o for c in bpy.data.collections if c.name.lower() == "col" for o in c.all_objects}
         entries = []
-        for obj in sorted(objs, key=lambda o: o.name):
-            if obj.type not in {"MESH", "EMPTY"} or not obj.madnight.export or obj in lods:
-                continue
-            if obj in collision or obj.name.lower().startswith("col_"):
-                continue  # shapes for blender_colbin.py
+        for obj in level_objects(self.context, objs):
             if obj.type == "EMPTY" and obj.instance_type == "COLLECTION":
                 self.warn("%s is a collection instance and was left out, use Object > Apply > Make Instances Real" % obj.name)
                 continue
