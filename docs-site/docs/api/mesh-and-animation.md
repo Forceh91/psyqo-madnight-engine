@@ -67,7 +67,7 @@ g_madnightEngine.m_meshManager.UnloadMesh("MODELS/CRATE.MB");
 
 `src/animation/animation_manager.hh`
 
-Loads an `.ANIMBIN` file (see the [ANIMBIN guide](../guides/animbin)), which holds up to 5 named clips. Load it with an `ANIMATION` queue entry, then fetch a clip by name:
+Loads an `.ANIMBIN` file (see the [ANIMBIN guide](../guides/animbin)), which holds up to 32 named clips. Load it with an `ANIMATION` queue entry, then fetch a clip by name:
 
 ```cpp
 eastl::vector<LoadQueue> files = {
@@ -81,12 +81,31 @@ Animation *walk = g_madnightEngine.m_animationManager.GetAnimationFromName("walk
 
 `GetAnimationFromName` returns `nullptr` if no clip has that name. The name is the clip name inside the file, not the file name.
 
+Loading a file replaces the last one, so put all the clips of a level in one file. Everything that was playing a clip from the old file stops, in the pose it was in. Look your clips up again after a load: an `Animation *` from before is no good any more.
+
+A file only takes the memory for what's in it, see [how much that is](../guides/animbin#memory).
+
+### Keeping a file loaded
+
+The player is in every level, so load those clips once and keep them:
+
+```cpp
+{.name = "ANIMS/PLAYER.AB", .type = LoadFileType::ANIMATION_KEEP}
+```
+
+Loading another file leaves this one alone. `GetAnimationFromName` looks through all of the files that are loaded, starting with the last one, so your code doesn't have to know which file a clip is in. Loading a file that's already there does nothing, so it's fine to have the player's in the list of every level.
+
+When you no longer need it:
+
+```cpp
+g_madnightEngine.m_animationManager.UnloadAnimation("ANIMS/PLAYER.AB");
+```
+
 Limits:
 
-- Only one `.ANIMBIN` is held at a time. Loading another replaces every clip from the first, and an `Animation *` you kept from before now points at the new file's data. Put every clip you need at the same time in one file.
-- A file that is found but rejected leaves no clips loaded. A file that is missing leaves the old ones in place.
+- A file that is found but rejected still replaces the last one. A file that is missing leaves it in place.
 - A hard load does not clear animations.
-- Per clip: up to 50 tracks, 30 keys per track and 5 markers. A file over any of these is rejected. The [ANIMBIN guide](../guides/animbin#capacity-limits) has the details.
+- Per clip: up to 15 tracks, 120 keys per track and 5 markers. A file over any of these is rejected. The [ANIMBIN guide](../guides/animbin#capacity-limits) has the details.
 
 ## Skeleton & SkeletonController
 

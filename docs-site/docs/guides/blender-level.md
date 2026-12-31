@@ -111,7 +111,9 @@ Both are made when you export, so there's often nothing to do here.
 
 Collision comes from the meshes in the level, without the triggers and the characters. To make the shapes yourself, put them in a collection called `COL`. See [COLBIN](colbin) for the options.
 
-Untick the animations you don't need. The engine can have 5 at a time, for all characters together.
+Untick the animations you don't need. They're loaded with the level, and the tab tells you how much memory they take.
+
+If your player is in every level, export the player from a .blend file of its own and [keep that file loaded](../api/mesh-and-animation#keeping-a-file-loaded).
 
 ### 7. Export
 

@@ -35,8 +35,10 @@ static bool QuatNear(const Quaternion& q, int32_t w, int32_t x, int32_t y, int32
 		   Distance(q.y.value, y) <= QUAT_TOLERANCE && Distance(q.z.value, z) <= QUAT_TOLERANCE;
 }
 
-// Animation and Skeleton are large, so keep them off the stack.
+static Key s_keys[2];
+static Track s_track;
 static Animation s_animation;
+// Skeleton is large, so keep it off the stack.
 static Skeleton s_skeleton;
 
 // One track on bone 0: identity at frame 0, 90 degrees about z at frame 10.
@@ -46,7 +48,10 @@ static void SetUpAnimation(bool looped) {
 	s_animation.length = 20;
 	s_animation.numTracks = 1;
 
-	auto& track = s_animation.tracks[0];
+	s_track = Track{};
+	s_track.keys = s_keys;
+	s_animation.tracks = &s_track;
+	auto& track = s_track;
 	track.jointId = 0;
 	track.numKeys = 2;
 	track.keys[0].frame = 0;

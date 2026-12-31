@@ -9,7 +9,20 @@
 #include "archive.hh"
 #include <EASTL/fixed_string.h>
 
-enum class LoadFileType { OBJECT, TEXTURE, MOD_FILE, ANIMATION, COLBIN, VAG, TEXTURE_EXTRA, FONT, LEVEL, SCENE = 255 };
+// ANIMATION_KEEP is an animation file that stays when another one is loaded
+enum class LoadFileType {
+	OBJECT,
+	TEXTURE,
+	MOD_FILE,
+	ANIMATION,
+	COLBIN,
+	VAG,
+	TEXTURE_EXTRA,
+	FONT,
+	LEVEL,
+	ANIMATION_KEEP,
+	SCENE = 255
+};
 
 struct LoadQueue {
 	eastl::fixed_string<char, MAX_ARCHIVE_FILE_NAME_LEN> name = "";

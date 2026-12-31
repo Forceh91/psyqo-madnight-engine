@@ -68,8 +68,10 @@ psyqo::Coroutine<> FileLoader::LoadFiles(eastl::vector<LoadQueue>&& files, bool 
 			break;
 		}
 
-		case LoadFileType::ANIMATION: {
-			co_await g_madnightEngine.m_animationManager.LoadAnimation(file.name);
+		case LoadFileType::ANIMATION:
+		case LoadFileType::ANIMATION_KEEP: {
+			co_await g_madnightEngine.m_animationManager.LoadAnimation(file.name,
+																	   file.type == LoadFileType::ANIMATION_KEEP);
 			break;
 		}
 

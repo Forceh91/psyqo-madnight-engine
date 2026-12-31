@@ -40,9 +40,9 @@ void AnimatedObjectScene::start(StartReason reason) {
 	m_hero->SetTexture("TEXTURES/HERO.TIM");
 
 	// give the hero an animation from the pool, again this needs to be loaded before we do this. this is the name of
-	// the animation, NOT the name of the animation file. this is because you can only have one loaded animbin at a time
-	// so all of your animations would go in one file. this gives back `nullptr` if there's no animation with that name,
-	// and then nothing plays
+	// the animation, NOT the name of the animation file, because one file can have lots of animations in it. loading
+	// another file replaces this one, unless you load it as `ANIMATION_KEEP`. this gives back `nullptr` if there's no
+	// animation with that name, and then nothing plays
 	m_heroAnim = g_madnightEngine.m_animationManager.GetAnimationFromName("walk");
 
 	// set up the camera and tell the renderer about it. the renderer only keeps a pointer to it, and this one goes away

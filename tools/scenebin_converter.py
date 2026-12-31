@@ -14,6 +14,7 @@ Source format (plain text, one entry per line):
     texture UI/CS_UI.TIM 320 129 0 241
     object MODELS/SBSKT.MB
     object MODELS/SCART.MB
+    animation_keep ANIMS/PLAYER.AB
 
 Usage:
     python scenebin_converter.py source.txt output.bin --asset-root assets/
@@ -37,6 +38,7 @@ TYPE_MAP = {
 	"texture_extra": 6,
 	"font": 7,
     "level": 8,
+    "animation_keep": 9,
 }
 
 MAX_ARCHIVE_FILE_NAME_LEN = 255  # keep in sync with the C++ constant
