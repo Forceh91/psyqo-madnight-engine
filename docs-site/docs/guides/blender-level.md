@@ -101,7 +101,28 @@ Untick an object to leave it out of the level. These are always left out:
 
 - hidden objects.
 - anything in a collection called `COL`, or with a name that starts with `col_`. They're shapes for the collision.
-- a mesh picked as another object's LOD. It's exported with that object.
+- a mesh picked as another object's LOD. It's exported with that object, see below.
+
+#### LODs: simpler meshes for far away
+
+![The shelf's LOD on the left, the shelf on the right, and the shelf's settings](./img/level-lod.png)
+
+A LOD (level of detail) is a simpler mesh that the engine draws in place of an object when it's far away. You see less detail from there anyway, and fewer faces are faster to draw. The shelf on the right has 42 faces. The one on the left has 13: it has no back legs, backs or undersides.
+
+To give an object a LOD:
+
+1. Duplicate it with Shift+D. Don't use Alt+D here, or you'd be editing both.
+2. Take faces out of the copy. Keep its outline and size close to the original, so you don't notice the swap.
+3. Select the original, and pick the copy as its LOD 1.
+4. Set From to how far away the LOD takes over, in Blender units. At 5, that's 10 metres from the camera.
+
+Once there's a LOD 1, you can pick a LOD 2 for even further away.
+
+- It doesn't matter where the LOD stands in Blender. In the game it's always in the place of the original, so you can move it out of the way or hide it.
+- It uses the texture of the original, so keep the same material and UVs.
+- Don't give one to an animated character. The LOD wouldn't move.
+
+[Level of detail](../api/core#level-of-detail) explains what the engine does with them, and how to set them from code.
 
 ### 5. Collision and 6. Animations
 
@@ -173,7 +194,7 @@ Build it with `make` and run it. There's your storeroom.
 | Export Level is greyed out | Pick your assets folder in step 1. |
 | A wall is missing | Its faces point the wrong way. In Edit Mode, select them and use Mesh > Normals > Flip. |
 | A texture looks scrambled | Something else is in the same place in video memory. Step 2 warns about the textures in this level, but not about your fonts and HUD. |
-| Textures bend up close | That's the console. Smaller faces bend less. |
+| Textures bend up close | That's the console. The engine already splits faces near the camera into smaller ones to make up for it, except on animated characters. If you still see it, cut the face into smaller ones in Blender. |
 | The game can't find a file | With a `toc.json`, every file has to be in it. Pick it in step 1 and export again. |
 | An object isn't there | It's hidden in Blender, or unticked in step 4. |
 | A character doesn't move | Call `SetAnimation`, with the name of the animation spelled as in Blender. |
