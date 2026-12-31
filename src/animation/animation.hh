@@ -14,7 +14,7 @@
 // a file only takes the memory for what's in it, so these are here to catch broken files.
 // keep them in sync with tools/blender_addon
 static constexpr uint8_t MAX_ANIMATIONS = 32;
-static constexpr uint8_t MAX_TRACKS = 50;
+static constexpr uint8_t MAX_TRACKS = 15; // one for each bone
 static constexpr uint8_t MAX_MARKERS = 5;
 static constexpr uint8_t MAX_KEYS = 120;
 static constexpr uint8_t MAX_ANIMATION_NAME_LENGTH = 32;

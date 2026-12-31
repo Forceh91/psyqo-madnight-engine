@@ -12,6 +12,7 @@
 #include "psyqo/vector.hh"
 
 static constexpr uint8_t MAX_BONES = 15;
+static_assert(MAX_TRACKS == MAX_BONES, "an animation has a track for each bone, so raise MAX_TRACKS too");
 
 struct SkeletonBoneMatrix {
 	psyqo::Matrix33 rotationMatrix = {{{0, 0, 0}, {0, 0, 0}, {0, 0, 0}}};

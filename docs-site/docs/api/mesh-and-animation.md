@@ -105,7 +105,7 @@ Limits:
 
 - A file that is found but rejected still replaces the last one. A file that is missing leaves it in place.
 - A hard load does not clear animations.
-- Per clip: up to 50 tracks, 120 keys per track and 5 markers. A file over any of these is rejected. The [ANIMBIN guide](../guides/animbin#capacity-limits) has the details.
+- Per clip: up to 15 tracks, 120 keys per track and 5 markers. A file over any of these is rejected. The [ANIMBIN guide](../guides/animbin#capacity-limits) has the details.
 
 ## Skeleton & SkeletonController
 

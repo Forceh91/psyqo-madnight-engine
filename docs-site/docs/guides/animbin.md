@@ -86,11 +86,11 @@ catch broken files.
 | Constant | Value | Bounds |
 |---|---|---|
 | `MAX_ANIMATIONS` | 32 | animations per file |
-| `MAX_TRACKS` | 50 | tracks per animation |
+| `MAX_TRACKS` | 15 | tracks per animation |
 | `MAX_KEYS` | 120 | keys per track |
 | `MAX_MARKERS` | 5 | markers per animation |
 
-A mesh can have 15 bones, so there's no use for more tracks than that.
+`MAX_TRACKS` is the same as `MAX_BONES`, as every bone gets one track.
 
 ## Memory
 
