@@ -21,6 +21,7 @@ const sidebars = {
       collapsed: false,
       items: [
         'guides/overview',
+        'guides/blender-level',
         'guides/meshbin',
         'guides/colbin',
         'guides/animbin',
