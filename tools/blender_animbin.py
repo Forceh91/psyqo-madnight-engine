@@ -98,9 +98,22 @@ def bake_action(armature, action, start_frame, end_frame):
 # ------------------------------------------------------------
 # Write a single animation block into the file
 # ------------------------------------------------------------
+def key_frames(start_frame, end_frame, max_keys=None):
+    # the frames that get a key. The engine fills in what is between two keys, so an animation with more
+    # frames than a track can hold gets them further apart, always with one on the last frame
+    count = end_frame - start_frame + 1
+    if not max_keys or count <= max_keys:
+        return list(range(start_frame, end_frame + 1))
+    step = -(-(count - 1) // (max_keys - 1))
+    return list(range(start_frame, end_frame, step)) + [end_frame]
+
+
 def write_animation(f, arm, action, scene, start_frame, end_frame,
-                    all_deform_bones, bone_index_map):
+                    all_deform_bones, bone_index_map, placement=None, max_keys=None):
+    # placement is what the mesh was exported without, see export_obj_skel
     frame_count = end_frame - start_frame + 1
+    frames = key_frames(start_frame, end_frame, max_keys)
+    basis = axis_basis_change if placement is None else axis_basis_change @ placement.inverted()
 
     bone_names = [b.name for b in all_deform_bones if arm.pose.bones.get(b.name)]
     num_tracks = len(bone_names)
@@ -123,9 +136,9 @@ def write_animation(f, arm, action, scene, start_frame, end_frame,
 
         f.write(struct.pack("<B", 0))            # type = ROTATION
         f.write(struct.pack("<B", joint_id))
-        f.write(struct.pack("<H", frame_count))
+        f.write(struct.pack("<H", len(frames)))
 
-        for i, frame in enumerate(range(start_frame, end_frame + 1)):
+        for frame in frames:
             scene.frame_set(frame)
             depsgraph.update()
 
@@ -134,14 +147,14 @@ def write_animation(f, arm, action, scene, start_frame, end_frame,
 
             if pbone.parent is None:
                 # bones are relative to the armature object, which can be turned itself
-                transform = axis_basis_change @ arm_eval.matrix_world @ pbone.matrix
+                transform = basis @ arm_eval.matrix_world @ pbone.matrix
             else:
                 transform = pbone.parent.matrix.inverted_safe() @ pbone.matrix
 
             _, rotation, _ = transform.decompose()
             q = rotation
 
-            f.write(struct.pack("<H", i))
+            f.write(struct.pack("<H", frame - start_frame))
             f.write(struct.pack("<B", 0))
             f.write(struct.pack(
                 "<hhhh",
@@ -168,14 +181,6 @@ def export_animbin(context, filepath, start_frame, end_frame,
 
     if not arm.animation_data:
         raise RuntimeError("Armature has no animation data")
-
-    scene = context.scene
-    original_frame = scene.frame_current
-    original_action = arm.animation_data.action
-    original_use_nla = arm.animation_data.use_nla
-
-    # Disable NLA so animation_data.action drives the pose directly
-    arm.animation_data.use_nla = False
 
     if export_mode == 'ACTIVE':
         if not arm.animation_data.action:
@@ -209,31 +214,58 @@ def export_animbin(context, filepath, start_frame, end_frame,
     if not actions_to_export:
         raise RuntimeError("No actions to export.")
 
-    all_deform_bones = [b for b in arm.pose.bones if b.bone.use_deform]
-    bone_index_map = {b.name: i for i, b in enumerate(all_deform_bones)}
-    num_animations = len(actions_to_export)
+    write_animbin(context, filepath, [(arm, action, s, e, None) for action, s, e in actions_to_export])
 
-    with open(filepath, "wb") as f:
-        f.write(b"ANIMBIN")
-        f.write(struct.pack("<B", 1))
-        f.write(struct.pack("<B", num_animations))
 
-        for (action, s, e) in actions_to_export:
-            # Assign action and force evaluation before writing
-            arm.animation_data.action = action
-            scene.frame_set(s)
-            bpy.context.view_layer.update()
+def set_action(data, action, slot=None):
+    data.action = action
+    if action and hasattr(data, "action_slot"):  # Blender 4.4 and later
+        if slot:
+            data.action_slot = slot
+        elif data.action_slot is None and data.action_suitable_slots:
+            data.action_slot = data.action_suitable_slots[0]
 
-            write_animation(f, arm, action, scene, s, e,
-                            all_deform_bones, bone_index_map)
 
-    arm.animation_data.action = original_action
-    arm.animation_data.use_nla = original_use_nla
-    scene.frame_set(original_frame)
+def write_animbin(context, filepath, clips, max_keys=None):
+    # clips are (armature, action, first frame, last frame, placement), and can be of different armatures
+    scene = context.scene
+    original_frame = scene.frame_current
+    originals = {}
+    for arm, *_ in clips:
+        if arm not in originals:
+            data = arm.animation_data or arm.animation_data_create()
+            originals[arm] = (data.action, getattr(data, "action_slot", None), data.use_nla,
+                              [b.matrix_basis.copy() for b in arm.pose.bones])
+            # Disable NLA so animation_data.action drives the pose directly
+            data.use_nla = False
+
+    try:
+        with open(filepath, "wb") as f:
+            f.write(b"ANIMBIN")
+            f.write(struct.pack("<B", 1))
+            f.write(struct.pack("<B", len(clips)))
+
+            for (arm, action, s, e, placement) in clips:
+                all_deform_bones = [b for b in arm.pose.bones if b.bone.use_deform]
+                bone_index_map = {b.name: i for i, b in enumerate(all_deform_bones)}
+                # Assign action and force evaluation before writing
+                set_action(arm.animation_data, action)
+                scene.frame_set(s)
+                bpy.context.view_layer.update()
+
+                write_animation(f, arm, action, scene, s, e,
+                                all_deform_bones, bone_index_map, placement, max_keys)
+    finally:
+        for arm, (action, slot, use_nla, pose) in originals.items():
+            set_action(arm.animation_data, action, slot)
+            arm.animation_data.use_nla = use_nla
+            for bone, matrix in zip(arm.pose.bones, pose):
+                bone.matrix_basis = matrix
+        scene.frame_set(original_frame)
 
     print(f"\nANIMBIN exported: {filepath}")
-    print(f"Total animations: {num_animations}")
-    for (action, s, e) in actions_to_export:
+    print(f"Total animations: {len(clips)}")
+    for (arm, action, s, e, placement) in clips:
         print(f"  '{action.name}' [{s}-{e}]")
 
 

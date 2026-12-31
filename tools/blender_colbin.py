@@ -571,8 +571,9 @@ def write_colbin(filepath, floor_tris, wall_obbs, grid, origin_x, origin_z, cell
         return f.tell()
 
 
-def gather_objects(context, source):
+def gather_objects(context, source, ignore=()):
     # returns (objects exported as hand built collision, objects to infer collision from)
+    # nothing is inferred from the ones in ignore when the source is the scene
     col = find_collection(COLLECTION_NAME)
     if source == 'COL':
         if col is None:
@@ -589,15 +590,16 @@ def gather_objects(context, source):
     nocol = find_collection(IGNORE_COLLECTION_NAME)
     skip = set(nocol.all_objects) if nocol else set()
     infer = [o for o in context.scene.objects
-             if o.type == 'MESH' and o.visible_get() and o not in col_objs and o not in skip and not ignored(o)]
+             if o.type == 'MESH' and o.visible_get() and o not in col_objs and o not in skip and not ignored(o)
+             and o not in ignore]
     hand = [o for o in col.objects if o.type == 'MESH'] if col else []
     return hand, infer
 
 
 def do_export(context, filepath, floor_normal_threshold, forward_axis, up_axis, scale, cell_size_blender,
-              source='COL', merge=True, fill_ratio=0.6, merge_tolerance=0.9, min_wall_height=0.0):
+              source='COL', merge=True, fill_ratio=0.6, merge_tolerance=0.9, min_wall_height=0.0, ignore=()):
     started = time.perf_counter()
-    hand, infer = gather_objects(context, source)
+    hand, infer = gather_objects(context, source, ignore)
     if hand is None:
         return infer
 

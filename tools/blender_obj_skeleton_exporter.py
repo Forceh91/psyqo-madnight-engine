@@ -497,14 +497,14 @@ def object_textures(obj, folder):
     return textures
 
 
-def level_objects(context, objs):
-    # the ones that go in a level: LODs are part of another object, and the shapes for blender_colbin.py
-    # aren't drawn
+def level_objects(context, objs, turned_off=False):
+    # the ones that go in a level, and with turned_off also those with their checkbox off. LODs are part
+    # of another object, and the shapes for blender_colbin.py aren't drawn
     lods = {lod for o in context.scene.objects for lod in (o.madnight.lod1, o.madnight.lod2) if lod}
     collision = {o for c in bpy.data.collections if c.name.lower() == "col" for o in c.all_objects}
     return [o for o in sorted(objs, key=lambda o: o.name)
-            if o.type in {"MESH", "EMPTY"} and o.madnight.export and o not in lods and o not in collision
-            and not o.name.lower().startswith("col_")]
+            if o.type in {"MESH", "EMPTY"} and (o.madnight.export or turned_off) and o not in lods
+            and o not in collision and not o.name.lower().startswith("col_")]
 
 
 class LevelExporter:

@@ -23,7 +23,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import bpy
-from bpy.props import BoolProperty, EnumProperty, PointerProperty, StringProperty
+from bpy.props import BoolProperty, EnumProperty, IntProperty, PointerProperty, StringProperty
 
 from . import blender_animbin as animbin
 from . import blender_colbin as colbin
@@ -46,6 +46,36 @@ ENGINE_VRAM = (("the screen", 0, 0, 320, 240), ("the screen", 0, 256, 320, 240),
 
 def archive_name(text, fallback):
     return re.sub(r"[^A-Za-z0-9]+", "_", text).strip("_").upper() or fallback
+
+
+# keep in sync with src/animation/animation.hh
+MAX_ANIMATIONS = 5
+MAX_TRACKS = 50
+MAX_KEYS = 30
+MAX_NAME_LENGTH = 31  # of an animation and of an object
+
+
+def listed_objects(context):
+    # what can go in the level, with the ones that are turned off
+    objs = [o for o in context.view_layer.objects if o.visible_get()]
+    return exporter.level_objects(context, objs, True)
+
+
+def active_object_index(self):
+    obj = bpy.context.view_layer.objects.active
+    return bpy.data.objects.find(obj.name) if obj else -1
+
+
+def pick_object(self, index):
+    context = bpy.context
+    obj = bpy.data.objects[index]
+    if context.mode != "OBJECT" or obj.name not in context.view_layer.objects:
+        return
+    for other in context.selected_objects:
+        other.select_set(False)
+    obj.select_set(True)
+    context.view_layer.objects.active = obj
+    context.scene.madnight.objects_seen = True
 
 
 class MadnightSceneSettings(bpy.types.PropertyGroup):
@@ -74,6 +104,14 @@ class MadnightSceneSettings(bpy.types.PropertyGroup):
         description="Turn this off for a faster export when objects moved but no mesh changed",
         default=True,
     )
+    object_index: IntProperty(get=active_object_index, set=pick_object, options={"HIDDEN"})
+    objects_seen: BoolProperty(options={"HIDDEN"})
+    level_animations: BoolProperty(
+        name="Make Animations",
+        description="Export the animations with the level. With this off, the animation file that is already "
+                    "there is used",
+        default=True,
+    )
     level_collision: BoolProperty(
         name="Make Collision",
         description="Make the collision again on every export, so it always fits the level. With this off, the "
@@ -90,13 +128,6 @@ class MadnightSceneSettings(bpy.types.PropertyGroup):
         description="What the collision is made from",
         items=(("AUTO", "Automatic", "The COL collection when there is one, or else the scene"), *colbin.SOURCE_ITEMS),
         default="AUTO",
-    )
-    animation_mode: EnumProperty(
-        name="Actions",
-        description="Which animations go in the file",
-        items=(("ACTIVE", "Active", "The action the armature has now, over the length of the action"),
-               ("ALL", "All", "Every action in the .blend, up to 30 frames of each")),
-        default="ACTIVE",
     )
     lines: StringProperty(options={"HIDDEN"})
     level_lines: StringProperty(options={"HIDDEN"})
@@ -287,6 +318,9 @@ class MADNIGHT_OT_export_level(MadnightExport, bpy.types.Operator):
         objs = (context.selected_objects if settings.level_selected
                 else [o for o in context.view_layer.objects if o.visible_get()])
         name = level_name(context)
+        clips = ticked_clips(context)
+        if settings.level_animations:
+            check_clips(clips)
         with tempfile.TemporaryDirectory() as folder:
             source = Path(folder) / "level.json"
             level = exporter.LevelExporter(context, str(source), "MODELS/", "TEXTURES/", True, 1.0, "Z", "-Y")
@@ -298,6 +332,8 @@ class MADNIGHT_OT_export_level(MadnightExport, bpy.types.Operator):
             print("Warning: " + problem)
         if settings.level_collision:
             write_collision(context, assets)
+        if settings.level_animations and clips:
+            write_animations(context, assets, clips)
         settings.level_lines = "\n".join(lines)
         write_level_scene(context, assets)
         settings.lines = "\n".join(["scene %s.SCN" % name] + level_scene_lines(context, assets))
@@ -305,15 +341,93 @@ class MADNIGHT_OT_export_level(MadnightExport, bpy.types.Operator):
 
 
 def level_scene_lines(context, assets):
-    # the collision can be made before the level or after it, or not at all
-    lines = context.scene.madnight.level_lines.split("\n")
-    collision = "COLBIN/%s.CB" % Path(lines[-1].split()[1]).stem
-    return lines[:-1] + (["colbin " + collision] if (assets / collision).is_file() else []) + lines[-1:]
+    # the collision and the animations can be made before the level or after it, or not at all
+    settings = context.scene.madnight
+    lines = settings.level_lines.split("\n")
+    name = Path(lines[-1].split()[1]).stem
+    extra = []
+    if (assets / "COLBIN" / (name + ".CB")).is_file():
+        extra.append("colbin COLBIN/%s.CB" % name)
+    if (assets / "ANIMS" / (name + ".AB")).is_file() and (ticked_clips(context) or not settings.level_animations):
+        extra.append("animation ANIMS/%s.AB" % name)
+    return lines[:-1] + extra + lines[-1:]
 
 
 def write_level_scene(context, assets):
     lines = level_scene_lines(context, assets)
     write_scene(assets, Path(lines[-1].split()[1]).stem, lines)
+
+
+def action_bones(action):
+    # the names of the bones an action moves
+    curves = list(getattr(action, "fcurves", None) or ())
+    for layer in getattr(action, "layers", ()):  # Blender 4.4 and later
+        for strip in layer.strips:
+            for channels in getattr(strip, "channelbags", ()):
+                curves += channels.fcurves
+    return {match[1] for match in (re.match(r'pose\.bones\["([^"]+)"\]', c.data_path) for c in curves) if match}
+
+
+def armature_clips(context):
+    # armature -> its actions. An action is only listed once, with the armature that has it now when more
+    # than one has bones with these names
+    arms = sorted((o for o in context.view_layer.objects if o.type == "ARMATURE" and o.visible_get()), key=lambda o: o.name)
+    clips = {arm: [] for arm in arms}
+    for action in bpy.data.actions if arms else ():
+        bones = action_bones(action)
+        fits = [arm for arm in arms if any(b in arm.pose.bones for b in bones)]
+        uses = [arm for arm in fits if arm.animation_data and
+                (arm.animation_data.action == action
+                 or any(strip.action == action for track in arm.animation_data.nla_tracks for strip in track.strips))]
+        if fits:
+            clips[(uses or fits)[0]].append(action)
+    return {arm: actions for arm, actions in clips.items() if actions}
+
+
+def ticked_clips(context):
+    return [(arm, action) for arm, actions in armature_clips(context).items() for action in actions
+            if action.madnight_export]
+
+
+def clip_frames(action):
+    start, end = action.frame_range
+    return int(start), max(int(end), int(start))
+
+
+def clip_problems(clips):
+    # the engine doesn't load any of a file that goes over one of these
+    problems = []
+    if len(clips) > MAX_ANIMATIONS:
+        problems.append("%d animations are ticked, and the engine can have %d at a time" % (len(clips), MAX_ANIMATIONS))
+    for arm in dict.fromkeys(arm for arm, _ in clips):
+        bones = sum(b.bone.use_deform for b in arm.pose.bones)
+        if bones > MAX_TRACKS:
+            problems.append("%s has %d bones that deform, the most is %d" % (arm.name, bones, MAX_TRACKS))
+    for _, action in clips:
+        if len(action.name) > MAX_NAME_LENGTH or not action.name.isascii():
+            problems.append("%s: the name of an animation is at most %d plain letters" % (action.name, MAX_NAME_LENGTH))
+    return problems
+
+
+def check_clips(clips):
+    problems = clip_problems(clips)
+    if problems:
+        raise ToolError(problems[0])
+
+
+def write_animations(context, assets, clips):
+    # one file for all of them, because the engine has room for one. An object's own position and rotation
+    # aren't in its mesh, so they can't be in its bones either
+    name = "ANIMS/%s.AB" % level_name(context)
+    (assets / "ANIMS").mkdir(parents=True, exist_ok=True)
+    placements = {}
+    for obj in level_meshes(context):
+        arm = obj.find_armature()
+        if arm and arm not in placements:
+            placements[arm] = obj.matrix_world @ exporter.split_transform(obj)[2].to_4x4().inverted()
+    animbin.write_animbin(context, str(assets / name),
+                          [(arm, action, *clip_frames(action), placements.get(arm)) for arm, action in clips], MAX_KEYS)
+    return name
 
 
 def write_collision(context, assets):
@@ -323,9 +437,13 @@ def write_collision(context, assets):
     source = settings.collision_source
     if source == "AUTO":
         source = "COL" if colbin.find_collection(colbin.COLLECTION_NAME) else "SCENE"
+    # what moves, and what isn't solid, would leave a wall behind in the scene
+    placed = [o for o in level_meshes(context) if not o.find_armature() and o.madnight.box != "trigger"]
+    ignore = [o for o in context.scene.objects if o.type == "MESH" and o not in placed
+              and not o.name.lower().startswith("col_")]
     message = colbin.do_export(context, str(assets / name), settings.floor_threshold, "Z", "-Y", 128.0,
                                settings.cell_size, source, settings.merge_walls,
-                               settings.fill_ratio, settings.merge_tolerance, settings.min_wall_height)
+                               settings.fill_ratio, settings.merge_tolerance, settings.min_wall_height, ignore)
     if message.startswith("ERROR"):
         raise ToolError(message.removeprefix("ERROR").lstrip(": "))
     print(message)
@@ -391,31 +509,72 @@ class MADNIGHT_OT_export_collision(MadnightExport, bpy.types.Operator):
         return "%s written" % name
 
 
-class MADNIGHT_OT_export_animation(MadnightExport, bpy.types.Operator):
-    """Write the armature's animations to the assets folder"""
-    bl_idname = "madnight.export_animation"
-    bl_label = "Export Animations"
+class MADNIGHT_OT_export_animations(MadnightExport, bpy.types.Operator):
+    """Write the ticked animations to the assets folder, with the same name as the level"""
+    bl_idname = "madnight.export_animations"
+    bl_label = "Export Animations Only"
 
     @classmethod
     def ready(cls, context):
-        obj = context.object
-        if not obj or obj.type != "ARMATURE":
-            cls.poll_message_set("Select an armature")
+        if not ticked_clips(context):
+            cls.poll_message_set("There are no animations, or none are ticked")
             return False
         return True
 
     def export(self, context, assets):
         settings = context.scene.madnight
-        arm = context.object
-        action = arm.animation_data.action if arm.animation_data else None
-        if settings.animation_mode == "ACTIVE" and not action:
-            raise ToolError("%s has no active action" % arm.name)
-        start, end = (int(f) for f in action.frame_range) if action else (1, 30)
-        name = "ANIMS/%s.AB" % archive_name(arm.name, "ANIM")
-        (assets / "ANIMS").mkdir(parents=True, exist_ok=True)
-        animbin.export_animbin(context, str(assets / name), start, end, settings.animation_mode, [])
+        clips = ticked_clips(context)
+        check_clips(clips)
+        name = write_animations(context, assets, clips)
         settings.lines = "animation " + name
+        if settings.level_lines and settings.level_lines.endswith("level LEVELS/%s.LVL" % level_name(context)):
+            write_level_scene(context, assets)
         return "%s written" % name
+
+
+class MADNIGHT_OT_next_object(bpy.types.Operator):
+    bl_idname = "madnight.next_object"
+    bl_label = "Next Object"
+    bl_options = {"REGISTER", "UNDO"}
+
+    step: IntProperty(default=1, options={"HIDDEN"})
+
+    @classmethod
+    def description(cls, context, properties):
+        return "Go to the %s object in the list and show it" % ("next" if properties.step > 0 else "previous")
+
+    @classmethod
+    def poll(cls, context):
+        return context.mode == "OBJECT" and bool(listed_objects(context))
+
+    def execute(self, context):
+        objs = listed_objects(context)
+        obj = context.view_layer.objects.active
+        index = objs.index(obj) + self.step if obj in objs else 0
+        obj = objs[index % len(objs)]
+        context.scene.madnight.object_index = bpy.data.objects.find(obj.name)
+        region = next((r for r in context.area.regions if r.type == "WINDOW"), None) if context.area else None
+        if region:
+            with context.temp_override(region=region):
+                bpy.ops.view3d.view_selected()
+        return {"FINISHED"}
+
+
+class MADNIGHT_OT_copy_settings(bpy.types.Operator):
+    """Give the other selected objects the same settings as this one"""
+    bl_idname = "madnight.copy_settings"
+    bl_label = "Copy to Selected"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        source = context.object
+        targets = [o for o in context.selected_objects if o != source and o in listed_objects(context)]
+        for name, value in splitter.object_settings(source).items():
+            for obj in targets:
+                if name not in {"lod1", "lod2"} or value != obj:
+                    setattr(obj.madnight, name, value)
+        self.report({"INFO"}, "Copied to %d objects" % len(targets))
+        return {"FINISHED"}
 
 
 class MADNIGHT_OT_copy_lines(bpy.types.Operator):
@@ -558,8 +717,71 @@ class MADNIGHT_PT_split(MadnightStep, bpy.types.Panel):
                         text="Split Selected..." if selected else "Split Everything...", icon="MOD_EXPLODE")
 
 
+class MADNIGHT_UL_objects(bpy.types.UIList):
+    def draw_item(self, context, layout, data, item, icon, active_data, active_property, index):
+        settings = item.madnight
+        row = layout.row(align=True)
+        row.prop(settings, "export", text="")
+        name = row.row()
+        name.active = settings.export
+        name.label(text=item.name, icon="OUTLINER_OB_" + item.type)
+        # what is set on it
+        if settings.tag != "NONE":
+            row.label(text="", icon="BOOKMARKS")
+        if settings.box != "none":
+            row.label(text="", icon="CUBE" if settings.box == "trigger" else "MESH_CUBE")
+        if settings.quick_advanced_fog:
+            row.label(text="", icon="VOLUME_DATA")
+        if settings.lod1:
+            row.label(text="", icon="MOD_DECIM")
+
+    def filter_items(self, context, data, property):
+        listed = set(listed_objects(context))
+        search = self.filter_name.lower()
+        return [self.bitflag_filter_item if o in listed and search in o.name.lower() else 0
+                for o in getattr(data, property)], []
+
+
+class MADNIGHT_PT_object(MadnightStep, bpy.types.Panel):
+    bl_label = "4. Objects"
+
+    @staticmethod
+    def problems(context):
+        return ["%s: the name of an object is at most %d plain letters" % (o.name, MAX_NAME_LENGTH)
+                for o in listed_objects(context)
+                if o.madnight.export and (len(o.name) > MAX_NAME_LENGTH or not o.name.isascii())]
+
+    @classmethod
+    def done(cls, context):
+        return False if cls.problems(context) else True if context.scene.madnight.objects_seen else None
+
+    def draw(self, context):
+        settings = context.scene.madnight
+        layout = self.layout
+        if not listed_objects(context):
+            note(context, layout, "There are no objects in the scene yet", "INFO")
+            return
+        if not settings.objects_seen:
+            note(context, layout, "Go through your objects and set what they're for. Most can stay as they are", "INFO")
+        layout.template_list("MADNIGHT_UL_objects", "", bpy.data, "objects", settings, "object_index", rows=5)
+        row = layout.row(align=True)
+        row.operator(MADNIGHT_OT_next_object.bl_idname, text="Previous", icon="TRIA_LEFT").step = -1
+        row.operator(MADNIGHT_OT_next_object.bl_idname, text="Next", icon="TRIA_RIGHT").step = 1
+        for problem in self.problems(context):
+            note(context, layout, problem, "ERROR")
+        obj = context.object
+        if obj and obj in listed_objects(context):
+            box = layout.box()
+            box.label(text=obj.name, icon="OUTLINER_OB_" + obj.type)
+            box.use_property_decorate = False
+            exporter.draw_object_settings(box.column(), obj)
+            others = len(context.selected_objects) - obj.select_get()
+            if others:
+                box.operator(MADNIGHT_OT_copy_settings.bl_idname, text="Copy to %d Selected" % others, icon="COPYDOWN")
+
+
 class MADNIGHT_PT_collision(MadnightStep, bpy.types.Panel):
-    bl_label = "4. Collision"
+    bl_label = "5. Collision"
 
     @staticmethod
     def done(context):
@@ -593,8 +815,46 @@ class MADNIGHT_PT_collision_options(MadnightTab, bpy.types.Panel):
         self.layout.operator(MADNIGHT_OT_export_collision.bl_idname, icon="MOD_PHYSICS")
 
 
+class MADNIGHT_PT_animations(MadnightStep, bpy.types.Panel):
+    bl_label = "6. Animations"
+
+    @staticmethod
+    def done(context):
+        clips = ticked_clips(context)
+        if not clips:
+            return True
+        folder = assets_folder(context)
+        if clip_problems(clips):
+            return False
+        return True if folder and (folder / "ANIMS" / (level_name(context) + ".AB")).is_file() else None
+
+    def draw(self, context):
+        settings = context.scene.madnight
+        layout = self.layout
+        armatures = armature_clips(context)
+        if not armatures:
+            note(context, layout, "Nothing in the scene is animated")
+            return
+        layout.prop(settings, "level_animations")
+        column = layout.column()
+        column.active = settings.level_animations
+        for arm, actions in armatures.items():
+            box = column.box().column(align=True)
+            box.label(text=arm.name, icon="ARMATURE_DATA")
+            for action in actions:
+                start, end = clip_frames(action)
+                row = box.row()
+                row.prop(action, "madnight_export", text=action.name)
+                right = row.row()
+                right.alignment = "RIGHT"
+                right.label(text="%d frames" % (end - start + 1))
+        for problem in clip_problems(ticked_clips(context)):
+            note(context, layout, problem, "ERROR")
+        layout.operator(MADNIGHT_OT_export_animations.bl_idname, icon="ARMATURE_DATA")
+
+
 class MADNIGHT_PT_export(MadnightStep, bpy.types.Panel):
-    bl_label = "5. Export"
+    bl_label = "7. Export"
 
     @staticmethod
     def scene_file(context):
@@ -626,22 +886,6 @@ class MADNIGHT_PT_export(MadnightStep, bpy.types.Panel):
             note(context, layout, warning, "ERROR")
 
 
-class MADNIGHT_PT_object(MadnightTab, bpy.types.Panel):
-    bl_label = "Object Settings"
-    bl_options = {"DEFAULT_CLOSED"}
-
-    def draw(self, context):
-        obj = context.object
-        layout = self.layout
-        if not obj or obj.type not in {"MESH", "EMPTY"}:
-            note(context, layout, "Click a mesh or an empty", "INFO")
-            return
-        row = layout.row()
-        row.label(text=obj.name, icon="OUTLINER_OB_" + obj.type)
-        row.prop(obj.madnight, "export", text="In Level")
-        exporter.draw_object_settings(layout.column(), obj)
-
-
 class MADNIGHT_PT_meshes(MadnightTab, bpy.types.Panel):
     bl_label = "Single Meshes"
     bl_options = {"DEFAULT_CLOSED"}
@@ -649,16 +893,6 @@ class MADNIGHT_PT_meshes(MadnightTab, bpy.types.Panel):
     def draw(self, context):
         self.layout.prop(context.scene.madnight, "mesh_at_origin")
         self.layout.operator(MADNIGHT_OT_export_meshes.bl_idname, icon="MESH_DATA")
-
-
-class MADNIGHT_PT_animation(MadnightTab, bpy.types.Panel):
-    bl_label = "Animations"
-    bl_options = {"DEFAULT_CLOSED"}
-
-    def draw(self, context):
-        layout = self.layout
-        layout.row().prop(context.scene.madnight, "animation_mode", expand=True)
-        layout.operator(MADNIGHT_OT_export_animation.bl_idname, icon="ARMATURE_DATA")
 
 
 class MADNIGHT_PT_lines(MadnightTab, bpy.types.Panel):
@@ -683,17 +917,20 @@ CLASSES = (
     MADNIGHT_OT_export_level,
     MADNIGHT_OT_export_meshes,
     MADNIGHT_OT_export_collision,
-    MADNIGHT_OT_export_animation,
+    MADNIGHT_OT_export_animations,
+    MADNIGHT_OT_next_object,
+    MADNIGHT_OT_copy_settings,
+    MADNIGHT_UL_objects,
     MADNIGHT_OT_copy_lines,
     MADNIGHT_PT_assets,
     MADNIGHT_PT_textures,
     MADNIGHT_PT_split,
+    MADNIGHT_PT_object,
     MADNIGHT_PT_collision,
     MADNIGHT_PT_collision_options,
+    MADNIGHT_PT_animations,
     MADNIGHT_PT_export,
-    MADNIGHT_PT_object,
     MADNIGHT_PT_meshes,
-    MADNIGHT_PT_animation,
     MADNIGHT_PT_lines,
 )
 
@@ -704,9 +941,12 @@ def register():
     for cls in CLASSES:
         bpy.utils.register_class(cls)
     bpy.types.Scene.madnight = PointerProperty(type=MadnightSceneSettings)
+    bpy.types.Action.madnight_export = BoolProperty(
+        name="Export", description="Put this animation in the level's animation file", default=True)
 
 
 def unregister():
+    del bpy.types.Action.madnight_export
     del bpy.types.Scene.madnight
     for cls in reversed(CLASSES):
         bpy.utils.unregister_class(cls)

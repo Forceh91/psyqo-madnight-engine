@@ -281,6 +281,21 @@ def build_piece(obj, depsgraph, name, face_indices, collection):
     return piece
 
 
+def object_settings(obj, names=None):
+    # what is set on it in the Madnight tab, when that is installed
+    settings = getattr(obj, "madnight", None)
+    if settings is None:
+        return {}
+    names = names or [p.identifier for p in settings.bl_rna.properties if not p.is_readonly and p.identifier != "name"]
+    return {n: tuple(v) if n == "box_size" else v for n in names for v in [getattr(settings, n)]}
+
+
+def restore_settings(obj, values):
+    for name, value in values.items():
+        # the other pieces are new objects by now, with the same names
+        setattr(obj.madnight, name, bpy.data.objects.get(value) if name in ("lod1", "lod2") and value else value)
+
+
 def split_objects(context, objects, cell_size=0.0, cell_xy=None, split_facing=True, log=print):
     max_faces, max_meshes, found = engine_limits()
     if not found:
@@ -306,12 +321,17 @@ def split_objects(context, objects, cell_size=0.0, cell_xy=None, split_facing=Tr
     # and the mesh manager refuses a mesh with MAX_FACES_PER_MESH faces or more
     plans = [(o, plan_pieces(o, depsgraph, cell, origin, split_facing, max_faces)) for o in objects]
 
-    made = []
+    made, restore = [], []
     for obj, pieces in plans:
         name = obj.name + "_split"
         old = bpy.data.collections.get(name)
+        # splitting again keeps what was set on a piece, and a new one starts with its object's tag and fog
+        kept = {}
+        fresh = object_settings(obj, ("tag", "tag_number", "quick_advanced_fog"))
         if old:
             for child in list(old.objects):
+                kept[child.name] = {n: v.name if isinstance(v, bpy.types.Object) else v
+                                    for n, v in object_settings(child).items()}
                 mesh = child.data
                 bpy.data.objects.remove(child)
                 if mesh and mesh.users == 0:
@@ -320,11 +340,15 @@ def split_objects(context, objects, cell_size=0.0, cell_xy=None, split_facing=Tr
         collection = bpy.data.collections.new(name)
         context.scene.collection.children.link(collection)
         for piece_name, faces in pieces:
-            made.append((build_piece(obj, depsgraph, piece_name, [f.index for f in faces], collection),
-                         sum(f.count for f in faces)))
+            piece = build_piece(obj, depsgraph, piece_name, [f.index for f in faces], collection)
+            restore.append((piece, kept.get(piece.name, fresh)))
+            made.append((piece, sum(f.count for f in faces)))
         obj.hide_set(True)
         obj.hide_render = True
         log("%s: %d pieces" % (obj.name, len(pieces)))
+
+    for piece, values in restore:
+        restore_settings(piece, values)
 
     biggest = max(made, key=lambda m: m[1])
     log("largest piece %s, %d meshbin faces (limit %d)" % (biggest[0].name, biggest[1], max_faces - 1))
