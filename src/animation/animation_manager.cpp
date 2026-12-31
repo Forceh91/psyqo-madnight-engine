@@ -9,7 +9,6 @@
 #include "../madnight.hh"
 #include "animation.hh"
 #include <EASTL/fixed_string.h>
-#include <new>
 #include <psyqo/alloc.h>
 #include <psyqo/xprintf.h>
 

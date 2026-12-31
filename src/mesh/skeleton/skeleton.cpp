@@ -14,8 +14,6 @@
 #include <psyqo/matrix.hh>
 #include <psyqo/vector.hh>
 
-#include <cstddef>
-
 Skeleton* CopySkeleton(const Skeleton* skeleton) {
 	if (!skeleton) {
 		return nullptr;

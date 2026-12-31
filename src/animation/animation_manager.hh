@@ -10,8 +10,6 @@
 #include "animation.hh"
 #include "psyqo/coroutine.hh"
 
-#include <cstddef>
-
 // reads an ANIMBIN file into memory of its own, free it with `psyqo_free`. `nullptr` if there's something wrong with it
 AnimationBin* ReadAnimationBin(const uint8_t* data, size_t size);
 
