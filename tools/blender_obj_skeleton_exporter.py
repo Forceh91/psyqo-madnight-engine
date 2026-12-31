@@ -399,6 +399,26 @@ class MadnightObjectSettings(bpy.types.PropertyGroup):
         name="From", description="How far from the camera LOD 2 takes over, in Blender units", min=0.0, default=10.0)
 
 
+def draw_object_settings(layout, obj):
+    layout.use_property_split = True
+    settings = obj.madnight
+    layout.active = settings.export
+    layout.prop(settings, "tag")
+    if settings.tag == "NUMBER":
+        layout.prop(settings, "tag_number")
+    layout.prop(settings, "box")
+    if settings.box != "none":
+        layout.prop(settings, "box_size")
+    if obj.type == "MESH":
+        layout.prop(settings, "quick_advanced_fog")
+        layout.prop(settings, "lod1")
+        if settings.lod1:
+            layout.prop(settings, "lod1_distance")
+            layout.prop(settings, "lod2")
+            if settings.lod2:
+                layout.prop(settings, "lod2_distance")
+
+
 class MadnightMaterialPanel(bpy.types.Panel):
     bl_label = "Madnight"
     bl_idname = "MATERIAL_PT_madnight"
@@ -430,24 +450,7 @@ class MadnightObjectPanel(bpy.types.Panel):
         self.layout.prop(context.object.madnight, "export", text="")
 
     def draw(self, context):
-        layout = self.layout
-        layout.use_property_split = True
-        settings = context.object.madnight
-        layout.active = settings.export
-        layout.prop(settings, "tag")
-        if settings.tag == "NUMBER":
-            layout.prop(settings, "tag_number")
-        layout.prop(settings, "box")
-        if settings.box != "none":
-            layout.prop(settings, "box_size")
-        if context.object.type == "MESH":
-            layout.prop(settings, "quick_advanced_fog")
-            layout.prop(settings, "lod1")
-            if settings.lod1:
-                layout.prop(settings, "lod1_distance")
-                layout.prop(settings, "lod2")
-                if settings.lod2:
-                    layout.prop(settings, "lod2_distance")
+        draw_object_settings(self.layout, context.object)
 
 
 def split_transform(obj):
@@ -465,28 +468,32 @@ def engine_rotation(rotation, axes):
     return [round(-math.degrees(a), 4) + 0.0 for a in euler]
 
 
+def material_texture(material, folder):
+    # the archive path of the texture a material uses, and its width. The width is only a
+    # fallback, the converter goes by the TIM
+    nodes = material.node_tree.nodes if material.node_tree else []
+    image = next((n.image for n in nodes if n.type == "TEX_IMAGE" and n.image), None)
+    name = material.madnight_texture.strip()
+    if not name:
+        if not image:
+            return None
+        # Blender puts .001 on the end of a name that is taken
+        stem = os.path.splitext(re.sub(r"\.\d{3}$", "", image.name))[0]
+        name = re.sub(r"[^A-Za-z0-9]+", "_", stem).upper()
+    if "/" not in name:
+        name = folder + name
+    if "." not in name:
+        name += ".TIM"
+    return name, image.size[0] if image and image.size[0] else 256
+
+
 def object_textures(obj, folder):
-    # archive path -> width, for each of the object's materials that has a texture. The width is
-    # only a fallback, the converter goes by the TIM
+    # archive path -> width, for each of the object's materials that has a texture
     textures = {}
     for slot in obj.material_slots:
-        material = slot.material
-        if not material:
-            continue
-        nodes = material.node_tree.nodes if material.node_tree else []
-        image = next((n.image for n in nodes if n.type == "TEX_IMAGE" and n.image), None)
-        name = material.madnight_texture.strip()
-        if not name:
-            if not image:
-                continue
-            # Blender puts .001 on the end of a name that is taken
-            stem = os.path.splitext(re.sub(r"\.\d{3}$", "", image.name))[0]
-            name = re.sub(r"[^A-Za-z0-9]+", "_", stem).upper()
-        if "/" not in name:
-            name = folder + name
-        if "." not in name:
-            name += ".TIM"
-        textures.setdefault(name, image.size[0] if image and image.size[0] else 256)
+        texture = material_texture(slot.material, folder) if slot.material else None
+        if texture:
+            textures.setdefault(*texture)
     return textures
 
 
@@ -646,7 +653,7 @@ class ExportMadnightLevel(bpy.types.Operator, ExportHelper):
 
 
 def menu_func_export(self, context):
-    self.layout.operator(ExportObjSkel.bl_idname, text="Wavefront with skeleton (.obj)")
+    self.layout.operator(ExportObjSkel.bl_idname, text="Madnight mesh (.obj)")
     self.layout.operator(ExportMadnightLevel.bl_idname, text="Madnight level (.json)")
 
 

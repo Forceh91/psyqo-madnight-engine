@@ -153,6 +153,35 @@ def mesh_texture_size(mesh, sizes):
     return found.pop() if found else 256
 
 
+def convert_level(source, destination, asset_root, with_meshes=True):
+    # returns the scenebin lines that load the level and everything in it
+    level = json.loads(source.read_text(encoding="utf-8"))
+    if level.get("version") != 1:
+        raise LevelError(f"{source} is version {level.get('version')}, this tool reads version 1")
+    entries, meshes = level["entries"], level["meshes"]
+    data = pack_level(entries)
+
+    if with_meshes and meshes:
+        textures = {t: texture_size(t, size, asset_root) for t, size in level["textures"].items()}
+        sizes = [mesh_texture_size(m, textures) for m in meshes]
+        converter = load_mesh_converter()
+        for mesh, size in zip(meshes, sizes):
+            out = asset_root / mesh["name"]
+            out.parent.mkdir(parents=True, exist_ok=True)
+            converter.convert(str(source.parent / mesh["source"]), str(out), size)
+
+    out = asset_root / destination
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(data)
+
+    print(f"Wrote {len(entries)} entries ({len(data)} bytes) to {out}")
+    if len(entries) > MAX_GAME_OBJECTS:
+        print(f"Warning: {len(entries)} objects, the engine has room for {MAX_GAME_OBJECTS}")
+    return ([f"object {mesh['name']}" for mesh in meshes]
+            + [f"texture {t} auto auto auto auto" for t in sorted({e["texture"] for e in entries if e.get("texture")})]
+            + [f"level {destination}"])
+
+
 def main():
     parser = argparse.ArgumentParser(description="Convert a level exported from Blender to LEVELBIN and meshbins.")
     parser.add_argument("source", type=Path, help="the .json written by the Blender exporter")
@@ -163,39 +192,12 @@ def main():
     args = parser.parse_args()
 
     try:
-        level = json.loads(args.source.read_text(encoding="utf-8"))
-        if level.get("version") != 1:
-            raise LevelError(f"{args.source} is version {level.get('version')}, this tool reads version 1")
-        entries, meshes = level["entries"], level["meshes"]
-        data = pack_level(entries)
-        if args.no_meshes:
-            sizes = []
-        else:
-            textures = {t: texture_size(t, size, args.asset_root) for t, size in level["textures"].items()}
-            sizes = [mesh_texture_size(m, textures) for m in meshes]
+        lines = convert_level(args.source, args.destination, args.asset_root, not args.no_meshes)
     except (LevelError, OSError, json.JSONDecodeError) as e:
         sys.exit(f"error: {e}")
 
-    if not args.no_meshes and meshes:
-        converter = load_mesh_converter()
-        for mesh, size in zip(meshes, sizes):
-            out = args.asset_root / mesh["name"]
-            out.parent.mkdir(parents=True, exist_ok=True)
-            converter.convert(str(args.source.parent / mesh["source"]), str(out), size)
-
-    out = args.asset_root / args.destination
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_bytes(data)
-
-    print(f"Wrote {len(entries)} entries ({len(data)} bytes) to {out}")
-    if len(entries) > MAX_GAME_OBJECTS:
-        print(f"Warning: {len(entries)} objects, the engine has room for {MAX_GAME_OBJECTS}")
     print("\nFor the scenebin:")
-    for mesh in meshes:
-        print(f"object {mesh['name']}")
-    for texture in sorted({e["texture"] for e in entries if e.get("texture")}):
-        print(f"texture {texture} auto auto auto auto")
-    print(f"level {args.destination}")
+    print("\n".join(lines))
 
 
 if __name__ == "__main__":

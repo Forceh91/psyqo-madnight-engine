@@ -284,7 +284,7 @@ class ExportAnimBin(bpy.types.Operator, ExportHelper):
 
 
 def menu_func_export(self, context):
-    self.layout.operator(ExportAnimBin.bl_idname, text="ANIMBIN (.animbin)")
+    self.layout.operator(ExportAnimBin.bl_idname, text="Madnight animation (.animbin)")
 
 
 def register():

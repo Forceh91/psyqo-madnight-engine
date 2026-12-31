@@ -783,7 +783,7 @@ class ExportCollBin(bpy.types.Operator, ExportHelper):
 
 
 def menu_func_export(self, context):
-    self.layout.operator(ExportCollBin.bl_idname, text="Collision Binary (.colbin)")
+    self.layout.operator(ExportCollBin.bl_idname, text="Madnight collision (.colbin)")
 
 
 def register():
