@@ -1,5 +1,19 @@
 # Using the tools
 
+## The Blender add-on
+
+Everything that comes out of Blender can be exported from one place, the Madnight tab in the sidebar of the 3D view (press N). It is made from the scripts below, which all still work by themselves.
+
+Get `madnight_blender.zip` from the [latest release](https://github.com/Forceh91/psyqo-madnight-engine/releases/latest), or make it yourself:
+
+```
+python3 madnight_engine/tools/make_blender_addon.py
+```
+
+Then install it with Edit > Preferences > Add-ons > Install from Disk. Turn off the add-ons you made from the separate scripts first. It needs Blender 4.2 or later.
+
+The steps in the tab go from top to bottom, and each has a tick when there is nothing left to do for it. Export Level at the end writes the meshes, the collision, the animations and the level to your assets folder, and a scene file that loads them all. Set `toc.json` in the first step to also have new files added to it.
+
 ## Meshbins
 
 For creating Meshbins you need to export out of Blender using the [./blender_obj_skeleton_exporter.py] script, and then you can use [./obj-to-meshbin.py] to convert that into an actual meshbin file format.

@@ -23,6 +23,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: python3 tools/check_doc_examples.py
+      - run: python3 tools/make_blender_addon.py
 
   site:
     name: Docs site builds

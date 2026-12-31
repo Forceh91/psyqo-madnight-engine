@@ -113,6 +113,8 @@ python3 tools/scenebin_converter.py scene.txt scene.scenebin --asset-root assets
 
 That example converts to 7 entries and 162 bytes.
 
+The [Blender add-on](overview#from-blender) writes one of these for each level you export. It makes the file again every time, so put your sounds, fonts and HUD textures in one of your own. `LoadFiles` takes both at once.
+
 `level` lines can go anywhere. The converter moves them to the end, after the meshes and textures
 their objects use. Everything else keeps its order.
 
