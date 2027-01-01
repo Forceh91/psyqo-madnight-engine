@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.4.0](https://github.com/Forceh91/psyqo-madnight-engine/compare/v2.3.1...v2.4.0) (2027-01-01)
+
+
+### Features
+
+* add support for `LVL` files ([#246](https://github.com/Forceh91/psyqo-madnight-engine/issues/246)) ([addb5b4](https://github.com/Forceh91/psyqo-madnight-engine/commit/addb5b40c5df463a6c925aca5a25848b288028bc))
+* **animation:** load animations into the memory they need, and keep files loaded ([#250](https://github.com/Forceh91/psyqo-madnight-engine/issues/250)) ([ca7bd51](https://github.com/Forceh91/psyqo-madnight-engine/commit/ca7bd51cb68267dd0682112a6592cc6acad4e347))
+* **tools:** export a level from Blender as a list of game objects ([#242](https://github.com/Forceh91/psyqo-madnight-engine/issues/242)) ([fd1062d](https://github.com/Forceh91/psyqo-madnight-engine/commit/fd1062d65c922ea0de28c0942f9598dded212e76))
+* **tools:** one Blender add-on with a Madnight tab ([#248](https://github.com/Forceh91/psyqo-madnight-engine/issues/248)) ([71708d8](https://github.com/Forceh91/psyqo-madnight-engine/commit/71708d8d03a1bf677b9ccb13eeb2334f156789ca))
+
+
+### Bug Fixes
+
+* **gameobject:** turn the collision box the same way as the mesh ([#243](https://github.com/Forceh91/psyqo-madnight-engine/issues/243)) ([4a8ef99](https://github.com/Forceh91/psyqo-madnight-engine/commit/4a8ef99f0380be8858f186734e7a1cbd534b1371))
+* **particles:** draw 2D particles until they are all the way off screen ([#239](https://github.com/Forceh91/psyqo-madnight-engine/issues/239)) ([a051166](https://github.com/Forceh91/psyqo-madnight-engine/commit/a0511668defe6140adbec2432edcf48f7336ab61))
+* **renderer:** crash in sub-division in debug builds ([#245](https://github.com/Forceh91/psyqo-madnight-engine/issues/245)) ([72b3b23](https://github.com/Forceh91/psyqo-madnight-engine/commit/72b3b2373c03a006707f03336684e44db2db5b8b))
+
 ## [2.3.1](https://github.com/Forceh91/psyqo-madnight-engine/compare/v2.3.0...v2.3.1) (2026-12-29)
 
 
