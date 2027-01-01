@@ -163,7 +163,7 @@ To give an object a LOD:
 
 Once there's a LOD 1, you can pick a LOD 2 for even further away.
 
-Tick One Colour to draw a LOD without the texture. That's about twice as fast as the same LOD with it. The add-on picks the average colour of the texture, and you can change it.
+Tick One Colour to draw a LOD without the texture. That takes about a third less time than the same LOD with it. The add-on picks the average colour of the texture, and you can change it.
 
 ![The shelf's LOD from 6 units away, with the texture and in one colour](./img/level-lod-colour.png)
 
