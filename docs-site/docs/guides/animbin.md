@@ -99,11 +99,11 @@ A key is 12 bytes, and nearly everything a file takes is keys. An animation of 3
 
 To save memory:
 
-- **Use fewer keys.** The engine fills in what's between two keys. The [Blender add-on](overview#from-blender)
+- **Use fewer keys.** The engine fills in what's between two keys. The [Blender add-on](overview.md#from-blender)
   puts one on every 2nd frame of an animation with more than 30 frames, and tells you how much memory they take.
 - **Use fewer bones.** Every bone that deforms gets a track, even if it doesn't move.
 - **Load only what the level needs.** Put what's in every level, such as the player, in a file of its own and
-  [keep it loaded](../api/mesh-and-animation#keeping-a-file-loaded).
+  [keep it loaded](../api/mesh-and-animation.md#keeping-a-file-loaded).
 
 `blender_animbin.py` by itself puts a key on every frame. In `ALL` mode it only takes the first 30 frames of
 each animation, and `ACTIVE` takes the frames you give it.

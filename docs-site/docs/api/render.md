@@ -214,7 +214,7 @@ Key constants (`src/render/renderer.hh`):
 
 ### The per-frame flow
 
-Call `StartScene()` once from your scene's `start()`, then each frame call `Process()` to get `deltaTime`, update your game objects/scene, then `Render(deltaTime)` to flush the ordering table to the GPU. `Render()` clears the screen itself (see [Clear colour](#clear-colour)), so `Clear()` is only needed in frames that draw without it. `Renderer` draws whatever `GameObjectManager::GetActiveGameObjects` returns each frame (see [Core](./core#gameobjectmanager) on the renderable-objects subset, which currently isn't wired up to anything); visibility is culled per-object against the camera via `IsGameObjectVisible` internally, using each object's bounding sphere. While fog is on, an object whose bounding sphere is entirely past the far fog distance is culled too.
+Call `StartScene()` once from your scene's `start()`, then each frame call `Process()` to get `deltaTime`, update your game objects/scene, then `Render(deltaTime)` to flush the ordering table to the GPU. `Render()` clears the screen itself (see [Clear colour](#clear-colour)), so `Clear()` is only needed in frames that draw without it. `Renderer` draws whatever `GameObjectManager::GetActiveGameObjects` returns each frame (see [Core](./core.md#gameobjectmanager) on the renderable-objects subset, which currently isn't wired up to anything); visibility is culled per-object against the camera via `IsGameObjectVisible` internally, using each object's bounding sphere. While fog is on, an object whose bounding sphere is entirely past the far fog distance is culled too.
 
 Ambient colour, the clear colour and fog are all applied by the renderer but configured through `Lighting`; see [Lighting](#lighting) and [Fog](#fog) below.
 
@@ -249,7 +249,7 @@ void GameplayScene::frame() {
 :::
 
 :::note[Removed]
-`RenderLoadingScreen` is gone — the built-in loading scene now just calls `Clear()` and prints its own percentage text with a `FontRenderer` on `SystemFont()`, rather than the renderer owning a dedicated loading-screen draw call. See [Helpers → FileLoader](./helpers#fileloader) for the loading flow this feeds into.
+`RenderLoadingScreen` is gone — the built-in loading scene now just calls `Clear()` and prints its own percentage text with a `FontRenderer` on `SystemFont()`, rather than the renderer owning a dedicated loading-screen draw call. See [Helpers → FileLoader](./helpers.md#fileloader) for the loading flow this feeds into.
 :::
 
 ### Text and the system font
@@ -261,7 +261,7 @@ FontRenderer text(Renderer::Instance().SystemFont());
 text.Print("PAUSED", {10, 10}, COLOUR_WHITE); // after Render()
 ```
 
-The system font uses the 64x48 block of VRAM at `{960, 256}`, so keep that free. [Fonts & Text](./fonts) covers alignment, word wrap, text in the world and loading your own fonts.
+The system font uses the 64x48 block of VRAM at `{960, 256}`, so keep that free. [Fonts & Text](./fonts.md) covers alignment, word wrap, text in the world and loading your own fonts.
 
 ## Lighting
 
@@ -461,11 +461,11 @@ void GameplayScene::start(StartReason reason) {
 
 How it draws, and what that means for you:
 
-- A textured face with any fogged vertex is drawn twice: first an opaque untextured face in the fog colour scaled by `t`, then the textured face semi-transparent on top, with its vertex colours scaled by `(1 - t)`. Only texels with the STP bit set take part in the blend, which is why [`LoadTIM`](./textures) sets that bit unless the texture is loaded with flag 1.
+- A textured face with any fogged vertex is drawn twice: first an opaque untextured face in the fog colour scaled by `t`, then the textured face semi-transparent on top, with its vertex colours scaled by `(1 - t)`. Only texels with the STP bit set take part in the blend, which is why [`LoadTIM`](./textures.md) sets that bit unless the texture is loaded with flag 1.
 - A face with no fogged vertices is drawn once, as normal.
 - A face whose vertices are all fully fogged is skipped. The background shows through instead, and since `Render()` clears to the fog colour, it looks the same.
 - An untextured face is always a single primitive, with its colour already blended as `vertex * (1 - t) + fog * t`.
-- A texture with holes (transparent texels) has to be loaded with flag 1, so the fog is drawn on its texels and not over the holes. Each partly fogged face using it costs eight GPU commands, three of them polygons, instead of two. See [Textures](./textures) for how to load with flag 1, and the [SCENEBIN guide](../guides/scenebin#texture-extra-placement) for doing it from a manifest.
+- A texture with holes (transparent texels) has to be loaded with flag 1, so the fog is drawn on its texels and not over the holes. Each partly fogged face using it costs eight GPU commands, three of them polygons, instead of two. See [Textures](./textures.md) for how to load with flag 1, and the [SCENEBIN guide](../guides/scenebin.md#texture-extra-placement) for doing it from a manifest.
 
 The extra commands come out of the same 130,000-byte per-frame arena as everything else, so a scene that fits without fog may not fit with it (see the bump allocator note under [Renderer](#renderer)). For detailed models, [quick advanced fog](#quick-advanced-fog) trades some accuracy for a much lower cost.
 

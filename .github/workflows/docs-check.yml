@@ -24,6 +24,10 @@ jobs:
           python-version: '3.11'
       - run: python3 tools/check_doc_examples.py
       - run: python3 tools/make_blender_addon.py
+      # the site build doesn't notice these. `[COLBIN](colbin)` opens the wrong page on GitHub Pages, `colbin.md` doesn't
+      - name: Links between pages end in .md
+        run: |
+          ! grep -rnP '[^\[]\]\((?![a-z]+:|#|[^)#]*\.\w+[)#])[^)\s]+\)' docs-site/docs --include='*.md'
 
   site:
     name: Docs site builds

@@ -100,7 +100,7 @@ The storeroom has five images of 64 by 64 pixels with 16 colours. An image like 
 | `DOOR.TIM` | 368 | 0 | 48 | 240 |
 | `WORKER.TIM` | 384 | 0 | 64 | 240 |
 
-If the script says the image has too many colours, reduce them first, see [Textures](overview#textures). [Placing textures in VRAM](../api/textures#placing-textures-in-vram) has the rules for bigger ones.
+If the script says the image has too many colours, reduce them first, see [Textures](overview.md#textures). [Placing textures in VRAM](../api/textures.md#placing-textures-in-vram) has the rules for bigger ones.
 
 Put them in a `TEXTURES` folder inside your game's assets folder.
 
@@ -167,7 +167,7 @@ Once there's a LOD 1, you can pick a LOD 2 for even further away.
 - It uses the texture of the original, so keep the same material and UVs.
 - Don't give one to an animated character. The LOD wouldn't move.
 
-[Level of detail](../api/core#level-of-detail) explains what the engine does with them, and how to set them from code.
+[Level of detail](../api/core.md#level-of-detail) explains what the engine does with them, and how to set them from code.
 
 ### 5. Collision and 6. Animations
 
@@ -175,11 +175,11 @@ Once there's a LOD 1, you can pick a LOD 2 for even further away.
 
 Both are made when you export, so there's often nothing to do here.
 
-Collision comes from the meshes in the level, without the triggers and the characters. To make the shapes yourself, put them in a collection called `COL`. See [COLBIN](colbin) for the options.
+Collision comes from the meshes in the level, without the triggers and the characters. To make the shapes yourself, put them in a collection called `COL`. See [COLBIN](colbin.md) for the options.
 
 Untick the animations you don't need. They're loaded with the level, and the tab tells you how much memory they take.
 
-If your player is in every level, export the player from a .blend file of its own and [keep that file loaded](../api/mesh-and-animation#keeping-a-file-loaded).
+If your player is in every level, export the player from a .blend file of its own and [keep that file loaded](../api/mesh-and-animation.md#keeping-a-file-loaded).
 
 ### 7. Export
 

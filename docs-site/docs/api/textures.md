@@ -5,11 +5,11 @@ sidebar_position: 9
 
 # Textures
 
-`src/textures/texture_manager.hh` loads `.TIM` textures into VRAM. See the [Asset Pipeline Guides](../guides/overview#textures) for how to make a `.TIM` from a PNG. The manager is `g_madnightEngine.m_textureManager`.
+`src/textures/texture_manager.hh` loads `.TIM` textures into VRAM. See the [Asset Pipeline Guides](../guides/overview.md#textures) for how to make a `.TIM` from a PNG. The manager is `g_madnightEngine.m_textureManager`.
 
 ## Loading a texture
 
-Most of the time you do not call `LoadTIM` yourself. A `TEXTURE` entry in a [load queue](./helpers#loadqueue) or a [SCENEBIN manifest](../guides/scenebin#texture-placement) loads it for you with the placement you give. To do it by hand:
+Most of the time you do not call `LoadTIM` yourself. A `TEXTURE` entry in a [load queue](./helpers.md#loadqueue) or a [SCENEBIN manifest](../guides/scenebin.md#texture-placement) loads it for you with the placement you give. To do it by hand:
 
 ```cpp
 TimFile *crateTex;
@@ -43,11 +43,11 @@ co_await g_madnightEngine.m_textureManager.LoadTIM(
     TIM_POSITION_FROM_FILE, TIM_POSITION_FROM_FILE, &crateTex);
 ```
 
-The [SCENEBIN format](../guides/scenebin#texture-placement) is the way to keep placement in one place per scene rather than scattering coordinates through code.
+The [SCENEBIN format](../guides/scenebin.md#texture-placement) is the way to keep placement in one place per scene rather than scattering coordinates through code.
 
 ## Transparency and the STP bit
 
-By default `LoadTIM` sets the STP bit (bit 15) on every non-zero CLUT entry, or every non-zero pixel of a 16-bit TIM, before uploading. [Advanced fog](./render#advanced-fog) needs this to blend textured faces.
+By default `LoadTIM` sets the STP bit (bit 15) on every non-zero CLUT entry, or every non-zero pixel of a 16-bit TIM, before uploading. [Advanced fog](./render.md#advanced-fog) needs this to blend textured faces.
 
 That happens whether or not fog is ever turned on, so if you draw your own semi-transparent primitives from an engine-loaded texture, they will blend where you expected them to be opaque. Pass `1` as `userFlags` to skip it. Do the same for a texture with holes (a fence, say), or one used by an `RF_QUICK_ADVANCED_FOG` object.
 
@@ -57,7 +57,7 @@ co_await g_madnightEngine.m_textureManager.LoadTIM(
     "TEXTURES/FENCE.TIM", 384, 0, 0, 241, &fenceTex, /*userFlags*/ 1);
 ```
 
-From a manifest, use a `texture_extra` line with `flags` set to 1, as in `texture_extra TEXTURES/SMS.TIM 320 0 0 240 1`. A plain `texture` line always loads with flags 0. See [texture_extra](../guides/scenebin#texture-extra-placement).
+From a manifest, use a `texture_extra` line with `flags` set to 1, as in `texture_extra TEXTURES/SMS.TIM 320 0 0 240 1`. A plain `texture` line always loads with flags 0. See [texture_extra](../guides/scenebin.md#texture-extra-placement).
 
 ## Using a texture in your own drawing
 
@@ -70,4 +70,4 @@ auto uv = g_madnightEngine.m_textureManager.GetTPageUVForTim(crateTex);
 
 ## Dumping textures
 
-`Dump()` forgets every loaded texture. The file loader calls it when a [hard loading screen](./helpers#loading-screens) clears pools. It does not check whether anything still uses them, and it does not clear VRAM, so objects pointing at a dumped texture are left with nothing valid.
+`Dump()` forgets every loaded texture. The file loader calls it when a [hard loading screen](./helpers.md#loading-screens) clears pools. It does not check whether anything still uses them, and it does not clear VRAM, so objects pointing at a dumped texture are left with nothing valid.

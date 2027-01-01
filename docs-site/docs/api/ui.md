@@ -59,7 +59,7 @@ lives->SetDisplayText("Lives: 3");
 lives->SetColour(COLOUR_WHITE);
 ```
 
-The colour defaults to [`COLOUR_WHITE`](./render#colour-constants). `SetFont` takes a `FontBin*`: a [font you loaded](./fonts#loading-your-own-font) or `Renderer::Instance().SystemFont()`. If you never call it, the element uses the menu's default font (`Menu::SetDefaultFont`), or the [system font](./fonts#printing-text), and keeps using it from then on. The text is drawn as HUD (z index 0), so render the HUD after `Renderer::Render()`. `SetPositionSize` moves it, and `Enable()`/`Disable()` show and hide it.
+The colour defaults to [`COLOUR_WHITE`](./render.md#colour-constants). `SetFont` takes a `FontBin*`: a [font you loaded](./fonts.md#loading-your-own-font) or `Renderer::Instance().SystemFont()`. If you never call it, the element uses the menu's default font (`Menu::SetDefaultFont`), or the [system font](./fonts.md#printing-text), and keeps using it from then on. The text is drawn as HUD (z index 0), so render the HUD after `Renderer::Render()`. `SetPositionSize` moves it, and `Enable()`/`Disable()` show and hide it.
 
 `SetTextAlignment` takes `TextAlignment::LEFT`, `CENTRE` or `RIGHT`, and makes the position the left edge, the centre or the right edge of the text. To centre text on the screen, put it at x 160 in a HUD at x 0.
 
@@ -136,7 +136,7 @@ Limits:
 
 ### Text, sprites and callbacks
 
-A menu holds plain text and sprite elements as well as items, added the same way as on a [`GameplayHUD`](#gameplayhud). `SetDefaultFont` sets the [font](./fonts) for any text that has none of its own. Call it before the menu is first shown, because each text keeps the font it was first drawn with.
+A menu holds plain text and sprite elements as well as items, added the same way as on a [`GameplayHUD`](#gameplayhud). `SetDefaultFont` sets the [font](./fonts.md) for any text that has none of its own. Call it before the menu is first shown, because each text keeps the font it was first drawn with.
 
 `SetOnFrame` runs a function every frame while the menu is open, which is where you update anything the menu shows. `SetOnEnable`, `SetOnDisable` and `SetOnDestroy` run when the menu opens, closes and is destroyed.
 
@@ -188,7 +188,7 @@ Only the `type` of `onEventType` is used: set it to `ButtonPressed` or `ButtonRe
 
 `src/ui/menu/menu_item.hh`
 
-One selectable line in a menu. Its position is relative to the menu. The selected item's text is drawn in [`COLOUR_YELLOW`](./render#colour-constants) and the rest in `COLOUR_WHITE`. Pass two colours to the constructor to change those.
+One selectable line in a menu. Its position is relative to the menu. The selected item's text is drawn in [`COLOUR_YELLOW`](./render.md#colour-constants) and the rest in `COLOUR_WHITE`. Pass two colours to the constructor to change those.
 
 ```cpp
 m_pauseMenu.AddMenuItem(MenuItem("options", "Options", {.pos = {0, 30}, .size = {100, 10}}, COLOUR_WHITE, COLOUR_YELLOW));

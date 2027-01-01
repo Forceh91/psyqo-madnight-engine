@@ -22,22 +22,22 @@ This engine is in an **ALPHA state**, however it is at the point where you shoul
 
 ## What it gives you
 
-- **Object & scene management** — [`GameObject`](./api/core#gameobject) / [`GameObjectManager`](./api/core#gameobjectmanager), plus a [`Camera`](./api/render#camera) with fixed, follow, and free-look modes
-- **Rendering** — an ordering-table-based [`Renderer`](./api/render#renderer) with GTE-accelerated fog, ambient lighting, textured/Gouraud quads, and automatic subdivision of large polys
+- **Object & scene management** — [`GameObject`](./api/core.md#gameobject) / [`GameObjectManager`](./api/core.md#gameobjectmanager), plus a [`Camera`](./api/render.md#camera) with fixed, follow, and free-look modes
+- **Rendering** — an ordering-table-based [`Renderer`](./api/render.md#renderer) with GTE-accelerated fog, ambient lighting, textured/Gouraud quads, and automatic subdivision of large polys
 - **Collision & physics primitives** — AABB and SAT (OBB) collision tests, raycasting against tagged game objects, and CD-baked collision meshes (`.COLBIN`)
-- **Skeletal animation** — quaternion-based skeletons and bone tracks (`.ANIMBIN`) driven by [`SkeletonController`](./api/mesh-and-animation#skeleton--skeletoncontroller)
-- **Particles & billboards** — a lightweight [`ParticleEmitter`](./api/core#particleemitter)/[`Billboard`](./api/core#billboard) system for sprite-based effects
-- **UI** — a [`GameplayHUD`](./api/ui#gameplayhud) for on-screen text/sprites, and a [`Menu`](./api/ui#menu) scene base class for interactive menus with configurable pad bindings
-- **Text** — proportional [fonts](./api/fonts) baked from a TTF or a hand-drawn PNG, with alignment, word wrap and text placed in the 3D world
-- **Audio** — SPU-backed VAG sample playback via [`SoundManager`](./api/sound#soundmanager), and MOD tracker music via [`ModSoundManager`](./api/sound#modsoundmanager)
-- **Asset loading** — CD-ROM archive loading via [`ArchiveHelper`](./api/helpers#archivehelper) (`CDRomHelper` is deprecated), texture and mesh managers, all built around `psyqo::Coroutine`
+- **Skeletal animation** — quaternion-based skeletons and bone tracks (`.ANIMBIN`) driven by [`SkeletonController`](./api/mesh-and-animation.md#skeleton--skeletoncontroller)
+- **Particles & billboards** — a lightweight [`ParticleEmitter`](./api/core.md#particleemitter)/[`Billboard`](./api/core.md#billboard) system for sprite-based effects
+- **UI** — a [`GameplayHUD`](./api/ui.md#gameplayhud) for on-screen text/sprites, and a [`Menu`](./api/ui.md#menu) scene base class for interactive menus with configurable pad bindings
+- **Text** — proportional [fonts](./api/fonts.md) baked from a TTF or a hand-drawn PNG, with alignment, word wrap and text placed in the 3D world
+- **Audio** — SPU-backed VAG sample playback via [`SoundManager`](./api/sound.md#soundmanager), and MOD tracker music via [`ModSoundManager`](./api/sound.md#modsoundmanager)
+- **Asset loading** — CD-ROM archive loading via [`ArchiveHelper`](./api/helpers.md#archivehelper) (`CDRomHelper` is deprecated), texture and mesh managers, all built around `psyqo::Coroutine`
 - **Debug tooling** — an in-game debug menu and a performance monitor HUD (FPS, heap usage, rendered object counts)
 
 ## Where to go next
 
-- New to the engine? Start with [Getting Started](./getting-started/overview).
-- Working with Blender-exported assets? See the [Asset Pipeline Guides](./guides/overview).
-- Looking up a class or function? Jump to the [API Reference](./api/overview).
+- New to the engine? Start with [Getting Started](./getting-started/overview.md).
+- Working with Blender-exported assets? See the [Asset Pipeline Guides](./guides/overview.md).
+- Looking up a class or function? Jump to the [API Reference](./api/overview.md).
 
 ## Credits
 

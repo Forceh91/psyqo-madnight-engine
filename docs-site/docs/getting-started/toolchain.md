@@ -14,4 +14,4 @@ At minimum you'll need:
 - `git`
 - An emulator that can run `.ps-exe` files, e.g. [PCSX-Redux](https://github.com/grumpycoders/pcsx-redux) or [DuckStation](https://github.com/stenzek/duckstation), for testing builds
 
-Once that's in place, move on to [scaffolding a game](./scaffolding-a-game).
+Once that's in place, move on to [scaffolding a game](./scaffolding-a-game.md).
