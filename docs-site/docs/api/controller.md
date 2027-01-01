@@ -50,4 +50,4 @@ if (rx > -ANALOG_STICK_DEADZONE_X && rx < ANALOG_STICK_DEADZONE_X) rx = 0;
 
 ## Limits
 
-- The engine's own button handling (menus, the [debug menu](./core#debugmenu)) does not check which pad an event came from. On a multitap, any connected pad can drive them.
+- The engine's own button handling (menus, the [debug menu](./core.md#debugmenu)) does not check which pad an event came from. On a multitap, any connected pad can drive them.

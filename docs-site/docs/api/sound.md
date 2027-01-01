@@ -28,7 +28,7 @@ eastl::vector<LoadQueue> files = {
 co_await g_madnightEngine.HardLoadingScreen(eastl::move(files), &gameplayScene);
 ```
 
-In a manifest the line is `vag SFX/JUMP.VAG` (see [SCENEBIN](../guides/scenebin#types)).
+In a manifest the line is `vag SFX/JUMP.VAG` (see [SCENEBIN](../guides/scenebin.md#types)).
 
 To load one yourself from a coroutine:
 

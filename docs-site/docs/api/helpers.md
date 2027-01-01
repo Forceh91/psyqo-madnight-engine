@@ -52,15 +52,15 @@ eastl::vector<LoadQueue> queue = {
 };
 ```
 
-This is how `src/game.cpp` does it. The type is one of `OBJECT`, `TEXTURE`, `MOD_FILE`, `ANIMATION`, `COLBIN`, `VAG`, `TEXTURE_EXTRA`, `FONT`, `LEVEL`, `ANIMATION_KEEP` or `SCENE`. `x`, `y`, `clutX` and `clutY` only matter for textures and [fonts](./fonts#where-it-goes-in-vram), and `flags` only for `TEXTURE_EXTRA` (it is passed on as the texture's user flags).
+This is how `src/game.cpp` does it. The type is one of `OBJECT`, `TEXTURE`, `MOD_FILE`, `ANIMATION`, `COLBIN`, `VAG`, `TEXTURE_EXTRA`, `FONT`, `LEVEL`, `ANIMATION_KEEP` or `SCENE`. `x`, `y`, `clutX` and `clutY` only matter for textures and [fonts](./fonts.md#where-it-goes-in-vram), and `flags` only for `TEXTURE_EXTRA` (it is passed on as the texture's user flags).
 
-An entry with type `SCENE` names a [SCENEBIN manifest](../guides/scenebin), which expands into more entries when it is reached. That is the usual way to load a whole level with one line:
+An entry with type `SCENE` names a [SCENEBIN manifest](../guides/scenebin.md), which expands into more entries when it is reached. That is the usual way to load a whole level with one line:
 
 ```cpp
 eastl::vector<LoadQueue> files = {{.name = "level01.scenebin", .type = LoadFileType::SCENE}};
 ```
 
-The [SCENEBIN guide](../guides/scenebin#types) has the type table and the on-disk format.
+The [SCENEBIN guide](../guides/scenebin.md#types) has the type table and the on-disk format.
 
 ## Loading screens
 
@@ -87,7 +87,7 @@ co_await g_madnightEngine.SoftLoadingScreen(eastl::move(files));
 ```
 
 :::caution[A hard load clears everything]
-`HardLoadingScreen` dumps every game object, billboard, particle emitter, mesh, texture, colbin and sound before it loads. [Fonts](./fonts#fonts-stay-loaded), animations and MOD music stay. It does not check whether anything is still in use, so any pointer you hold from before the call is gone afterwards. Because the current scene is replaced, it also restarts the new scene fresh (`Start`, not `Resume`), so do not repeat set-up work that already ran.
+`HardLoadingScreen` dumps every game object, billboard, particle emitter, mesh, texture, colbin and sound before it loads. [Fonts](./fonts.md#fonts-stay-loaded), animations and MOD music stay. It does not check whether anything is still in use, so any pointer you hold from before the call is gone afterwards. Because the current scene is replaced, it also restarts the new scene fresh (`Start`, not `Resume`), so do not repeat set-up work that already ran.
 :::
 
 Both are coroutines. Call them with `co_await` from a coroutine such as `InitialLoad`.

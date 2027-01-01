@@ -10,11 +10,11 @@ rotation, tag and collision box. Made from a Blender scene by the level exporter
 `tools/levelbin_converter.py`.
 
 A LEVELBIN does not contain meshes or textures. It names them, and they have to be loaded before
-the objects are created. Listing both in a [SCENEBIN](scenebin) does that.
+the objects are created. Listing both in a [SCENEBIN](scenebin.md) does that.
 
 ## From Blender
 
-The Madnight tab of the [Blender add-on](overview#from-blender) makes a level and everything in it with one button. This is how to do it with the scripts, and what goes in it is the same for both.
+The Madnight tab of the [Blender add-on](overview.md#from-blender) makes a level and everything in it with one button. This is how to do it with the scripts, and what goes in it is the same for both.
 
 Install [`blender_obj_skeleton_exporter.py`](https://github.com/Forceh91/psyqo-madnight-engine/blob/main/tools/blender_obj_skeleton_exporter.py)
 as an add-on. It adds File > Export > Madnight level, a Madnight panel in the Object properties of

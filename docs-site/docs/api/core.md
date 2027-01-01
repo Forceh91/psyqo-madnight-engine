@@ -7,7 +7,7 @@ sidebar_position: 2
 
 `src/core/` has the things you place in the world (game objects, billboards, particle emitters), the pool that backs them, and the in-engine debug tools.
 
-All the managers on this page are members of `g_madnightEngine`, not static classes. See [Updating the Engine](../getting-started/updating-the-engine#v001-instance-based-managers) if you are coming from an older version.
+All the managers on this page are members of `g_madnightEngine`, not static classes. See [Updating the Engine](../getting-started/updating-the-engine.md#v001-instance-based-managers) if you are coming from an older version.
 
 ## GameObject
 
@@ -17,7 +17,7 @@ A `GameObject` is a thing in the world: a position, a rotation, and optionally a
 
 ### Creating and setting up an object
 
-Create the object, then give it a mesh and texture. `SetMesh` and `SetTexture` look the asset up by the name you loaded it under, so the asset has to be loaded already (see [Loading Assets](../getting-started/loading-assets)). The names are the archive paths.
+Create the object, then give it a mesh and texture. `SetMesh` and `SetTexture` look the asset up by the name you loaded it under, so the asset has to be loaded already (see [Loading Assets](../getting-started/loading-assets.md)). The names are the archive paths.
 
 ```cpp
 auto *street = g_madnightEngine.m_gameObjectManager.CreateGameObject(
@@ -37,7 +37,7 @@ street->SetPosition({0.05_fp, 0, 0.5_fp});
 street->SetRotation(0, 1.0_pi, 0.25_pi);
 ```
 
-`pos()`, `rotation()`, `mesh()`, `texture()`, `tag()`, `name()`, `nameHash()` and `id()` read the current state back. `skeleton()` gives the object [its own skeleton](./mesh-and-animation#skeleton--skeletoncontroller) to animate. `posPtr()` gives you a pointer to the position, which is what [`Camera::SetFollow`](./render#camera) wants.
+`pos()`, `rotation()`, `mesh()`, `texture()`, `tag()`, `name()`, `nameHash()` and `id()` read the current state back. `skeleton()` gives the object [its own skeleton](./mesh-and-animation.md#skeleton--skeletoncontroller) to animate. `posPtr()` gives you a pointer to the position, which is what [`Camera::SetFollow`](./render.md#camera) wants.
 
 ### Level of detail
 
@@ -73,7 +73,7 @@ auto *door = g_madnightEngine.m_gameObjectManager.CreateGameObject(
 door->SetAsTrigger({1.0_ws, 2.0_ws, 1.0_ws});
 ```
 
-That is all it does. The engine has no overlap-only response, so testing whether the player is inside the volume is up to you, with `door->obb()` and [`Collision::IsSATCollision`](./physics-and-collision#collision). [`Raycast`](./physics-and-collision#raycast) also works on triggers.
+That is all it does. The engine has no overlap-only response, so testing whether the player is inside the volume is up to you, with `door->obb()` and [`Collision::IsSATCollision`](./physics-and-collision.md#collision). [`Raycast`](./physics-and-collision.md#raycast) also works on triggers.
 
 ### Flags
 
@@ -92,7 +92,7 @@ if (!coin->HasFlag(FLAG_COLLECTED)) {
 
 | Flag | Effect |
 | --- | --- |
-| `RF_QUICK_ADVANCED_FOG` | When [advanced fog](./render#advanced-fog) is on, fog this object with one quad instead of drawing every face twice. See [Quick advanced fog](./render#quick-advanced-fog). |
+| `RF_QUICK_ADVANCED_FOG` | When [advanced fog](./render.md#advanced-fog) is on, fog this object with one quad instead of drawing every face twice. See [Quick advanced fog](./render.md#quick-advanced-fog). |
 | `RF_DISTANCE_CHECK` | Not used by anything yet. |
 
 The renderer checks `RF_QUICK_ADVANCED_FOG` for each object when it draws it, and only while advanced fog is enabled. `RF_DISTANCE_CHECK` is never looked at, whether set or not. Whether an object is drawn at all depends only on whether its bounding sphere is on screen.
@@ -109,7 +109,7 @@ hero->SetRenderFlag(RF_QUICK_ADVANCED_FOG);
 enum GameObjectTag { NONE, ENVIRONMENT, INTERACTABLE, PORTAL, PORTAL_ENTRANCE, PORTAL_EXIT };
 ```
 
-The tag is what you filter on with `GetGameObjectsWithTag`, and what [`Raycast::RaycastScene`](./physics-and-collision#raycast) tests against. Pass it as the last argument of `CreateGameObject`; it defaults to `NONE`.
+The tag is what you filter on with `GetGameObjectsWithTag`, and what [`Raycast::RaycastScene`](./physics-and-collision.md#raycast) tests against. Pass it as the last argument of `CreateGameObject`; it defaults to `NONE`.
 
 ### Collision box
 
@@ -354,7 +354,7 @@ if (menu.DisplayDebugHUD() && !menu.IsEnabled()) {
 enum CollisionType { SOLID, TRIGGER };
 ```
 
-The three shapes the collision code works with are `OBB` (a centre, three axes and half-extents), `AABBCollision` (a min and a max corner) and the `CollisionType` above. [Physics & Collision](./physics-and-collision) shows how to use them.
+The three shapes the collision code works with are `OBB` (a centre, three axes and half-extents), `AABBCollision` (a min and a max corner) and the `CollisionType` above. [Physics & Collision](./physics-and-collision.md) shows how to use them.
 
 ## World units
 
@@ -364,4 +364,4 @@ The three shapes the collision code works with are `OBB` (a centre, three axes a
 static constexpr psyqo::FixedPoint<> ONE_METRE = 0.5_ws;
 ```
 
-One Blender unit is 2 m, so `1.0_ws` is 2 m and `ONE_METRE` is `0.5_ws`. Use `ONE_METRE` when you need a distance in metres, for example a ray length; `5.0_ws` is 10 m. To place things using the numbers Blender shows you, use the `_ws` literal from [Helpers](./helpers#world-space-literals), which also explains the scale convention. See the [Asset Pipeline Guides](../guides/overview) for how exported assets are scaled.
+One Blender unit is 2 m, so `1.0_ws` is 2 m and `ONE_METRE` is `0.5_ws`. Use `ONE_METRE` when you need a distance in metres, for example a ray length; `5.0_ws` is 10 m. To place things using the numbers Blender shows you, use the `_ws` literal from [Helpers](./helpers.md#world-space-literals), which also explains the scale convention. See the [Asset Pipeline Guides](../guides/overview.md) for how exported assets are scaled.

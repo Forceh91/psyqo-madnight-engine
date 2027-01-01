@@ -49,7 +49,7 @@ keeps a scene's VRAM layout in one place instead of scattered through game code.
 All four are used exactly as given, and 0 is a real coordinate. Write `auto` in place of a
 number to mean "use the position stored in the TIM file itself" for that coordinate; the
 converter encodes it as `0xFFFF`, which VRAM can never hold. See the
-[textures page](../api/textures).
+[textures page](../api/textures.md).
 
 ### Texture Extra placement
 
@@ -58,7 +58,7 @@ A TEXTURE_EXTRA entry carries the same four placement values as TEXTURE, followe
 
 Set `flags` to 1 for a texture with holes (transparent texels you can see through), so advanced
 fog is drawn on the texels and not on the holes. Textures used by an object with
-`RF_QUICK_ADVANCED_FOG` need it too, holes or not; see [quick advanced fog](../api/render#quick-advanced-fog)
+`RF_QUICK_ADVANCED_FOG` need it too, holes or not; see [quick advanced fog](../api/render.md#quick-advanced-fog)
 for why.
 
 ### Font placement
@@ -68,7 +68,7 @@ first CLUT goes; there is no TIM to take them from, so `0xFFFF` is not allowed. 
 multiple of 64 (the atlas is a full texture page wide) and the atlas must not cross the bottom of
 its page (`vramY % 256` plus the atlas height at most 256). `clutX` must be a multiple of 16. A
 1bpp font uses 4 CLUT rows from `clutY` down, a 2bpp font 2, and a 4bpp font 1. See the
-[FONTBIN format](fontbin) for the rest.
+[FONTBIN format](fontbin.md) for the rest.
 
 ## Types
 
@@ -84,11 +84,11 @@ its page (`vramY % 256` plus the atlas height at most 256). `clutX` must be a mu
 | 5 | VAG | `vag` | `.VAG` | `SoundManager::LoadVAGFile` |
 | 6 | TEXTURE_EXTRA | `texture_extra` | `.TIM` | `TextureManager::LoadTIM` |
 | 7 | FONT | `font` | `.fontbin` | `FontManager::LoadFont` |
-| 8 | LEVEL | `level` | `.LVL` | Its objects are created once everything else is loaded, see [LEVELBIN](levelbin) |
-| 9 | ANIMATION_KEEP | `animation_keep` | `.animbin` | `AnimationManager::LoadAnimation`, and it [stays loaded](../api/mesh-and-animation#keeping-a-file-loaded) |
+| 8 | LEVEL | `level` | `.LVL` | Its objects are created once everything else is loaded, see [LEVELBIN](levelbin.md) |
+| 9 | ANIMATION_KEEP | `animation_keep` | `.animbin` | `AnimationManager::LoadAnimation`, and it [stays loaded](../api/mesh-and-animation.md#keeping-a-file-loaded) |
 | 255 | SCENE | not emitted, see below | `.scenebin` | `SceneLoader::LoadScene`, recursively |
 
-"Loaded by" names the method that ultimately handles each type; as of v0.0.1 these are instance methods on `MadnightEngine`'s manager members (e.g. `g_madnightEngine.m_meshManager.LoadMesh`), not static calls — see [Updating the Engine → v0.0.1](../getting-started/updating-the-engine#v001-instance-based-managers).
+"Loaded by" names the method that ultimately handles each type; as of v0.0.1 these are instance methods on `MadnightEngine`'s manager members (e.g. `g_madnightEngine.m_meshManager.LoadMesh`), not static calls — see [Updating the Engine → v0.0.1](../getting-started/updating-the-engine.md#v001-instance-based-managers).
 
 ## Source manifest
 
@@ -114,7 +114,7 @@ python3 tools/scenebin_converter.py scene.txt scene.scenebin --asset-root assets
 
 That example converts to 7 entries and 162 bytes.
 
-The [Blender add-on](overview#from-blender) writes one of these for each level you export. It makes the file again every time, so put your sounds, fonts and HUD textures in one of your own. `LoadFiles` takes both at once.
+The [Blender add-on](overview.md#from-blender) writes one of these for each level you export. It makes the file again every time, so put your sounds, fonts and HUD textures in one of your own. `LoadFiles` takes both at once.
 
 `level` lines can go anywhere. The converter moves them to the end, after the meshes and textures
 their objects use. Everything else keeps its order.

@@ -23,10 +23,10 @@ pcsx-redux's [authoring tool](https://github.com/grumpycoders/pcsx-redux/tree/ma
 
 At runtime, assets are loaded through the engine's managers:
 
-- [`ArchiveHelper`](../api/helpers#archivehelper) for reading files off the CD, and a [`LoadQueue`](../api/helpers#loadqueue) for loading a batch of them behind a [loading screen](../api/helpers#loading-screens)
-- [`TextureManager`](../api/textures#loading-a-texture) for `.TIM` textures
-- [`MeshManager`](../api/mesh-and-animation#meshmanager) for `.MESHBIN` meshes
-- [`ColbinManager`](../api/physics-and-collision#colbinmanager) for `.COLBIN` collision meshes
-- [`AnimationManager`](../api/mesh-and-animation#animationmanager) for `.ANIMBIN` animations
-- [`FontManager`](../api/fonts#loading-your-own-font) for `.FONTBIN` fonts
-- [`SoundManager`](../api/sound#soundmanager) for `.VAG` sound effects and [`ModSoundManager`](../api/sound#modsoundmanager) for MOD music
+- [`ArchiveHelper`](../api/helpers.md#archivehelper) for reading files off the CD, and a [`LoadQueue`](../api/helpers.md#loadqueue) for loading a batch of them behind a [loading screen](../api/helpers.md#loading-screens)
+- [`TextureManager`](../api/textures.md#loading-a-texture) for `.TIM` textures
+- [`MeshManager`](../api/mesh-and-animation.md#meshmanager) for `.MESHBIN` meshes
+- [`ColbinManager`](../api/physics-and-collision.md#colbinmanager) for `.COLBIN` collision meshes
+- [`AnimationManager`](../api/mesh-and-animation.md#animationmanager) for `.ANIMBIN` animations
+- [`FontManager`](../api/fonts.md#loading-your-own-font) for `.FONTBIN` fonts
+- [`SoundManager`](../api/sound.md#soundmanager) for `.VAG` sound effects and [`ModSoundManager`](../api/sound.md#modsoundmanager) for MOD music

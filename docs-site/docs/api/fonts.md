@@ -7,7 +7,7 @@ sidebar_position: 11
 
 `src/font/` draws text. A `FontBin` is a loaded font, `FontManager` loads them, and `FontRenderer` prints with one.
 
-For text on a HUD or in a menu, use a [`TextHUDElement`](./ui#texthudelement) or a [`MenuItem`](./ui#menuitem). They print for you. Use a `FontRenderer` when you want alignment, word wrap, text in the 3D world, or text in a loading scene.
+For text on a HUD or in a menu, use a [`TextHUDElement`](./ui.md#texthudelement) or a [`MenuItem`](./ui.md#menuitem). They print for you. Use a `FontRenderer` when you want alignment, word wrap, text in the 3D world, or text in a loading scene.
 
 ![Text drawn with the system font and a baked font: left, right and centre aligned, word wrapped, and placed in the world](./img/fonts.png)
 
@@ -32,7 +32,7 @@ Things to know:
 - **Call `Renderer::Process()` first in the frame, and print after `Render()`.** Text printed before `Render()` is drawn under the 3D scene. In a scene that only calls `Clear()`, like a loading scene, print after that.
 - **The colour is the colour you see**: `0xFF` is full brightness and `0x80` is half. A 4bpp font has its own colours and ignores it.
 - **`Printf` cuts text longer than 127 characters.** `Print` has no limit.
-- **Each letter costs 20 bytes** of the renderer's per-frame memory, and each `Print` another 8. The [`PerfMonitor`](./core#perfmonitor) shows how much a frame uses.
+- **Each letter costs 20 bytes** of the renderer's per-frame memory, and each `Print` another 8. The [`PerfMonitor`](./core.md#perfmonitor) shows how much a frame uses.
 - A character the font does not have is skipped.
 
 You can also give the `FontRenderer` a colour once and leave it out of each call. It is a light grey if you never set one.
@@ -105,7 +105,7 @@ The number is the smallest line height you want, in pixels. The text stops shrin
 
 ## Loading your own font
 
-A font is a `.fontbin` file, baked from a TTF, an OTF or a PNG of hand-drawn letters. The [FONTBIN guide](../guides/fontbin#baking) has every option.
+A font is a `.fontbin` file, baked from a TTF, an OTF or a PNG of hand-drawn letters. The [FONTBIN guide](../guides/fontbin.md#baking) has every option.
 
 ```bash
 python3 madnight_engine/tools/font_baker.py MyFont.ttf 14 -o cdrom/assets/menu.fontbin --preview menu-preview.png
@@ -113,13 +113,13 @@ python3 madnight_engine/tools/font_baker.py MyFont.ttf 14 -o cdrom/assets/menu.f
 
 Look at the preview before you go further. Small sizes of some fonts come out rough, and a font made for low resolutions looks best.
 
-Then load it like any other asset, with a line in your [scene manifest](../guides/scenebin#font-placement):
+Then load it like any other asset, with a line in your [scene manifest](../guides/scenebin.md#font-placement):
 
 ```
 font UI/MENU.FNT 320 0 0 240
 ```
 
-or a [`LoadQueue`](./helpers#loadqueue) entry:
+or a [`LoadQueue`](./helpers.md#loadqueue) entry:
 
 ```cpp
 eastl::vector<LoadQueue> files = {
@@ -139,7 +139,7 @@ m_menu.SetDefaultFont(menuFont);
 
 ### Where it goes in VRAM
 
-`x`, `y` is where the letters go and `clutX`, `clutY` where the palette goes. As with [textures](./textures#placing-textures-in-vram), you choose, and nothing checks for overlaps.
+`x`, `y` is where the letters go and `clutX`, `clutY` where the palette goes. As with [textures](./textures.md#placing-textures-in-vram), you choose, and nothing checks for overlaps.
 
 - `x` must be a multiple of 64 and `clutX` a multiple of 16.
 - The letters are 64 wide in VRAM. The baker prints how tall they are, and they must fit in one texture page, so they cannot cross `y = 256` or go past the bottom of VRAM. If you scale the font with distance, leave at least one row free below it in the page too, or its bottom row of letters can draw wrong.

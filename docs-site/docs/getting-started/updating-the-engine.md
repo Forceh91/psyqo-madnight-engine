@@ -29,11 +29,11 @@ Animations take less memory and you can have a lot more of them. Your files work
 - Call `GetAnimationFromName` again after loading a file. An `Animation *` from before used to point into the new file, and now it points at memory that was freed.
 - A skeleton that was playing a clip from the old file stops. Call `SetAnimation` again.
 
-See [keeping a file loaded](../api/mesh-and-animation#keeping-a-file-loaded) for the clips you need in every level.
+See [keeping a file loaded](../api/mesh-and-animation.md#keeping-a-file-loaded) for the clips you need in every level.
 
 ## v1.1.0 to v2.0.0
 
-The engine draws all its text with its own [fonts](../api/fonts) now, and `LoadFileType` is an `enum class`. For most games that means a few compile errors, then a look at every screen with text on it.
+The engine draws all its text with its own [fonts](../api/fonts.md) now, and `LoadFileType` is an `enum class`. For most games that means a few compile errors, then a look at every screen with text on it.
 
 ### Fix the compile errors
 
@@ -87,12 +87,12 @@ There are two rules about when to print:
 Text that never had a font set (HUD elements, menus, the built-in loading scene) needs no code change, but it looks different. The old system font was 8 pixels wide for every character. The new one is DejaVu Sans at 12 pixels, where each letter has its own width.
 
 - **Columns lined up with spaces drift.** Give each column its own x position, or use a monospace font.
-- **Text centred by hand is off.** Use [`TextAlignment::CENTRE`](../api/fonts#alignment) and give it the middle of the screen.
+- **Text centred by hand is off.** Use [`TextAlignment::CENTRE`](../api/fonts.md#alignment) and give it the middle of the screen.
 - **Boxes and sprites sized to fit some text** need another look.
 
 ### Your own fonts
 
-A `psyqo::Font` you passed to `SetFont` or `SetDefaultFont` has to become a FONTBIN. Bake a TTF, an OTF or a PNG of your old font's glyphs with `tools/font_baker.py`, load it, and pass the `FontBin*` instead. See [Fonts & Text](../api/fonts#loading-your-own-font).
+A `psyqo::Font` you passed to `SetFont` or `SetDefaultFont` has to become a FONTBIN. Bake a TTF, an OTF or a PNG of your old font's glyphs with `tools/font_baker.py`, load it, and pass the `FontBin*` instead. See [Fonts & Text](../api/fonts.md#loading-your-own-font).
 
 If you baked a font with `font_baker.py` before v2.0.0 was released, bake it again. Older ones draw some letters wrong on a real console ([#192](https://github.com/Forceh91/psyqo-madnight-engine/pull/192)).
 
@@ -136,7 +136,7 @@ Nothing here stops your game compiling, but some behaviour changed.
 - **2D particles are fogged by advanced fog**, as they already were by simple fog ([#154](https://github.com/Forceh91/psyqo-madnight-engine/pull/154)).
 - **Fog turned on after `StartScene()` gets the right distances** ([#155](https://github.com/Forceh91/psyqo-madnight-engine/pull/155)).
 
-New in this release: [point lights](../api/render#point-lights), which need meshes exported with normals.
+New in this release: [point lights](../api/render.md#point-lights), which need meshes exported with normals.
 
 ## v0.1.0 to v1.0.0
 
@@ -198,7 +198,7 @@ Anything you wrote as `N * ONE_METRE` is now half as long. To keep the old lengt
 Other fog behaviour that changed in the same release:
 
 - While simple or advanced fog is on, a game object whose bounding sphere is entirely past the far fog distance is not drawn at all. Before, it was drawn fully fogged. If your clear colour differs from the fog colour, far objects now disappear rather than showing as fog-coloured shapes.
-- 2D particles are no longer fogged with fog off. v0.1.0 fogged them anyway. See [Fog on billboards and particles](../api/render#fog-on-billboards-and-particles).
+- 2D particles are no longer fogged with fog off. v0.1.0 fogged them anyway. See [Fog on billboards and particles](../api/render.md#fog-on-billboards-and-particles).
 
 ### atan2_fixed is deprecated
 
@@ -248,25 +248,25 @@ The member names, all public on `MadnightEngine` unless noted:
 
 | Manager | Member |
 | --- | --- |
-| [`TextureManager`](../api/textures) | `m_textureManager` |
-| [`MeshManager`](../api/mesh-and-animation#meshmanager) | `m_meshManager` |
-| [`GameObjectManager`](../api/core#gameobjectmanager) | `m_gameObjectManager` |
-| [`ColbinManager`](../api/physics-and-collision#colbinmanager) | `m_colbinManager` |
-| [`SoundManager`](../api/sound#soundmanager) | `m_soundManager` |
-| [`ModSoundManager`](../api/sound#modsoundmanager) | `m_modSoundManager` |
-| [`AnimationManager`](../api/mesh-and-animation#animationmanager) | `m_animationManager` |
-| [`BillboardManager`](../api/core#billboardmanager) | `m_billboardManager` |
-| [`ParticleEmitterManager`](../api/core#particleemittermanager) | `m_particleEmitterManager` |
-| [`FileLoader`](../api/helpers#fileloader) | `m_fileLoader` |
-| [`ArchiveHelper`](../api/helpers#archivehelper) | `m_archiveHelper` |
-| [`ControllerHelper`](../api/controller) | `m_controllerHelper` |
-| [`Collision`](../api/physics-and-collision#collision) | `m_collisionHelper` |
-| [`Raycast`](../api/physics-and-collision#raycast) | `m_raycast` |
-| [`SkeletonController`](../api/mesh-and-animation#skeleton--skeletoncontroller) | `m_skeletonController` |
-| [`DebugMenu`](../api/core#debugmenu) | `m_debugMenu` |
-| [`PerfMonitor`](../api/core#perfmonitor) | `m_perfMonitor` |
+| [`TextureManager`](../api/textures.md) | `m_textureManager` |
+| [`MeshManager`](../api/mesh-and-animation.md#meshmanager) | `m_meshManager` |
+| [`GameObjectManager`](../api/core.md#gameobjectmanager) | `m_gameObjectManager` |
+| [`ColbinManager`](../api/physics-and-collision.md#colbinmanager) | `m_colbinManager` |
+| [`SoundManager`](../api/sound.md#soundmanager) | `m_soundManager` |
+| [`ModSoundManager`](../api/sound.md#modsoundmanager) | `m_modSoundManager` |
+| [`AnimationManager`](../api/mesh-and-animation.md#animationmanager) | `m_animationManager` |
+| [`BillboardManager`](../api/core.md#billboardmanager) | `m_billboardManager` |
+| [`ParticleEmitterManager`](../api/core.md#particleemittermanager) | `m_particleEmitterManager` |
+| [`FileLoader`](../api/helpers.md#fileloader) | `m_fileLoader` |
+| [`ArchiveHelper`](../api/helpers.md#archivehelper) | `m_archiveHelper` |
+| [`ControllerHelper`](../api/controller.md) | `m_controllerHelper` |
+| [`Collision`](../api/physics-and-collision.md#collision) | `m_collisionHelper` |
+| [`Raycast`](../api/physics-and-collision.md#raycast) | `m_raycast` |
+| [`SkeletonController`](../api/mesh-and-animation.md#skeleton--skeletoncontroller) | `m_skeletonController` |
+| [`DebugMenu`](../api/core.md#debugmenu) | `m_debugMenu` |
+| [`PerfMonitor`](../api/core.md#perfmonitor) | `m_perfMonitor` |
 
-[`Renderer`](../api/render#renderer) (`Renderer::Instance()`) and [`Lighting`](../api/render#lighting) (`Lighting::instance()`) are unaffected — they're still classic singletons.
+[`Renderer`](../api/render.md#renderer) (`Renderer::Instance()`) and [`Lighting`](../api/render.md#lighting) (`Lighting::instance()`) are unaffected — they're still classic singletons.
 
 `CDRomHelper` is now `[[deprecated]]` in favour of `ArchiveHelper`, and its instance (`m_cdromHelper`) is a *private* member of `MadnightEngine` — game code shouldn't reach for it directly.
 
@@ -280,4 +280,4 @@ A few other things changed alongside the static-to-instance move, worth knowing 
 - `Quaternion`'s components switched from `psyqo::GTE::Short` to full `psyqo::FixedPoint<>` ("full fat int32_t") for more precision headroom; `DotProduct` returns `psyqo::FixedPoint<>` to match. `FindRotationQuat` is commented out in-source and not currently available.
 - `GTEMath` lost `MultiplyMatrix33`/`MultiplyMatrixVec3` — hot-path matrix/vector multiplication now goes through `psyqo::GteMath` directly instead of this wrapper; only `ProjectVectorOntoAxes` remains on `GTEMath`.
 
-See the [API Reference](../api/overview) for the updated per-class signatures.
+See the [API Reference](../api/overview.md) for the updated per-class signatures.

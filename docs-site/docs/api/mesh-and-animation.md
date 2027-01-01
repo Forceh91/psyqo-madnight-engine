@@ -13,7 +13,7 @@ All three managers here are members of `g_madnightEngine`: `m_meshManager`, `m_a
 
 `src/mesh/mesh_manager.hh`
 
-Loads `.MESHBIN` files (see the [MESHBIN guide](../guides/meshbin)) and keeps them by name. You normally load meshes with an `OBJECT` entry in a load queue, then attach one to a game object by the same name:
+Loads `.MESHBIN` files (see the [MESHBIN guide](../guides/meshbin.md)) and keeps them by name. You normally load meshes with an `OBJECT` entry in a load queue, then attach one to a game object by the same name:
 
 ```cpp
 eastl::vector<LoadQueue> files = {
@@ -24,7 +24,7 @@ co_await g_madnightEngine.HardLoadingScreen(eastl::move(files), &gameplayScene);
 street->SetMesh("MODELS/STREET.MB");
 ```
 
-This is the pattern `src/game.cpp` uses. Every game object that uses the same name shares one copy of the mesh. An object can also switch to simpler meshes when it is far away, see [Level of detail](./core#level-of-detail).
+This is the pattern `src/game.cpp` uses. Every game object that uses the same name shares one copy of the mesh. An object can also switch to simpler meshes when it is far away, see [Level of detail](./core.md#level-of-detail).
 
 To load one yourself from a coroutine:
 
@@ -67,7 +67,7 @@ g_madnightEngine.m_meshManager.UnloadMesh("MODELS/CRATE.MB");
 
 `src/animation/animation_manager.hh`
 
-Loads an `.ANIMBIN` file (see the [ANIMBIN guide](../guides/animbin)), which holds up to 32 named clips. Load it with an `ANIMATION` queue entry, then fetch a clip by name:
+Loads an `.ANIMBIN` file (see the [ANIMBIN guide](../guides/animbin.md)), which holds up to 32 named clips. Load it with an `ANIMATION` queue entry, then fetch a clip by name:
 
 ```cpp
 eastl::vector<LoadQueue> files = {
@@ -83,7 +83,7 @@ Animation *walk = g_madnightEngine.m_animationManager.GetAnimationFromName("walk
 
 Loading a file replaces the last one, so put all the clips of a level in one file. Everything that was playing a clip from the old file stops, in the pose it was in. Look your clips up again after a load: an `Animation *` from before is no good any more.
 
-A file only takes the memory for what's in it, see [how much that is](../guides/animbin#memory).
+A file only takes the memory for what's in it, see [how much that is](../guides/animbin.md#memory).
 
 ### Keeping a file loaded
 
@@ -105,7 +105,7 @@ Limits:
 
 - A file that is found but rejected still replaces the last one. A file that is missing leaves it in place.
 - A hard load does not clear animations.
-- Per clip: up to 15 tracks, 120 keys per track and 5 markers. A file over any of these is rejected. The [ANIMBIN guide](../guides/animbin#capacity-limits) has the details.
+- Per clip: up to 15 tracks, 120 keys per track and 5 markers. A file over any of these is rejected. The [ANIMBIN guide](../guides/animbin.md#capacity-limits) has the details.
 
 ## Skeleton & SkeletonController
 
@@ -133,7 +133,7 @@ To see where a clip is, read `skeleton->animationCurrentFrame`. `skeleton->anima
 
 Limits:
 
-- Clips advance by display refreshes, so the same clip plays about 20% faster on NTSC than on PAL. See [Time base](../guides/animbin#time-base).
+- Clips advance by display refreshes, so the same clip plays about 20% faster on NTSC than on PAL. See [Time base](../guides/animbin.md#time-base).
 - A looping clip (flag bit 0 set) wraps to the start. Any other clip stops on its last frame.
 - Only rotation keys move bones. Translation keys are loaded but not applied.
 - An object that is off screen is not drawn, so its clip does not advance while it is off screen.

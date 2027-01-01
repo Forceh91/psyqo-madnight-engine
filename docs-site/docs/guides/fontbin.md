@@ -12,7 +12,7 @@ Produced by `tools/font_baker.py` from a TTF/OTF or a hand-drawn PNG glyph grid,
 PNG icons for things like controller buttons.
 
 This page covers the baking options and the file format. To load a font and print with it, see
-[Fonts & Text](../api/fonts).
+[Fonts & Text](../api/fonts.md).
 
 Every multi-byte field is little-endian. The layout has no implicit padding except the one
 alignment step noted below.

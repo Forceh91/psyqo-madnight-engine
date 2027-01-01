@@ -87,4 +87,4 @@ If you skip this, the engine still compiles — but linking will fail with an un
 
 `GameplayScene` above is just the engine's built-in placeholder scene (`madnight_engine/src/scenes/gameplay.hh`) — swap it out for your own scene once you're ready to build real content. Add any new `.cpp` files under `src/` and the Makefile will pick them up automatically (it does a recursive find).
 
-Next: [build and run it](./building-and-running).
+Next: [build and run it](./building-and-running.md).
