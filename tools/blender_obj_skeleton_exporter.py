@@ -349,6 +349,43 @@ LEVEL_TAGS = ("NONE", "ENVIRONMENT", "INTERACTABLE", "PORTAL", "PORTAL_ENTRANCE"
 
 MAX_LODS = 2  # MAX_LOD_COUNT in src/core/object/gameobject.hh
 
+# points spread over a triangle, as how much of each corner they have
+LOD_SAMPLES = [((i + 1 / 3) / 12, (j + 1 / 3) / 12, 1 - (i + j + 2 / 3) / 12) for i in range(12) for j in range(12 - i)]
+LOD_FLAT_DESCRIPTION = ("Draw this LOD in one colour, without the texture. That's faster, and from far away you can "
+                        "hardly tell. Ticking it picks the average colour of the texture")
+
+
+def lod_colour(obj, lod):
+    # the average of what the faces of the LOD show of the object's texture
+    image = next((image for slot in obj.material_slots if slot.material
+                  for image in [material_image(slot.material)] if image), None)
+    uvs = lod.data.uv_layers.active
+    if not image or not uvs or not all(image.size):
+        return None
+    width, height = image.size
+    pixels, channels = image.pixels[:], image.channels
+    total, colour = 0.0, [0.0, 0.0, 0.0]
+    lod.data.calc_loop_triangles()
+    for triangle in lod.data.loop_triangles:
+        corners = [uvs.data[i].uv for i in triangle.loops]
+        for weights in LOD_SAMPLES:
+            u, v = (sum(w * corner[axis] for w, corner in zip(weights, corners)) for axis in (0, 1))
+            start = (int(v % 1 * height) * width + int(u % 1 * width)) * channels
+            for i in range(3):
+                colour[i] += pixels[start + min(i, channels - 1)] * triangle.area
+        total += triangle.area * len(LOD_SAMPLES)
+    return [c / total for c in colour] if total else None
+
+
+def lod_flat_changed(number):
+    def update(self, context):
+        lod = getattr(self, "lod%d" % number)
+        if getattr(self, "lod%d_flat" % number) and lod:
+            colour = lod_colour(self.id_data, lod)
+            if colour:
+                setattr(self, "lod%d_colour" % number, colour)
+    return update
+
 
 class MadnightObjectSettings(bpy.types.PropertyGroup):
     export: BoolProperty(
@@ -391,12 +428,28 @@ class MadnightObjectSettings(bpy.types.PropertyGroup):
     )
     lod1_distance: FloatProperty(
         name="From", description="How far from the camera LOD 1 takes over, in Blender units", min=0.0, default=5.0)
+    lod1_flat: BoolProperty(
+        name="One Colour", description=LOD_FLAT_DESCRIPTION, update=lod_flat_changed(1))
+    lod1_colour: FloatVectorProperty(
+        name="Colour", description="The colour of this LOD, before lights and fog", subtype="COLOR_GAMMA", size=3,
+        min=0.0, max=1.0, default=(0.5, 0.5, 0.5))
     lod2: PointerProperty(
         name="LOD 2", type=bpy.types.Object, poll=lambda self, o: o.type == "MESH",
         description="An even simpler mesh for further away than LOD 1",
     )
     lod2_distance: FloatProperty(
         name="From", description="How far from the camera LOD 2 takes over, in Blender units", min=0.0, default=10.0)
+    lod2_flat: BoolProperty(
+        name="One Colour", description=LOD_FLAT_DESCRIPTION, update=lod_flat_changed(2))
+    lod2_colour: FloatVectorProperty(
+        name="Colour", description="The colour of this LOD, before lights and fog", subtype="COLOR_GAMMA", size=3,
+        min=0.0, max=1.0, default=(0.5, 0.5, 0.5))
+
+
+def draw_lod_colour(layout, settings, number):
+    layout.prop(settings, "lod%d_flat" % number)
+    if getattr(settings, "lod%d_flat" % number):
+        layout.prop(settings, "lod%d_colour" % number)
 
 
 def draw_object_settings(layout, obj):
@@ -414,9 +467,11 @@ def draw_object_settings(layout, obj):
         layout.prop(settings, "lod1")
         if settings.lod1:
             layout.prop(settings, "lod1_distance")
+            draw_lod_colour(layout, settings, 1)
             layout.prop(settings, "lod2")
             if settings.lod2:
                 layout.prop(settings, "lod2_distance")
+                draw_lod_colour(layout, settings, 2)
 
 
 class MadnightMaterialPanel(bpy.types.Panel):
@@ -468,11 +523,15 @@ def engine_rotation(rotation, axes):
     return [round(-math.degrees(a), 4) + 0.0 for a in euler]
 
 
+def material_image(material):
+    nodes = material.node_tree.nodes if material.node_tree else []
+    return next((n.image for n in nodes if n.type == "TEX_IMAGE" and n.image), None)
+
+
 def material_texture(material, folder):
     # the archive path of the texture a material uses, and its width. The width is only a
     # fallback, the converter goes by the TIM
-    nodes = material.node_tree.nodes if material.node_tree else []
-    image = next((n.image for n in nodes if n.type == "TEX_IMAGE" and n.image), None)
+    image = material_image(material)
     name = material.madnight_texture.strip()
     if not name:
         if not image:
@@ -600,9 +659,15 @@ class LevelExporter:
             entry["renderFlags"] = ["quick_advanced_fog"]
 
         # a LOD is the same size as the object it stands in for, whatever its own scale says
-        lods = [(settings.lod1, settings.lod1_distance), (settings.lod2, settings.lod2_distance)]
-        lods = [{"mesh": self.mesh(lod, bake, texture), "distance": round(distance * self.global_scale, 6)}
-                for lod, distance in lods[:MAX_LODS] if lod]
+        lods = []
+        for n in range(1, MAX_LODS + 1):
+            lod = getattr(settings, "lod%d" % n)
+            if not lod:
+                continue
+            distance = getattr(settings, "lod%d_distance" % n)
+            lods.append({"mesh": self.mesh(lod, bake, texture), "distance": round(distance * self.global_scale, 6)})
+            if getattr(settings, "lod%d_flat" % n):
+                lods[-1]["colour"] = [round(c * 255) for c in getattr(settings, "lod%d_colour" % n)]
         if lods:
             entry["lods"] = lods
         return entry
@@ -685,4 +750,4 @@ def unregister():
 
 
 if __name__ == "__main__":
-    register()
+    register()

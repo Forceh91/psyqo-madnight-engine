@@ -50,6 +50,14 @@ pillar->SetLOD("MODELS/PILLAR1.MB", 2.5_ws); // from 5 m
 pillar->SetLOD("MODELS/PILLAR2.MB", 6.0_ws); // from 12 m
 ```
 
+Give it a colour as well, and it's drawn in that one colour instead of with the texture:
+
+```cpp
+pillar->SetLOD("MODELS/PILLAR2.MB", 6.0_ws, psyqo::Color{{.r = 120, .g = 110, .b = 100}});
+```
+
+That's a lot less work: one light calculation and one small GPU command for each face, and nothing is split up near the camera. Lights and fog still change the colour, but the whole face gets the same shade. The average colour of the texture is a good one to start with. The same mesh can be both LODs, with the texture first and in one colour further away.
+
 The mesh from `SetMesh` is always the most detailed one, and is what you see up close. The distance is how far in front of the camera the object's position is, not counting how far it is to the side. The renderer picks the mesh every frame, so there is nothing else to call.
 
 Things to know:

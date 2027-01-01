@@ -60,6 +60,7 @@ struct FaceData {
 	OT& orderingTable;
 	const bool isAdvancedFog;
 	const bool useQuickAdvancedFogPass;
+	const psyqo::Color* lodColour; // draws every face in this one colour when it's set, `texture` is `nullptr` then
 };
 
 struct ProcessFaceData {
@@ -133,6 +134,9 @@ class Renderer final {
 	void RenderGameObjects(uint32_t deltaTime, const psyqo::Matrix33& cameraRotationMatrix);
 
 	void ProcessMeshQuad(const RendererQuad& quad, int8_t depth, const FaceData& faceData);
+	// the colour for a whole face of a LOD that has one, with lights and fog
+	psyqo::Color LODFaceColour(const FaceData& faceData, const psyqo::GTE::PackedVec3& normal, uint32_t ir);
+
 	void ProcessQuadNode(FaceCorner* const* corners, uint8_t subDivisionDepth, const FaceData& faceData);
 
 	void ProcessMeshTri(const RendererTri& tri, int8_t depth, const FaceData& faceData);

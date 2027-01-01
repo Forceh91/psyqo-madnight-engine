@@ -80,6 +80,10 @@ def pack_game_object(entry):
     for lod in lods:
         out += struct.pack("<i", world(lod["distance"]))
         out += pack_string(lod["mesh"], MAX_ARCHIVE_FILE_NAME_LEN)
+    # at the end, where an engine from before this skips them
+    if any("colour" in lod for lod in lods):
+        for lod in lods:
+            out += struct.pack("<4B", *lod.get("colour", (0, 0, 0)), "colour" in lod)
     return out
 
 
