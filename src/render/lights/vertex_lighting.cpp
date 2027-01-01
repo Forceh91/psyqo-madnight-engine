@@ -94,15 +94,24 @@ inline void AddLight(const LocalLight& light, const PackedVec3& vert, const Pack
 	rgb[2] += (strength * light.b) >> 7;
 }
 
+// makes the block for a mesh, without any light in it yet. what it does work out is which corners are going to get the
+// same light. faces next to each other share vertices, so on a flat wall up to four corners have the same position and
+// normal, and only the first one of them needs the maths. this is done once for each block, so it's fine that it takes
+// a while
 VertexLighting* MakeVertexLighting(const MeshBin* mesh) {
+	// a corner is one vertex of one face, so a vertex that four faces share counts four times
 	uint32_t cornerCount = 0;
 	for (uint32_t i = 0; i < mesh->facesCount; i++) {
 		cornerCount += mesh->facesData[i].isQuad ? 4 : 3;
 	}
 
+	// one allocation for everything: the struct, then the light of every corner, then `firstCorners`
 	auto* lighting =
 		(VertexLighting*)psyqo_malloc(sizeof(VertexLighting) + (sizeof(PackedVec3) + sizeof(int16_t)) * cornerCount);
-	// the last corner seen on each vertex, and from there the one before it. only needed in here
+
+	// two lists in one allocation, only needed in here. `lastCorners` has the last corner we've seen on each vertex,
+	// and `previousCorners` has the one before that for each corner. so starting at `lastCorners` and following
+	// `previousCorners` goes through every corner on that vertex so far, until it gets to -1
 	auto* lastCorners = (int16_t*)psyqo_malloc(sizeof(int16_t) * (mesh->vertexCount + cornerCount));
 	if (!lighting || !lastCorners) {
 		psyqo_free(lighting);
@@ -115,9 +124,11 @@ VertexLighting* MakeVertexLighting(const MeshBin* mesh) {
 	lighting->cornerCount = cornerCount;
 
 	auto* previousCorners = lastCorners + mesh->vertexCount;
-	eastl::fill(lastCorners, previousCorners, -1);
+	eastl::fill(lastCorners, previousCorners, -1); // nothing seen on any vertex yet
 
-	// the normals go where the light goes later, to have them next to each other for now
+	// we need to look back at the normals of earlier corners, and those are spread out over the quads and tris. the
+	// space for the light is free until `LightCorners` fills it in, and a normal is the same size, so they go in there
+	// for now
 	auto* seenNormals = lighting->corners();
 	auto* firstCorners = lighting->firstCorners();
 	int16_t ix = 0;
@@ -132,6 +143,9 @@ VertexLighting* MakeVertexLighting(const MeshBin* mesh) {
 			const auto& normal = seenNormals[ix] = normals[j];
 			auto& last = lastCorners[vertIxs[j]];
 
+			// it's the first one unless we find an earlier corner on this vertex with the same normal. the edge of a
+			// crate for example has the same vertex in two faces that point in different directions, so those don't
+			// match
 			firstCorners[ix] = ix;
 			for (int16_t k = last; k != -1; k = previousCorners[k]) {
 				const auto& other = seenNormals[k];
@@ -142,6 +156,7 @@ VertexLighting* MakeVertexLighting(const MeshBin* mesh) {
 				}
 			}
 
+			// put this corner at the start of the list for its vertex
 			previousCorners[ix] = last;
 			last = ix;
 		}
