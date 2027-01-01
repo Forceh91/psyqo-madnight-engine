@@ -6,8 +6,9 @@
 
 #include "vertex_lighting.hh"
 
+#include "light_fade.hh"
+
 #include <EASTL/algorithm.h>
-#include <EASTL/array.h>
 
 #include <psyqo/alloc.h>
 #include <psyqo/gte-kernels.hh>
@@ -16,22 +17,6 @@ using PackedVec3 = psyqo::GTE::PackedVec3;
 
 namespace {
 
-// 2^30 / sqrt(x) for x from 2^30 up to 2^32, in 96 steps of 2^25. no square roots needed when lighting a vertex
-constexpr int INV_SQRT_FIRST = 32;
-consteval eastl::array<uint16_t, 96> MakeInvSqrtTable(void) {
-	eastl::array<uint16_t, 96> table = {};
-	for (int i = 0; i < 96; i++) {
-		const double x = (INV_SQRT_FIRST + i + 0.5) * (1 << 25);
-		double root = 65536.0;
-		for (int j = 0; j < 20; j++) {
-			root = (root + x / root) / 2;
-		}
-		table[i] = uint16_t((1 << 30) / root + 0.5);
-	}
-	return table;
-}
-constexpr auto s_invSqrt = MakeInvSqrtTable();
-
 // a light moved into the space of the mesh, in raw values. 128 is 1.0_ws
 struct LocalLight {
 	int32_t x, y, z;
@@ -39,17 +24,6 @@ struct LocalLight {
 	uint32_t invRadius; // 2^22 / radius
 	int32_t r, g, b;
 };
-
-// the GTE registers are 16 bit, and so is a vertex
-constexpr int32_t MAX_LIGHT_RADIUS = INT16_MAX;
-constexpr int32_t MIN_LIGHT_RADIUS = 32;
-
-inline uint32_t MulHigh(uint32_t a, uint32_t b) { return (uint64_t(a) * b) >> 32; }
-
-inline uint32_t LeadingZeros(uint32_t value) {
-	psyqo::GTE::write<psyqo::GTE::Register::LZCS, psyqo::GTE::Safe>(value);
-	return psyqo::GTE::readRaw<psyqo::GTE::Register::LZCR>();
-}
 
 // raw value of `a.b`, both of them raw
 inline int32_t DotColumn(const psyqo::Matrix33& m, int column, const psyqo::Vec3& v) {
@@ -76,19 +50,13 @@ inline void AddLight(const LocalLight& light, const PackedVec3& vert, const Pack
 		return;
 	}
 
-	// shift it up by an even amount so it's always inside of the table. half of that is how much the root is shifted up
-	const uint32_t shift = LeadingZeros(distanceSq) & ~1;
-	const uint32_t halfShift = shift >> 1;
-	const uint32_t scaledSq = distanceSq << shift;
-	const uint32_t invSqrt = s_invSqrt[(scaledSq >> 25) - INV_SQRT_FIRST];
-
-	const int32_t cosine = MulHigh(uint32_t(facing) << halfShift, invSqrt << 2);
-	const int32_t fade = 4096 - int32_t((MulHigh(scaledSq, invSqrt) * light.invRadius) >> (halfShift + 8));
-	if (fade <= 0) {
+	const LightFade fade(distanceSq, light.invRadius);
+	if (fade.amount <= 0) {
 		return;
 	}
 
-	const int32_t strength = (cosine * fade) >> 12;
+	const int32_t cosine = MulHigh(uint32_t(facing) << fade.halfShift, fade.invSqrt << 2);
+	const int32_t strength = (cosine * fade.amount) >> 12;
 	rgb[0] += (strength * light.r) >> 7;
 	rgb[1] += (strength * light.g) >> 7;
 	rgb[2] += (strength * light.b) >> 7;
@@ -233,7 +201,7 @@ void LightCorners(VertexLighting& lighting) {
 						  DotColumn(lighting.rotation, 1, diff),
 						  DotColumn(lighting.rotation, 2, diff),
 						  uint32_t(radius * radius),
-						  (1u << 22) / radius,
+						  LightFade::InvRadius(radius),
 						  light.colour.r,
 						  light.colour.g,
 						  light.colour.b};
