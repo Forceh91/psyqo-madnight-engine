@@ -329,13 +329,39 @@ The colour works on the same scale as the ambient colour, 128 being "normal" and
 
 Things to know:
 
-- **Lighting is worked out once per object.** For each game object the renderer picks the 3 closest lights in range (`MAX_POINT_LIGHTS_PER_OBJECT`), measured from the centre of the mesh's bounding sphere, and works out one direction and one strength per light for the whole object. Faces then differ only by which way they point. That's right for small objects, but a big mesh lit by a nearby light gets the same strength on every face, near or far. Split large level geometry into chunks around the size of your light radius if you want a light to fall off across it.
+- **Lighting is worked out once per object.** For each game object the renderer picks the 3 closest lights in range (`MAX_POINT_LIGHTS_PER_OBJECT`), measured from the centre of the mesh's bounding sphere, and works out one direction and one strength per light for the whole object. Faces then differ only by which way they point. That's right for small objects, but a big mesh lit by a nearby light gets the same strength on every face, near or far. Split large level geometry into chunks around the size of your light radius if you want a light to fall off across it, or use an [advanced point light](#advanced-point-lights).
 - **Meshes need normals.** A face with no normals only gets ambient. Tick Normals when exporting the OBJ; `obj-to-meshbin.py` warns when they're missing.
 - **Lights outlive scenes**, like the rest of `Lighting`. Call `DestroyAllPointLights()` when a scene ends if the next one shouldn't keep them.
 - **Pointers can go stale.** `DestroyPointLight` nulls the pointer you pass it, but `DestroyAllPointLights` can't reach your copies, and a freed slot is reused by the next `CreatePointLight`. Drop your pointers when you destroy everything.
 - Subdivided faces are lit at their original corners; the pieces in between take the blended colour.
 
 `GetPointLights()` returns all 8 slots, unused ones included, so check `active` before using one.
+
+#### Advanced point lights
+
+An advanced point light lights every corner of a face on its own, from where that corner is. It makes a proper pool of light on a wall or a floor, also when that's one big mesh:
+
+![The same lamp as a point light and as an advanced one](./img/advanced-point-light.png)
+
+Pass `true` at the end of `CreatePointLight` to get one. Everything else works the same:
+
+```cpp
+lighting.CreatePointLight({0, -2.2_ws, 0.5_ws}, 4.0_ws, {255, 180, 90}, &lamp, true);
+```
+
+The light at each corner is kept, and only worked out again when a light or the object moves or changes. So one that stays put costs less than a normal point light, and one that moves costs a lot more. This is what they add to a room of 108 faces with some crates, a shelf and a character in it, on a console. Without lights it takes 16.1 ms:
+
+|                                 | 1 light | 3 lights |
+| ------------------------------- | ------- | -------- |
+| Point light                     | 2.3 ms  | 4.9 ms   |
+| Advanced, staying put           | 1.3 ms  | 2.2 ms   |
+| Advanced, moving in every frame | 7.5 ms  | 14.2 ms  |
+
+- **Use them for lamps that stay where they are.** For one that moves, keep the radius small: only the objects it reaches are worked out again. Changing the colour or the radius counts as well, so a flickering light costs as much as a moving one.
+- **The light only exists at the corners.** A small light in the middle of a big face doesn't show up. Faces of 1 by 1 unit work well with a radius of 2 units or more.
+- **They take memory:** 8 bytes for each corner, so 32 for a quad, and about 200 for the object. It's allocated the first time an advanced light reaches an object that's on screen, and freed with the object. If there's no memory left, the object is drawn without them.
+- An object takes the 3 closest advanced lights, on top of its 3 closest normal ones. Both kinds share the `MAX_POINT_LIGHTS` slots.
+- A character is lit in the pose it was modelled in, so moving an arm towards a light doesn't make it brighter.
 
 ### Reference
 
@@ -360,7 +386,7 @@ public:
 
   eastl::span<PointLight> GetPointLights(void);
   bool CreatePointLight(const psyqo::Vec3 &pos, const psyqo::FixedPoint<> &radius, const psyqo::Color &colour,
-                        PointLight **pointLightOut);
+                        PointLight **pointLightOut, bool advanced = false);
   bool DestroyPointLight(PointLight *&pointLight);
   void DestroyAllPointLights(void);
 };
@@ -370,6 +396,7 @@ struct PointLight {
   psyqo::FixedPoint<> radius;
   psyqo::Color colour;
   bool active;
+  bool advanced;
 };
 ```
 

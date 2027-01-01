@@ -13,7 +13,7 @@
 #include "psyqo/fixed-point.hh"
 
 bool Lighting::CreatePointLight(const psyqo::Vec3& pos, const psyqo::FixedPoint<>& radius, const psyqo::Color& colour,
-								PointLight** pointLightOut) {
+								PointLight** pointLightOut, bool advanced) {
 
 	*pointLightOut = nullptr;
 
@@ -32,7 +32,7 @@ bool Lighting::CreatePointLight(const psyqo::Vec3& pos, const psyqo::FixedPoint<
 		return false;
 	}
 
-	*pointLightOut = &(m_pointLights[freeIx] = PointLight{pos, radius, colour, true});
+	*pointLightOut = &(m_pointLights[freeIx] = PointLight{pos, radius, colour, true, advanced});
 	return true;
 }
 
@@ -53,13 +53,18 @@ void Lighting::DestroyAllPointLights(void) {
 	}
 }
 
+bool Lighting::HasAdvancedPointLights(void) const {
+	return eastl::any_of(m_pointLights.begin(), m_pointLights.end(),
+						 [](const PointLight& light) { return light.active && light.advanced; });
+}
+
 eastl::fixed_vector<PointLight, MAX_POINT_LIGHTS_PER_OBJECT, false>
-Lighting::FindPointLightsForPos(const psyqo::Vec3& pos, const int32_t& objectRadius) {
+Lighting::FindPointLightsForPos(const psyqo::Vec3& pos, const int32_t& objectRadius, bool advanced) {
 	eastl::fixed_vector<PointLight, MAX_POINT_LIGHTS_PER_OBJECT, false> out;
 	eastl::fixed_vector<psyqo::FixedPoint<>, MAX_POINT_LIGHTS_PER_OBJECT, false> closestLights;
 
 	for (const auto& light : m_pointLights) {
-		if (!light.active) {
+		if (!light.active || light.advanced != advanced) {
 			continue;
 		}
 

@@ -23,6 +23,7 @@ void GameObject::Destroy(void) {
 	m_rotation = {0, 0, 0};
 	m_tag = GameObjectTag::NONE;
 	FreeSkeleton();
+	FreeVertexLighting();
 	m_mesh = nullptr;
 	m_texture = nullptr;
 	m_rotationMatrix = {0};
@@ -41,6 +42,7 @@ void GameObject::SetMesh(const eastl::string_view& meshName) {
 	m_currentLOD = -1;
 
 	FreeSkeleton();
+	FreeVertexLighting();
 	g_madnightEngine.m_meshManager.GetMeshFromName(meshName, &m_mesh);
 	GenerateOBB();
 }
@@ -56,6 +58,11 @@ Skeleton* GameObject::skeleton(void) {
 void GameObject::FreeSkeleton(void) {
 	psyqo_free(m_skeleton);
 	m_skeleton = nullptr;
+}
+
+void GameObject::FreeVertexLighting(void) {
+	psyqo_free(m_vertexLighting);
+	m_vertexLighting = nullptr;
 }
 
 void GameObject::SetTexture(const eastl::string_view& textureName) {
