@@ -37,6 +37,51 @@ An animated character is a mesh with an armature. Each vertex follows one bone, 
 Blender doesn't save an action that nothing uses. If a character has more than one, turn on the shield next to the name of each in the Action Editor, or the others are gone the next time you open the file.
 :::
 
+## Best practices
+
+### How big to make faces
+
+Start with walls and floors of 1 by 1 unit, which is 2 by 2 metres, and don't go smaller without a reason.
+
+![The same corner with faces of 2, 1 and 0.5 units](./img/level-face-size.png)
+
+On the left the faces are 2 units wide, and the bricks bend this close to the wall. At 1 unit, in the middle, that's gone. At 0.5 units, on the right, you can hardly tell the difference, but it takes a lot longer to draw.
+
+Here's the storeroom with each size. The time is for drawing everything in it, crates and shelf included:
+
+| Face size | Faces in the room | Time per frame |
+|---|---|---|
+| 2 units (1.5 high on the walls) | 32 | 14 ms |
+| 1 unit | 108 | 18 ms |
+| 0.5 units | 432 | 29 ms |
+| 0.25 units | 1728 | 61 ms |
+
+A game at 30 FPS has 33 ms for a frame, and 17 ms at 60 FPS. That's for everything, so your own code has to fit in there too.
+
+- Half the size is four times the faces.
+- Use bigger faces where the camera never gets close, such as a high ceiling or a wall behind a fence.
+- The engine already splits faces near the camera, so you don't have to do that in Blender.
+
+These times are the processor's, from PCSX-Redux, as the average of four places in the room. A console can be a bit slower, so test on one if you have it.
+
+### How many objects to make
+
+Every object costs a little time, even a small one. The same room in 2 objects took 17 ms, in 13 it took 18 ms, and in 68 it took 21 ms. Lights cost extra for each object they reach.
+
+So leave the split step on Automatic Size, and only make the pieces smaller where the lighting needs it.
+
+### Don't put things flat against a wall
+
+![The door with the wall behind it, and with a gap in the wall](./img/level-door.png)
+
+The PlayStation draws whole faces from back to front, and it can't tell which of two is in front when they're this close together. On the left, parts of the wall are drawn over the door. On the right, the faces of the wall behind the door are deleted.
+
+Do the same for posters, windows and signs, or make them part of the wall's own texture. It's also less to draw.
+
+### Delete what nobody sees
+
+The bottom of a crate and the back of a shelf against the wall still take time and memory. Delete those faces. For things you see from far away, use a [LOD](#lods-simpler-meshes-for-far-away).
+
 ## Make the textures
 
 The engine loads TIM files, and each needs its own place in video memory. The [TIM tool](https://tools.psx.dev/timweb/) lets you drag them into place and export them. Or use the script, with the place of the image after `-x` and `-y`, and the place of its colours after `-c` and `-d`:
@@ -194,7 +239,7 @@ Build it with `make` and run it. There's your storeroom.
 | Export Level is greyed out | Pick your assets folder in step 1. |
 | A wall is missing | Its faces point the wrong way. In Edit Mode, select them and use Mesh > Normals > Flip. |
 | A texture looks scrambled | Something else is in the same place in video memory. Step 2 warns about the textures in this level, but not about your fonts and HUD. |
-| Textures bend up close | That's the console. The engine already splits faces near the camera into smaller ones to make up for it, except on animated characters. If you still see it, cut the face into smaller ones in Blender. |
+| Textures bend up close | That's the console. The engine already splits faces near the camera into smaller ones to make up for it, except on animated characters. If you still see it, [use smaller faces](#how-big-to-make-faces). |
 | The game can't find a file | With a `toc.json`, every file has to be in it. Pick it in step 1 and export again. |
 | An object isn't there | It's hidden in Blender, or unticked in step 4. |
 | A character doesn't move | Call `SetAnimation`, with the name of the animation spelled as in Blender. |
