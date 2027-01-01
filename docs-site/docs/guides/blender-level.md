@@ -51,10 +51,10 @@ Here's the storeroom with each size. The time is for drawing everything in it, c
 
 | Face size | Faces in the room | Time per frame |
 |---|---|---|
-| 2 units (1.5 high on the walls) | 32 | 14 ms |
-| 1 unit | 108 | 18 ms |
-| 0.5 units | 432 | 29 ms |
-| 0.25 units | 1728 | 61 ms |
+| 2 units (1.5 high on the walls) | 32 | 13 ms |
+| 1 unit | 108 | 16 ms |
+| 0.5 units | 432 | 26 ms |
+| 0.25 units | 1728 | 62 ms |
 
 A game at 30 FPS has 33 ms for a frame, and 17 ms at 60 FPS. That's for everything, so your own code has to fit in there too.
 
@@ -62,11 +62,11 @@ A game at 30 FPS has 33 ms for a frame, and 17 ms at 60 FPS. That's for everythi
 - Use bigger faces where the camera never gets close, such as a high ceiling or a wall behind a fence.
 - The engine already splits faces near the camera, so you don't have to do that in Blender.
 
-These times are the processor's, from PCSX-Redux, as the average of four places in the room. A console can be a bit slower, so test on one if you have it.
+These times are the processor's, measured on a console as the average of four places in the room. The GPU kept up with all four sizes. PCSX-Redux comes within 3 ms of these, so you can use it to compare your own rooms.
 
 ### How many objects to make
 
-Every object costs a little time, even a small one. The same room in 2 objects took 17 ms, in 13 it took 18 ms, and in 68 it took 21 ms. Lights cost extra for each object they reach.
+Every object costs a little time, even a small one. In PCSX-Redux, the same room in 2 objects took 17 ms, in 13 it took 18 ms, and in 68 it took 21 ms. Lights cost extra for each object they reach.
 
 So leave the split step on Automatic Size, and only make the pieces smaller where the lighting needs it.
 
