@@ -33,12 +33,12 @@ void GameObject::Destroy(void) {
 	m_renderFlags = 0;
 	m_quadType = GameObjectQuadType::Quad;
 	m_lods = {};
-	m_isUsingLOD = nullptr;
+	m_currentLOD = -1;
 }
 
 void GameObject::SetMesh(const eastl::string_view& meshName) {
 	m_lods = {};
-	m_isUsingLOD = nullptr;
+	m_currentLOD = -1;
 
 	FreeSkeleton();
 	g_madnightEngine.m_meshManager.GetMeshFromName(meshName, &m_mesh);
@@ -62,7 +62,8 @@ void GameObject::SetTexture(const eastl::string_view& textureName) {
 	g_madnightEngine.m_textureManager.GetTextureFromName(textureName, &m_texture);
 }
 
-bool GameObject::SetLOD(const eastl::string_view& meshName, const psyqo::FixedPoint<>& minDistance) {
+bool GameObject::SetLOD(const eastl::string_view& meshName, const psyqo::FixedPoint<>& minDistance,
+						const eastl::optional<psyqo::Color>& colour) {
 	int freeIx = -1;
 	for (int i = 0; i < MAX_LOD_COUNT; i++) {
 		if (m_lods[i].mesh == nullptr) {
@@ -84,30 +85,35 @@ bool GameObject::SetLOD(const eastl::string_view& meshName, const psyqo::FixedPo
 
 	// store that into the lod slot
 	m_lods[freeIx] = {lodMeshBin, minDistance};
+	if (colour) {
+		m_lods[freeIx].colour = {{.r = colour->r, .g = colour->g, .b = colour->b, .user = 1}};
+	}
 
 	// sort by distance, farthest first, for quicker selection later
 	eastl::sort(m_lods.begin(), m_lods.end(),
 				[](const GameObjectLOD& a, const GameObjectLOD& b) { return a.minDistance > b.minDistance; });
+	m_currentLOD = -1; // they could've moved
 
 	return true;
 }
 
 MeshBin* GameObject::BestLOD(const psyqo::FixedPoint<>& distance) {
 	// this should be sorted by distance so the first one less than the distance asked for is the best pick
-	for (const auto& lod : m_lods) {
+	for (int i = 0; i < MAX_LOD_COUNT; i++) {
+		const auto& lod = m_lods[i];
 		// break when we see an empty mesh so the object doesn't disappear
 		if (lod.mesh == nullptr) {
 			break;
 		}
 
-		auto minDistance = m_isUsingLOD == lod.mesh ? lod.minDistance - 0.5_ws : lod.minDistance;
+		auto minDistance = m_currentLOD == i ? lod.minDistance - 0.5_ws : lod.minDistance;
 		if (minDistance <= distance) {
-			m_isUsingLOD = lod.mesh;
+			m_currentLOD = i;
 			return lod.mesh;
 		}
 	}
 
-	m_isUsingLOD = nullptr;
+	m_currentLOD = -1;
 
 	// nothing found, fall back to the main mesh
 	return m_mesh;

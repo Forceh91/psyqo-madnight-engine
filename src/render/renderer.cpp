@@ -493,7 +493,8 @@ void Renderer::RenderGameObjects(uint32_t deltaTime, const psyqo::Matrix33& came
 		// now we've done all this we can render the mesh (or its lod) and apply texture (if needed)
 		// we dont need to get texture data for every single vert since it wont change, so lets only do that once
 		// if its not a nullptr fill out some data so we don't have to do it every face
-		const auto texture = gameObject->texture();
+		const auto* lodColour = gameObject->lodColour();
+		const auto texture = lodColour ? nullptr : gameObject->texture();
 		if (texture) {
 			// get the tpage and uv offset info
 			tpage = g_madnightEngine.m_textureManager.GetTPageAttr(texture);
@@ -505,10 +506,10 @@ void Renderer::RenderGameObjects(uint32_t deltaTime, const psyqo::Matrix33& came
 		}
 
 		const auto& quickAdvancedFog =
-			m_lighting->IsAdvancedFogEnabled() && gameObject->HasRenderFlag(RF_QUICK_ADVANCED_FOG);
+			!lodColour && m_lighting->IsAdvancedFogEnabled() && gameObject->HasRenderFlag(RF_QUICK_ADVANCED_FOG);
 		// built in place in the scratch pad, FaceData has const and reference members so it can't be assigned
 		const FaceData& faceData = *new (stFaceDataStorage) FaceData{
-			texture, tpage, offset, allocator, ot, m_lighting->IsAdvancedFogEnabled(), quickAdvancedFog};
+			texture, tpage, offset, allocator, ot, m_lighting->IsAdvancedFogEnabled(), quickAdvancedFog, lodColour};
 
 		// if we're doing a character then quick advanced fog is used (stp untextured quad on top)
 		if (quickAdvancedFog) {
@@ -1094,6 +1095,19 @@ bool Renderer::IsGameObjectVisible(const psyqo::Vec3& objectPos, const int32_t& 
 	return true;
 }
 
+psyqo::Color Renderer::LODFaceColour(const FaceData& faceData, const psyqo::GTE::PackedVec3& normal, uint32_t ir) {
+	// there's no texture to fade out separately, so the GTE can do all of the advanced fog as well
+	if (faceData.isAdvancedFog) {
+		GTESetFarColour(m_lighting->GetFogColour());
+	}
+
+	psyqo::GTE::write<psyqo::GTE::Register::RGB, psyqo::GTE::Unsafe>(faceData.lodColour->packed);
+	psyqo::GTE::writeSafe<psyqo::GTE::PseudoRegister::V0>(normal);
+	psyqo::GTE::write<psyqo::GTE::Register::IR0, psyqo::GTE::Safe>(ir);
+	psyqo::GTE::Kernels::ncds();
+	return {.packed = psyqo::GTE::readRaw<psyqo::GTE::Register::RGB2>()};
+}
+
 void Renderer::ProcessMeshQuad(const RendererQuad& quad, int8_t depth, const FaceData& faceData) {
 	auto* verts = quad.boneAdjustedVerts ? quad.boneAdjustedVerts : quad.verts;
 
@@ -1134,7 +1148,7 @@ void Renderer::ProcessMeshQuad(const RendererQuad& quad, int8_t depth, const Fac
 	}
 
 	auto shouldSubDivide =
-		!quad.boneAdjustedVerts &&
+		!faceData.lodColour && !quad.boneAdjustedVerts &&
 		(stFaceCorners[0].depth >= SUBDIVISION_MIN_DISTANCE || stFaceCorners[1].depth >= SUBDIVISION_MIN_DISTANCE ||
 		 stFaceCorners[2].depth >= SUBDIVISION_MIN_DISTANCE || stFaceCorners[3].depth >= SUBDIVISION_MIN_DISTANCE) &&
 		(stFaceCorners[0].depth <= SUBDIVISION_MAX_DISTANCE || stFaceCorners[1].depth <= SUBDIVISION_MAX_DISTANCE ||
@@ -1207,6 +1221,19 @@ void Renderer::ProcessMeshQuad(const RendererQuad& quad, int8_t depth, const Fac
 		// make sure we're not past screen bounds
 		if (QuadClip(stFaceCorners[0].projected, stFaceCorners[1].projected, stFaceCorners[2].projected,
 					 stFaceCorners[3].projected)) {
+			return;
+		}
+
+		if (faceData.lodColour) {
+			auto& quadPrim = faceData.bumpAllocator.allocateFragment<psyqo::Prim::Quad>();
+			quadPrim.primitive.setColor(LODFaceColour(
+				faceData, quad.normals[0],
+				(stFaceCorners[0].ir + stFaceCorners[1].ir + stFaceCorners[2].ir + stFaceCorners[3].ir) / 4));
+			quadPrim.primitive.pointA = stFaceCorners[0].projected;
+			quadPrim.primitive.pointB = stFaceCorners[1].projected;
+			quadPrim.primitive.pointC = stFaceCorners[2].projected;
+			quadPrim.primitive.pointD = stFaceCorners[3].projected;
+			faceData.orderingTable.insert(quadPrim, zIndex);
 			return;
 		}
 
@@ -1798,7 +1825,7 @@ void Renderer::ProcessMeshTri(const RendererTri& tri, int8_t depth, const FaceDa
 	}
 
 	auto shouldSubDivide =
-		!tri.boneAdjustedVerts &&
+		!faceData.lodColour && !tri.boneAdjustedVerts &&
 		(stFaceCorners[0].depth >= SUBDIVISION_MIN_DISTANCE || stFaceCorners[1].depth >= SUBDIVISION_MIN_DISTANCE ||
 		 stFaceCorners[2].depth >= SUBDIVISION_MIN_DISTANCE) &&
 		(stFaceCorners[0].depth <= SUBDIVISION_MAX_DISTANCE || stFaceCorners[1].depth <= SUBDIVISION_MAX_DISTANCE ||
@@ -1869,6 +1896,17 @@ void Renderer::ProcessMeshTri(const RendererTri& tri, int8_t depth, const FaceDa
 
 		// make sure we're not past screen bounds
 		if (TriClip(stFaceCorners[0].projected, stFaceCorners[1].projected, stFaceCorners[2].projected)) {
+			return;
+		}
+
+		if (faceData.lodColour) {
+			auto& triPrim = faceData.bumpAllocator.allocateFragment<psyqo::Prim::Triangle>();
+			triPrim.primitive.setColor(LODFaceColour(
+				faceData, tri.normals[0], (stFaceCorners[0].ir + stFaceCorners[1].ir + stFaceCorners[2].ir) / 3));
+			triPrim.primitive.pointA = stFaceCorners[0].projected;
+			triPrim.primitive.pointB = stFaceCorners[1].projected;
+			triPrim.primitive.pointC = stFaceCorners[2].projected;
+			faceData.orderingTable.insert(triPrim, zIndex);
 			return;
 		}
 

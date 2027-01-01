@@ -287,7 +287,7 @@ def object_settings(obj, names=None):
     if settings is None:
         return {}
     names = names or [p.identifier for p in settings.bl_rna.properties if not p.is_readonly and p.identifier != "name"]
-    return {n: tuple(v) if n == "box_size" else v for n in names for v in [getattr(settings, n)]}
+    return {n: tuple(v) if n == "box_size" or n.endswith("_colour") else v for n in names for v in [getattr(settings, n)]}
 
 
 def restore_settings(obj, values):

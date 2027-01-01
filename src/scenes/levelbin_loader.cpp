@@ -15,6 +15,7 @@
 struct LevelBinLod {
 	uint32_t minDistance;
 	eastl::string_view name;
+	eastl::optional<psyqo::Color> colour;
 };
 
 psyqo::Coroutine<> LevelBinLoader::LoadLevel(const eastl::string_view& name) {
@@ -160,6 +161,17 @@ psyqo::Coroutine<> LevelBinLoader::LoadLevel(const eastl::string_view& name) {
 
 					lods[i].name = lodMeshName;
 				}
+
+				// then a colour for each of them, which older files don't have
+				for (auto i = 0; i < lodCount && ptr + sizeof(psyqo::Color) <= next; i++) {
+					psyqo::Color colour;
+					__builtin_memcpy(&colour.packed, ptr, sizeof(psyqo::Color));
+					ptr += sizeof(psyqo::Color);
+
+					if (colour.user) { // 1 if it has one
+						lods[i].colour = colour;
+					}
+				}
 			}
 
 			// now we have everything we need to create the game object
@@ -169,7 +181,8 @@ psyqo::Coroutine<> LevelBinLoader::LoadLevel(const eastl::string_view& name) {
 				object->SetTexture(textureName);
 
 				for (auto i = 0; i < lodCount; i++) {
-					object->SetLOD(lods[i].name, psyqo::FixedPoint<>(lods[i].minDistance, psyqo::FixedPoint<>::RAW));
+					object->SetLOD(lods[i].name, psyqo::FixedPoint<>(lods[i].minDistance, psyqo::FixedPoint<>::RAW),
+								   lods[i].colour);
 				}
 
 				if (renderFlags & (1 << RF_DISTANCE_CHECK)) {

@@ -163,6 +163,12 @@ To give an object a LOD:
 
 Once there's a LOD 1, you can pick a LOD 2 for even further away.
 
+Tick One Colour to draw a LOD without the texture. That takes about a third less time than the same LOD with it. The add-on picks the average colour of the texture, and you can change it.
+
+![The shelf's LOD from 6 units away, with the texture and in one colour](./img/level-lod-colour.png)
+
+Lights and fog still work on it. Without a light every face has the same shade, so keep this for things that are far away or that have one main colour.
+
 - It doesn't matter where the LOD stands in Blender. In the game it's always in the place of the original, so you can move it out of the way or hide it.
 - It uses the texture of the original, so keep the same material and UVs.
 - Don't give one to an animated character. The LOD wouldn't move.

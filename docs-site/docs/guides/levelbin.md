@@ -108,5 +108,12 @@ Then `lodCount` times:
 | minDistance | int32_t | 4 | Raw. |
 | mesh | string | | Archive path. |
 
+Then, if the entry goes on, `lodCount` times a colour. Files from before v2.5.0 end at the LODs.
+
+| Field | Type | Bytes | Notes |
+|---|---|---|---|
+| colour | uint8_t[3] | 3 | Red, green and blue. |
+| hasColour | uint8_t | 1 | `1` draws the LOD in this colour, `0` uses the texture. |
+
 `SetMesh` clears the LODs and replaces the collision box, so call it before `SetLOD`,
 `SetAsTrigger` and `SetCollisionBox`.
