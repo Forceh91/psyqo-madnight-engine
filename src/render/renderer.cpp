@@ -328,6 +328,8 @@ void Renderer::RenderGameObjects(uint32_t deltaTime, const psyqo::Matrix33& came
 		GTESetFarColour(m_lighting->GetFogColour());
 	}
 
+	const bool hasAdvancedLights = m_lighting->HasAdvancedPointLights();
+
 	// now for each object...
 	int renderedObjects = 0;
 	m_renderCount++;
@@ -490,6 +492,27 @@ void Renderer::RenderGameObjects(uint32_t deltaTime, const psyqo::Matrix33& came
 			continue;
 		}
 
+		// advanced point lights light every corner, and that stays the same until a light or the object changes
+		const psyqo::GTE::PackedVec3* cornerLight = nullptr;
+		if (hasAdvancedLights) {
+			const auto lights = m_lighting->FindPointLightsForPos(centre, gameObject->mesh()->bsphere.radius, true);
+			if (!lights.empty()) {
+				auto*& lighting = gameObject->vertexLighting();
+				if (UpdateVertexLighting(lighting, lod, gameObject->pos(), gameObject->rotationMatrix(), lights,
+										 llmIx ? &llm : nullptr, llmIx ? &lcm : nullptr)) {
+					// on the scratch pad like the faces, it's faster there
+					m_faceLoop.initialize([lighting] { LightCorners(*lighting); });
+					m_faceLoop.resume();
+				}
+				cornerLight = lighting ? lighting->corners() : nullptr;
+			}
+
+			if (cornerLight) {
+				psyqo::GTE::writeUnsafe<psyqo::GTE::PseudoRegister::Light>(identityMatrix);
+				psyqo::GTE::writeSafe<psyqo::GTE::PseudoRegister::Color>(identityMatrix);
+			}
+		}
+
 		// now we've done all this we can render the mesh (or its lod) and apply texture (if needed)
 		// we dont need to get texture data for every single vert since it wont change, so lets only do that once
 		// if its not a nullptr fill out some data so we don't have to do it every face
@@ -526,15 +549,33 @@ void Renderer::RenderGameObjects(uint32_t deltaTime, const psyqo::Matrix33& came
 			m_qafIROCount = 0;
 		}
 
-		ProcessFaceData processData = {lod, &faceData};
+		ProcessFaceData processData = {lod, &faceData, cornerLight};
 		auto processFace = [this, args = &processData] {
-			for (int32_t i = 0; i < args->mesh->facesCount; i++) {
-				const auto& rendererFace = args->mesh->facesData[i];
+			const auto& mesh = *args->mesh;
+			const auto& faceData = *args->faceData;
+			const auto* cornerLight = args->cornerLight;
+			if (cornerLight) {
+				for (int32_t i = 0; i < mesh.facesCount; i++) {
+					const auto& face = mesh.facesData[i];
+					if (face.isQuad) {
+						ProcessMeshQuad(mesh.quads[face.rendererFaceIx], cornerLight, faceData);
+						cornerLight += 4;
+					} else {
+						ProcessMeshTri(mesh.tris[face.rendererFaceIx], cornerLight, faceData);
+						cornerLight += 3;
+					}
+				}
+				return;
+			}
 
-				if (rendererFace.isQuad) {
-					ProcessMeshQuad(args->mesh->quads[rendererFace.rendererFaceIx], 0, *args->faceData);
+			for (int32_t i = 0; i < mesh.facesCount; i++) {
+				const auto& face = mesh.facesData[i];
+				if (face.isQuad) {
+					const auto& quad = mesh.quads[face.rendererFaceIx];
+					ProcessMeshQuad(quad, quad.normals, faceData);
 				} else {
-					ProcessMeshTri(args->mesh->tris[rendererFace.rendererFaceIx], 0, *args->faceData);
+					const auto& tri = mesh.tris[face.rendererFaceIx];
+					ProcessMeshTri(tri, tri.normals, faceData);
 				}
 			}
 		};
@@ -1108,7 +1149,8 @@ psyqo::Color Renderer::LODFaceColour(const FaceData& faceData, const psyqo::GTE:
 	return {.packed = psyqo::GTE::readRaw<psyqo::GTE::Register::RGB2>()};
 }
 
-void Renderer::ProcessMeshQuad(const RendererQuad& quad, int8_t depth, const FaceData& faceData) {
+void Renderer::ProcessMeshQuad(const RendererQuad& quad, const psyqo::GTE::PackedVec3* normals,
+							   const FaceData& faceData) {
 	auto* verts = quad.boneAdjustedVerts ? quad.boneAdjustedVerts : quad.verts;
 
 	// vertex 1->3
@@ -1172,13 +1214,13 @@ void Renderer::ProcessMeshQuad(const RendererQuad& quad, int8_t depth, const Fac
 		// apply fog colours (skipped if advanced fog is enabled)
 		if (!faceData.isAdvancedFog) {
 			for (int i = 0; i < 4; i++) {
-				lightingPass(stFaceCorners[i], quad.normals[i]);
+				lightingPass(stFaceCorners[i], normals[i]);
 			}
 		} else {
 			if (!faceData.useQuickAdvancedFogPass) {
 				GTESetFarColour({0, 0, 0});
 				for (int i = 0; i < 4; i++) {
-					lightingPass(stFaceCorners[i], quad.normals[i]);
+					lightingPass(stFaceCorners[i], normals[i]);
 				}
 
 				GTESetFarColour(m_lighting->GetFogColour());
@@ -1188,7 +1230,7 @@ void Renderer::ProcessMeshQuad(const RendererQuad& quad, int8_t depth, const Fac
 			} else {
 				for (int i = 0; i < 4; i++) {
 					auto density = 4096 - stFaceCorners[i].ir;
-					lightingPass(stFaceCorners[i], quad.normals[i], 0);
+					lightingPass(stFaceCorners[i], normals[i], 0);
 					stFaceCorners[i].colour = {uint8_t((stFaceCorners[i].colour.r * density) >> 12),
 											   uint8_t((stFaceCorners[i].colour.g * density) >> 12),
 											   uint8_t((stFaceCorners[i].colour.b * density) >> 12)};
@@ -1206,7 +1248,7 @@ void Renderer::ProcessMeshQuad(const RendererQuad& quad, int8_t depth, const Fac
 		stFaceCorners[3].uv = {static_cast<uint8_t>(quad.uvD.u + faceData.uvOffset.pos.x), quad.uvD.v};
 
 		FaceCorner* corners[4] = {&stFaceCorners[0], &stFaceCorners[1], &stFaceCorners[2], &stFaceCorners[3]};
-		ProcessQuadNode(corners, depth, faceData);
+		ProcessQuadNode(corners, 0, faceData);
 	} else {
 		// it won't be sub divided so just emit it out
 		// figure out avg z index
@@ -1227,7 +1269,7 @@ void Renderer::ProcessMeshQuad(const RendererQuad& quad, int8_t depth, const Fac
 		if (faceData.lodColour) {
 			auto& quadPrim = faceData.bumpAllocator.allocateFragment<psyqo::Prim::Quad>();
 			quadPrim.primitive.setColor(LODFaceColour(
-				faceData, quad.normals[0],
+				faceData, normals[0],
 				(stFaceCorners[0].ir + stFaceCorners[1].ir + stFaceCorners[2].ir + stFaceCorners[3].ir) / 4));
 			quadPrim.primitive.pointA = stFaceCorners[0].projected;
 			quadPrim.primitive.pointB = stFaceCorners[1].projected;
@@ -1244,7 +1286,7 @@ void Renderer::ProcessMeshQuad(const RendererQuad& quad, int8_t depth, const Fac
 
 		auto lightingPass = [&](int32_t ix, uint32_t ir0) {
 			psyqo::GTE::write<psyqo::GTE::Register::RGB, psyqo::GTE::Unsafe>(vertexColours[ix].packed);
-			psyqo::GTE::writeSafe<psyqo::GTE::PseudoRegister::V0>(quad.normals[ix]);
+			psyqo::GTE::writeSafe<psyqo::GTE::PseudoRegister::V0>(normals[ix]);
 			psyqo::GTE::write<psyqo::GTE::Register::IR0, psyqo::GTE::Safe>(ir0);
 			psyqo::GTE::Kernels::ncds();
 			vertexColours[ix].packed = psyqo::GTE::readRaw<psyqo::GTE::Register::RGB2>();
@@ -1791,7 +1833,7 @@ void Renderer::ProcessQuadNode(FaceCorner* const* corners, uint8_t subDivisionDe
 	}
 }
 
-void Renderer::ProcessMeshTri(const RendererTri& tri, int8_t depth, const FaceData& faceData) {
+void Renderer::ProcessMeshTri(const RendererTri& tri, const psyqo::GTE::PackedVec3* normals, const FaceData& faceData) {
 	auto* verts = tri.boneAdjustedVerts ? tri.boneAdjustedVerts : tri.verts;
 	static constexpr uint8_t kCornerCount = 3;
 
@@ -1849,13 +1891,13 @@ void Renderer::ProcessMeshTri(const RendererTri& tri, int8_t depth, const FaceDa
 		// apply fog colours (skipped if advanced fog is enabled)
 		if (!faceData.isAdvancedFog) {
 			for (int i = 0; i < kCornerCount; i++) {
-				lightingPass(stFaceCorners[i], tri.normals[i]);
+				lightingPass(stFaceCorners[i], normals[i]);
 			}
 		} else {
 			if (!faceData.useQuickAdvancedFogPass) {
 				GTESetFarColour({0, 0, 0});
 				for (int i = 0; i < kCornerCount; i++) {
-					lightingPass(stFaceCorners[i], tri.normals[i]);
+					lightingPass(stFaceCorners[i], normals[i]);
 				}
 
 				GTESetFarColour(m_lighting->GetFogColour());
@@ -1865,7 +1907,7 @@ void Renderer::ProcessMeshTri(const RendererTri& tri, int8_t depth, const FaceDa
 			} else {
 				for (int i = 0; i < kCornerCount; i++) {
 					auto density = 4096 - stFaceCorners[i].ir;
-					lightingPass(stFaceCorners[i], tri.normals[i], 0);
+					lightingPass(stFaceCorners[i], normals[i], 0);
 					stFaceCorners[i].colour = {uint8_t((stFaceCorners[i].colour.r * density) >> 12),
 											   uint8_t((stFaceCorners[i].colour.g * density) >> 12),
 											   uint8_t((stFaceCorners[i].colour.b * density) >> 12)};
@@ -1882,7 +1924,7 @@ void Renderer::ProcessMeshTri(const RendererTri& tri, int8_t depth, const FaceDa
 		stFaceCorners[2].uv = {static_cast<uint8_t>(tri.uvC.u + faceData.uvOffset.pos.x), tri.uvC.v};
 
 		FaceCorner* corners[kCornerCount] = {&stFaceCorners[0], &stFaceCorners[1], &stFaceCorners[2]};
-		ProcessTriNode(corners, depth, faceData);
+		ProcessTriNode(corners, 0, faceData);
 	} else {
 		// it won't be sub divided so just emit it out
 		// figure out avg z index
@@ -1902,7 +1944,7 @@ void Renderer::ProcessMeshTri(const RendererTri& tri, int8_t depth, const FaceDa
 		if (faceData.lodColour) {
 			auto& triPrim = faceData.bumpAllocator.allocateFragment<psyqo::Prim::Triangle>();
 			triPrim.primitive.setColor(LODFaceColour(
-				faceData, tri.normals[0], (stFaceCorners[0].ir + stFaceCorners[1].ir + stFaceCorners[2].ir) / 3));
+				faceData, normals[0], (stFaceCorners[0].ir + stFaceCorners[1].ir + stFaceCorners[2].ir) / 3));
 			triPrim.primitive.pointA = stFaceCorners[0].projected;
 			triPrim.primitive.pointB = stFaceCorners[1].projected;
 			triPrim.primitive.pointC = stFaceCorners[2].projected;
@@ -1916,7 +1958,7 @@ void Renderer::ProcessMeshTri(const RendererTri& tri, int8_t depth, const FaceDa
 
 		auto lightingPass = [&](int32_t ix, uint32_t ir0) {
 			psyqo::GTE::write<psyqo::GTE::Register::RGB, psyqo::GTE::Unsafe>(vertexColours[ix].packed);
-			psyqo::GTE::writeSafe<psyqo::GTE::PseudoRegister::V0>(tri.normals[ix]);
+			psyqo::GTE::writeSafe<psyqo::GTE::PseudoRegister::V0>(normals[ix]);
 			psyqo::GTE::write<psyqo::GTE::Register::IR0, psyqo::GTE::Safe>(ir0);
 			psyqo::GTE::Kernels::ncds();
 			vertexColours[ix].packed = psyqo::GTE::readRaw<psyqo::GTE::Register::RGB2>();

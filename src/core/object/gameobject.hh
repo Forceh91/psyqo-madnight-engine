@@ -6,6 +6,7 @@
 #pragma once
 
 #include "../../mesh/mesh_manager.hh"
+#include "../../render/lights/vertex_lighting.hh"
 #include "../../textures/texture_manager.hh"
 #include "../collision_types.hh"
 #include "gameobject_defs.hh"
@@ -63,6 +64,7 @@ class GameObject final {
 	MeshBin* m_mesh = nullptr;
 	Skeleton* m_skeleton = nullptr; // its own copy, see `skeleton`
 	TimFile* m_texture = nullptr;
+	VertexLighting* m_vertexLighting = nullptr; // only once an advanced point light reaches it
 
 	// cheapest way to store lod info for 500 game objects
 	eastl::array<GameObjectLOD, MAX_LOD_COUNT> m_lods = {};
@@ -75,6 +77,7 @@ class GameObject final {
 	void GenerateOBB(void);
 	void UpdateOBB(void);
 	void FreeSkeleton(void);
+	void FreeVertexLighting(void);
 
 	void Init(const eastl::string_view& name, const uint64_t& nameHash, const psyqo::Vec3& pos,
 			  const GameObjectRotation& rotation, const GameObjectTag& tag, const int16_t& id) {
@@ -111,6 +114,9 @@ class GameObject final {
 	// you call this and freed by `SetMesh` or when the object is destroyed. until then the object uses the mesh's
 	// skeleton, which it shares with every other object that has no copy. `nullptr` if the mesh has no skeleton
 	Skeleton* skeleton(void);
+
+	// used by the renderer to keep the light of advanced point lights
+	VertexLighting*& vertexLighting(void) { return m_vertexLighting; }
 
 	// the skeleton this object is drawn with, never makes a copy
 	Skeleton* activeSkeleton(void) const { return m_skeleton ? m_skeleton : (m_mesh ? m_mesh->skeleton : nullptr); }
