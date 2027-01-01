@@ -331,6 +331,7 @@ Things to know:
 
 - **Lighting is worked out once per object.** For each game object the renderer picks the 3 closest lights in range (`MAX_POINT_LIGHTS_PER_OBJECT`), measured from the centre of the mesh's bounding sphere, and works out one direction and one strength per light for the whole object. Faces then differ only by which way they point. That's right for small objects, but a big mesh lit by a nearby light gets the same strength on every face, near or far. Split large level geometry into chunks around the size of your light radius if you want a light to fall off across it, or use an [advanced point light](#advanced-point-lights).
 - **Meshes need normals.** A face with no normals only gets ambient. Tick Normals when exporting the OBJ; `obj-to-meshbin.py` warns when they're missing.
+- **The radius can be up to 256 units.** A bigger one counts as 256.
 - **Lights outlive scenes**, like the rest of `Lighting`. Call `DestroyAllPointLights()` when a scene ends if the next one shouldn't keep them.
 - **Pointers can go stale.** `DestroyPointLight` nulls the pointer you pass it, but `DestroyAllPointLights` can't reach your copies, and a freed slot is reused by the next `CreatePointLight`. Drop your pointers when you destroy everything.
 - Subdivided faces are lit at their original corners; the pieces in between take the blended colour.
@@ -349,11 +350,11 @@ Pass `true` at the end of `CreatePointLight` to get one. Everything else works t
 lighting.CreatePointLight({0, -2.2_ws, 0.5_ws}, 4.0_ws, {255, 180, 90}, &lamp, true);
 ```
 
-The light at each corner is kept, and only worked out again when a light or the object moves or changes. So one that stays put costs less than a normal point light, and one that moves costs a lot more. This is what they add to a room of 108 faces with some crates, a shelf and a character in it, on a console. Without lights it takes 16.1 ms:
+The light at each corner is kept, and only worked out again when a light or the object moves or changes. So one that stays put costs about as much as a normal point light, and one that moves costs a lot more. This is what they add to a room of 108 faces with some crates, a shelf and a character in it, on a console. Without lights it takes 16.1 ms:
 
 |                                 | 1 light | 3 lights |
 | ------------------------------- | ------- | -------- |
-| Point light                     | 2.3 ms  | 4.9 ms   |
+| Point light                     | 1.0 ms  | 2.2 ms   |
 | Advanced, staying put           | 1.3 ms  | 2.2 ms   |
 | Advanced, moving in every frame | 7.5 ms  | 14.2 ms  |
 

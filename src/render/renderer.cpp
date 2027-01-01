@@ -16,6 +16,7 @@
 #include "../math/matrix.hh"
 #include "../math/vector.hh"
 #include "clip.hh"
+#include "lights/light_fade.hh"
 
 #include <psyqo/fixed-point.hh>
 #include <psyqo/fragments.hh>
@@ -364,22 +365,32 @@ void Renderer::RenderGameObjects(uint32_t deltaTime, const psyqo::Matrix33& came
 			// do some complicated math to figure out the direction, and fade amount of this light
 			// against the object
 			auto lightDirection = light.pos - centre;
-			auto lightDirectionSq = DotProduct(lightDirection, lightDirection);
-			if (lightDirectionSq.raw() <= 1) {
+			const int32_t dx = lightDirection.x.value, dy = lightDirection.y.value, dz = lightDirection.z.value;
+			const int32_t radius = eastl::clamp(light.radius.value, MIN_LIGHT_RADIUS, MAX_LIGHT_RADIUS);
+
+			// it can reach the object without reaching the middle of it. this also keeps the squares in 32 bits
+			if (__builtin_abs(dx) >= radius || __builtin_abs(dy) >= radius || __builtin_abs(dz) >= radius) {
 				continue;
 			}
 
-			auto inv = psyqo::SoftMath::inverseSquareRoot(lightDirectionSq);
-			auto length = lightDirectionSq * inv;
+			// right in the middle it has no direction
+			const uint32_t distanceSq = uint32_t(dx * dx) + uint32_t(dy * dy) + uint32_t(dz * dz);
+			if (distanceSq == 0 || distanceSq >= uint32_t(radius * radius)) {
+				continue;
+			}
 
-			auto fadeAmount = 1 - length / light.radius;
-			fadeAmount = eastl::clamp<psyqo::FixedPoint<>>(fadeAmount, 0.0_fp, fadeAmount);
+			const LightFade fade(distanceSq, LightFade::InvRadius(radius));
+			if (fade.amount <= 0) {
+				continue;
+			}
 
-			auto normalizedDirection = lightDirection * inv;
+			lightDirection.x.value = (fade.Direction(dx) * fade.amount) >> 12;
+			lightDirection.y.value = (fade.Direction(dy) * fade.amount) >> 12;
+			lightDirection.z.value = (fade.Direction(dz) * fade.amount) >> 12;
 
 			// now transform it into model space
 			psyqo::Vec3 rotatedPos;
-			psyqo::GteMath::matrixVecMul3(lightTransposeMatrix, normalizedDirection * fadeAmount, &rotatedPos);
+			psyqo::GteMath::matrixVecMul3(lightTransposeMatrix, lightDirection, &rotatedPos);
 
 			// write to the LLM row
 			llm.vs[llmIx] = rotatedPos;
