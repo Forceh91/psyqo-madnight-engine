@@ -27,7 +27,8 @@ VERSION = 1
 MAX_ENTRIES = 0xFFFF  # count is a uint16_t
 
 TYPE_GAME_OBJECT = 0
-# 1 is reserved for point lights and 2 for particle emitters
+TYPE_POINT_LIGHT = 1
+# 2 is reserved for particle emitters
 
 ONE_WORLD_UNIT = 128  # 1.0_ws
 HALF_TURN = 1024  # 1.0_pi as a psyqo::Angle
@@ -37,6 +38,7 @@ MAX_LODS = 2  # MAX_LOD_COUNT in gameobject.hh
 MAX_NAME_LEN = 31  # MAX_GAMEOBJECT_NAME_LENGTH less the terminator
 MAX_ARCHIVE_FILE_NAME_LEN = 255
 MAX_GAME_OBJECTS = 500
+MAX_POINT_LIGHTS = 8  # in lighting.hh
 
 
 class LevelError(Exception):
@@ -87,12 +89,24 @@ def pack_game_object(entry):
     return out
 
 
-PACKERS = {"object": (TYPE_GAME_OBJECT, pack_game_object)}
+def pack_point_light(entry):
+    out = struct.pack("<4i4B", *(world(v) for v in entry["position"]), world(entry["radius"]), *entry["colour"],
+                      entry["advanced"])
+    return out + pack_string(entry.get("name", ""), MAX_NAME_LEN)
+
+
+PACKERS = {"object": (TYPE_GAME_OBJECT, pack_game_object), "point_light": (TYPE_POINT_LIGHT, pack_point_light)}
+
+
+def count_type(entries, name):
+    return sum(entry["type"] == name for entry in entries)
 
 
 def pack_level(entries):
     if len(entries) > MAX_ENTRIES:
         raise LevelError(f"{len(entries)} entries, the most is {MAX_ENTRIES}")
+    if count_type(entries, "point_light") > MAX_POINT_LIGHTS:
+        raise LevelError(f"{count_type(entries, 'point_light')} point lights, the engine has room for {MAX_POINT_LIGHTS}")
 
     out = bytearray(MAGIC + struct.pack("<BBH", VERSION, 0, len(entries)))
     for entry in entries:
@@ -102,7 +116,7 @@ def pack_level(entries):
         except KeyError as e:
             raise LevelError(f"{entry.get('name', '?')}: {e} is missing or not known")
         except (LevelError, struct.error) as e:
-            raise LevelError(f"{entry['name']}: {e}")
+            raise LevelError(f"{entry.get('name', '?')}: {e}")
         out += struct.pack("<BBH", type_value, 0, len(body)) + body
     return bytes(out)
 
@@ -186,8 +200,9 @@ def convert_level(source, destination, asset_root, with_meshes=True):
     out.write_bytes(data)
 
     print(f"Wrote {len(entries)} entries ({len(data)} bytes) to {out}")
-    if len(entries) > MAX_GAME_OBJECTS:
-        print(f"Warning: {len(entries)} objects, the engine has room for {MAX_GAME_OBJECTS}")
+    objects = count_type(entries, "object")
+    if objects > MAX_GAME_OBJECTS:
+        print(f"Warning: {objects} objects, the engine has room for {MAX_GAME_OBJECTS}")
     # quick advanced fog needs the texture loaded with flag 1
     fogged = {e.get("texture") for e in entries if "quick_advanced_fog" in e.get("renderFlags", [])}
     return ([f"object {mesh['name']}" for mesh in meshes]

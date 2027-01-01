@@ -175,6 +175,28 @@ Lights and fog still work on it. Without a light every face has the same shade, 
 
 [Level of detail](../api/core.md#level-of-detail) explains what the engine does with them, and how to set them from code.
 
+#### Lamps
+
+![A lamp over the crates in Blender, its settings, and the room in the game](./img/level-lamps.png)
+
+Add a lamp with Shift+A > Light > Point and move it where you want it. It's in the game when you export, without any code.
+
+- **Colour** is how bright it is too. A darker colour is a weaker lamp, and the Power in Blender's own settings does nothing.
+- **Radius** is how far the light reaches, in Blender units. Select the lamp and you see it as circles. The light is strongest at the lamp and fades to nothing there.
+- **Advanced** lights every corner of a face on its own, so you get a pool of light on the floor. Untick it for a lamp that your game moves or flickers, because that's a lot faster. [Advanced point lights](../api/render.md#advanced-point-lights) has the difference in milliseconds.
+
+A level can have 8 lamps, and at most 3 of each kind light the same object. Only point lights work, the add-on warns you about suns, spots and areas.
+
+Everything also gets some light from all sides, the ambient colour. Make it darker when your scene starts, or the lamps hardly stand out. The picture has this:
+
+```cpp
+#include <render/lighting.hh>
+
+Lighting::instance().SetAmbientColour({56, 56, 56}); // 128 is normal
+```
+
+A new Blender file already has a lamp in it. Delete it if you don't want it in your level.
+
 ### 5. Collision and 6. Animations
 
 ![The collision and animations steps](./img/level-animations.png)
@@ -247,5 +269,6 @@ Build it with `make` and run it. There's your storeroom.
 | A texture looks scrambled | Something else is in the same place in video memory. Step 2 warns about the textures in this level, but not about your fonts and HUD. |
 | Textures bend up close | That's the console. The engine already splits faces near the camera into smaller ones to make up for it, except on animated characters. If you still see it, [use smaller faces](#how-big-to-make-faces). |
 | The game can't find a file | With a `toc.json`, every file has to be in it. Pick it in step 1 and export again. |
+| Lamps hardly do anything | Make the [ambient colour](#lamps) darker, or the Radius bigger. |
 | An object isn't there | It's hidden in Blender, or unticked in step 4. |
 | A character doesn't move | Call `SetAnimation`, with the name of the animation spelled as in Blender. |
