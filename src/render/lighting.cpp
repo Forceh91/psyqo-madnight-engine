@@ -34,8 +34,9 @@ bool Lighting::CreatePointLight(const psyqo::Vec3& pos, const psyqo::FixedPoint<
 		return false;
 	}
 
+	m_pointLights[freeIx] = PointLight{pos, radius, colour, true, advanced};
 	if (pointLightOut) {
-		*pointLightOut = &(m_pointLights[freeIx] = PointLight{pos, radius, colour, true, advanced});
+		*pointLightOut = &m_pointLights[freeIx];
 	}
 
 	return true;

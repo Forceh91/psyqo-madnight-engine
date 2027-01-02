@@ -217,7 +217,8 @@ psyqo::Coroutine<> LevelBinLoader::LoadLevel(const eastl::string_view& name) {
 			}
 
 			// radius
-			int32_t radius = *ptr;
+			int32_t radius = 0;
+			__builtin_memcpy(&radius, ptr, sizeof(int32_t));
 			ptr += sizeof(int32_t);
 
 			// colour
