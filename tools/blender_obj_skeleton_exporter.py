@@ -480,9 +480,9 @@ def draw_object_settings(layout, obj):
         if settings.light_advanced:
             column = layout.column(align=True)
             column.scale_y = 0.85
-            column.label(text="Only for lamps that stay put.", icon="ERROR")
-            column.label(text="Slow if it moves or flickers,", icon="BLANK1")
-            column.label(text="and it takes more memory", icon="BLANK1")
+            for n, line in enumerate(("Recommended for lamps that", "stay put. It's a lot slower if", "they move or flicker, and",
+                                      "it takes more memory")):
+                column.label(text=line, icon="BLANK1" if n else "ERROR")
         return
     layout.prop(settings, "tag")
     if settings.tag == "NUMBER":
