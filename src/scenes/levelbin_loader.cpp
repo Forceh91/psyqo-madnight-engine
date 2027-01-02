@@ -247,7 +247,7 @@ psyqo::Coroutine<> LevelBinLoader::LoadLevel(const eastl::string_view& name) {
 			break;
 		}
 
-		default: { // anything unknown, including point lights and emitters for now
+		default: { // anything unknown, including emitters for now
 			break;
 		}
 		}
