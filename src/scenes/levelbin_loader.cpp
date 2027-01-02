@@ -6,6 +6,7 @@
 #include "levelbin_loader.hh"
 #include "../core/object/gameobject.hh"
 #include "../madnight.hh"
+#include "../render/lighting.hh"
 
 #include <psyqo/fixed-point.hh>
 #include <psyqo/vector.hh>
@@ -61,8 +62,12 @@ psyqo::Coroutine<> LevelBinLoader::LoadLevel(const eastl::string_view& name) {
 
 	ptr += sizeof(LevelBinHeader);
 
-	uint16_t loadedCount = 0;
+	// point lights are left lingering after a hard load and if we're loading a new level we should probably ditch them
+	auto& lightingInstance = Lighting::instance();
+	lightingInstance.DestroyAllPointLights();
+
 	// header verified, now we can load the rest of the file
+	uint16_t loadedCount = 0;
 	for (auto i = 0; i < level.header.count; i++) {
 		// the type and size come first, with some unused padding in-between
 		auto type = static_cast<LevelBinType>(*ptr++);
@@ -206,7 +211,46 @@ psyqo::Coroutine<> LevelBinLoader::LoadLevel(const eastl::string_view& name) {
 			break;
 		};
 
-		default: { // anything unknown, including point lights and emitters for now
+		case LevelBinType::POINT_LIGHT: {
+			// position
+			psyqo::Vec3 pos = {};
+			for (auto i = 0; i < 3; i++) {
+				__builtin_memcpy(&pos[i].value, ptr, sizeof(int32_t));
+				ptr += sizeof(int32_t);
+			}
+
+			// radius
+			int32_t radius = 0;
+			__builtin_memcpy(&radius, ptr, sizeof(int32_t));
+			ptr += sizeof(int32_t);
+
+			// colour
+			psyqo::Color colour = {0, 0, 0};
+			colour.r = *ptr++;
+			colour.g = *ptr++;
+			colour.b = *ptr++;
+
+			// is it an advanced one that will light all faces
+			bool isAdvanced = *ptr++;
+
+			// name (for use later on)
+			uint8_t nameLen = *ptr++;
+
+			eastl::string_view lightName(reinterpret_cast<const char*>(ptr), nameLen);
+			ptr += nameLen;
+
+			if (lightingInstance.CreatePointLight(pos, psyqo::FixedPoint<>(radius, psyqo::FixedPoint<>::RAW), colour,
+												  nullptr, isAdvanced)) {
+				loadedCount++;
+			} else {
+				printf("LEVELBIN: WARNING!! POINT LIGHT LIMIT "
+					   "EXCEEDED, LIGHT %.*s SKIPPED.\n",
+					   int(lightName.length()), lightName.data());
+			}
+			break;
+		}
+
+		default: { // anything unknown, including emitters for now
 			break;
 		}
 		}
