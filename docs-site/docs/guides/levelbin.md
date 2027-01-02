@@ -6,8 +6,8 @@ sidebar_position: 6
 # LEVELBIN
 
 A list of what is in a level and where: one entry per object, with its mesh, texture, position,
-rotation, tag and collision box. Made from a Blender scene by the level exporter and
-`tools/levelbin_converter.py`.
+rotation, tag and collision box, and one per point light. Made from a Blender scene by the level
+exporter and `tools/levelbin_converter.py`.
 
 A LEVELBIN does not contain meshes or textures. It names them, and they have to be loaded before
 the objects are created. Listing both in a [SCENEBIN](scenebin.md) does that.
@@ -18,7 +18,7 @@ The Madnight tab of the [Blender add-on](overview.md#from-blender) makes a level
 
 Install [`blender_obj_skeleton_exporter.py`](https://github.com/Forceh91/psyqo-madnight-engine/blob/main/tools/blender_obj_skeleton_exporter.py)
 as an add-on. It adds File > Export > Madnight level, a Madnight panel in the Object properties of
-meshes and empties, and another in the Material properties for the texture.
+meshes, empties and point lights, and another in the Material properties for the texture.
 
 Place objects as you would in any scene. Each mesh and each empty becomes a game object:
 
@@ -38,6 +38,9 @@ Place objects as you would in any scene. Each mesh and each empty becomes a game
   itself. It is exported at the size of the object it stands in for.
 - **Empties** are for things without a mesh, such as triggers and spawn points. Set Box to Trigger
   and leave Box Size at 0 to use the size of the empty; the Cube display type shows the real box.
+- **Point lights** become [point lights](../api/render.md#point-lights), with their name, position and
+  colour. Radius and Advanced are in the Madnight panel. Other kinds of light are left out, with a
+  warning. The Power of a light isn't used. A level can have 8 of them.
 - **Not exported:** hidden objects, objects with the panel's checkbox off, collision shapes for
   `blender_colbin.py` (anything in a collection named `COL`, or with a name that starts with `col_`), and collection instances (use Object > Apply > Make Instances Real).
 
@@ -83,7 +86,7 @@ fields added to the end of one it does.
 | Type | Entry |
 |---|---|
 | 0 | Game object |
-| 1 | Reserved for point lights |
+| 1 | Point light |
 | 2 | Reserved for particle emitters |
 
 ### Game object
@@ -117,3 +120,16 @@ Then, if the entry goes on, `lodCount` times a colour. Files from before v2.5.0 
 
 `SetMesh` clears the LODs and replaces the collision box, so call it before `SetLOD`,
 `SetAsTrigger` and `SetCollisionBox`.
+
+### Point light
+
+| Field | Type | Bytes | Notes |
+|---|---|---|---|
+| position | int32_t[3] | 12 | Raw values of a `psyqo::Vec3`. |
+| radius | int32_t | 4 | Raw. |
+| colour | uint8_t[3] | 3 | Red, green and blue. |
+| advanced | uint8_t | 1 | `1` for an [advanced point light](../api/render.md#advanced-point-lights), `0` for a normal one. |
+| name | string | | Can have length 0. |
+
+There are at most 8 in a level, because the engine has room for 8 at once. Lights your game makes
+itself take from the same 8.

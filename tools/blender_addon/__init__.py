@@ -348,7 +348,9 @@ class MADNIGHT_OT_export_level(MadnightExport, bpy.types.Operator):
         settings.level_lines = "\n".join(lines)
         write_level_scene(context, assets)
         settings.lines = "\n".join(["scene %s.SCN" % name] + level_scene_lines(context, assets))
-        return "%s.SCN: %d objects, %d meshes" % (name, len(entries), len(level.meshes))
+        lamps = levelbin.count_type(entries, "point_light")
+        return "%s.SCN: %d objects, %d meshes" % (name, len(entries) - lamps, len(level.meshes)) + (
+            ", %d lamp%s" % (lamps, "s" * (lamps > 1)) if lamps else "")
 
 
 def level_scene_lines(context, assets):
@@ -682,7 +684,8 @@ class MADNIGHT_OT_copy_settings(bpy.types.Operator):
 
     def execute(self, context):
         source = context.object
-        targets = [o for o in context.selected_objects if o != source and o in listed_objects(context)]
+        targets = [o for o in context.selected_objects if o != source and o in listed_objects(context)
+                   and (o.type == "LIGHT") == (source.type == "LIGHT")]
         for name, value in splitter.object_settings(source).items():
             for obj in targets:
                 if name not in {"lod1", "lod2"} or value != obj:
@@ -885,6 +888,12 @@ class MADNIGHT_PT_object(MadnightStep, bpy.types.Panel):
             arm = obj.find_armature()
             if arm and deform_bones(arm) > MAX_BONES:
                 problems.append("%s has %d bones that deform, a mesh can have %d" % (obj.name, deform_bones(arm), MAX_BONES))
+            if obj.type == "LIGHT" and not exporter.is_lamp(obj):
+                problems.append("%s is a %s light, and only point lights go in a level. Change its type or untick it"
+                                % (obj.name, obj.data.type.lower()))
+        lamps = sum(exporter.is_lamp(o) and o.madnight.export for o in listed_objects(context))
+        if lamps > levelbin.MAX_POINT_LIGHTS:
+            problems.append("There are %d lamps, and the engine has room for %d" % (lamps, levelbin.MAX_POINT_LIGHTS))
         return problems
 
     @classmethod

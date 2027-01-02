@@ -14,8 +14,10 @@ import os
 import re
 import zlib
 import bpy
+import gpu
 import mathutils
 from bpy_extras.io_utils import ExportHelper, axis_conversion
+from gpu_extras.batch import batch_for_shader
 from bpy.props import (StringProperty, BoolProperty, FloatProperty, EnumProperty, FloatVectorProperty, IntProperty,
                        PointerProperty)
 from mathutils import Vector
@@ -444,6 +446,17 @@ class MadnightObjectSettings(bpy.types.PropertyGroup):
     lod2_colour: FloatVectorProperty(
         name="Colour", description="The colour of this LOD, before lights and fog", subtype="COLOR_GAMMA", size=3,
         min=0.0, max=1.0, default=(0.5, 0.5, 0.5))
+    light_radius: FloatProperty(
+        name="Radius", description="How far the light reaches, in Blender units. It fades from full strength at the "
+                                   "lamp to nothing here", min=0.25, max=256.0, default=4.0)
+    light_advanced: BoolProperty(
+        name="Advanced", description="Light every corner of a face on its own, for a pool of light on walls and floors. "
+                                     "Turn it off for a lamp that moves or flickers", default=True)
+
+
+def is_lamp(obj):
+    # the engine only has point lights
+    return obj.type == "LIGHT" and obj.data.type == "POINT"
 
 
 def draw_lod_colour(layout, settings, number):
@@ -456,6 +469,14 @@ def draw_object_settings(layout, obj):
     layout.use_property_split = True
     settings = obj.madnight
     layout.active = settings.export
+    if obj.type == "LIGHT" and not is_lamp(obj):
+        layout.label(text="Only point lights go in a level", icon="INFO")
+        return
+    if obj.type == "LIGHT":
+        layout.prop(obj.data, "color", text="Colour")
+        layout.prop(settings, "light_radius")
+        layout.prop(settings, "light_advanced")
+        return
     layout.prop(settings, "tag")
     if settings.tag == "NUMBER":
         layout.prop(settings, "tag_number")
@@ -499,13 +520,31 @@ class MadnightObjectPanel(bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return context.object and context.object.type in {"MESH", "EMPTY"}
+        return context.object and context.object.type in {"MESH", "EMPTY", "LIGHT"}
 
     def draw_header(self, context):
         self.layout.prop(context.object.madnight, "export", text="")
 
     def draw(self, context):
         draw_object_settings(self.layout, context.object)
+
+
+def draw_light_reach():
+    # circles around the selected lamps, as far as their light reaches
+    if not bpy.context.space_data.overlay.show_overlays:
+        return
+    points = []
+    for obj in bpy.context.selected_objects:
+        if is_lamp(obj) and obj.madnight.export:
+            centre, radius = obj.matrix_world.translation, obj.madnight.light_radius
+            for axis in range(3):
+                circle = [Vector((math.cos(a), math.sin(a), 0)) * radius for a in (n * math.pi / 32 for n in range(65))]
+                circle = [centre + Vector(p[axis:] + p[:axis]) for p in circle]
+                points += [p for line in zip(circle, circle[1:]) for p in line]
+    if points:
+        shader = gpu.shader.from_builtin("UNIFORM_COLOR")
+        shader.uniform_float("color", (1.0, 0.8, 0.3, 1.0))
+        batch_for_shader(shader, "LINES", {"pos": points}).draw(shader)
 
 
 def split_transform(obj):
@@ -557,13 +596,14 @@ def object_textures(obj, folder):
 
 
 def level_objects(context, objs, turned_off=False):
-    # the ones that go in a level, and with turned_off also those with their checkbox off. LODs are part
-    # of another object, and the shapes for blender_colbin.py aren't drawn
+    # the ones that go in a level. turned_off is for the add-on's list: it adds those with their checkbox off, and
+    # the lights that can't go in one. LODs are part of another object, and the shapes for blender_colbin.py aren't drawn
     lods = {lod for o in context.scene.objects for lod in (o.madnight.lod1, o.madnight.lod2) if lod}
     collision = {o for c in bpy.data.collections if c.name.lower() == "col" for o in c.all_objects}
     return [o for o in sorted(objs, key=lambda o: o.name)
-            if o.type in {"MESH", "EMPTY"} and (o.madnight.export or turned_off) and o not in lods
-            and o not in collision and not o.name.lower().startswith("col_")]
+            if o.type in {"MESH", "EMPTY", "LIGHT"}
+            and (turned_off or o.madnight.export and (o.type != "LIGHT" or is_lamp(o)))
+            and o not in lods and o not in collision and not o.name.lower().startswith("col_")]
 
 
 class LevelExporter:
@@ -629,6 +669,21 @@ class LevelExporter:
         # the engine's axes are Blender's in another order, a size has no sign
         return [round(abs(v) * self.global_scale, 6) for v in self.axes @ size]
 
+    def light(self, obj):
+        # what it looks like in the colour picker. a lamp can also have a temperature since Blender 4.5
+        colour = obj.data.color.copy()
+        if getattr(obj.data, "use_temperature", False):
+            colour = mathutils.Color(a * b for a, b in zip(colour, obj.data.temperature_color))
+            colour /= max(1.0, *colour)
+        return {
+            "type": "point_light",
+            "name": obj.name,
+            "position": [round(v * self.global_scale, 6) + 0.0 for v in self.axes @ obj.matrix_world.translation],
+            "radius": round(obj.madnight.light_radius * self.global_scale, 6),
+            "colour": [round(min(max(c, 0.0), 1.0) * 255) for c in colour.from_scene_linear_to_srgb()],
+            "advanced": obj.madnight.light_advanced,
+        }
+
     def entry(self, obj):
         settings = obj.madnight
         position, rotation, bake = split_transform(obj)
@@ -674,11 +729,14 @@ class LevelExporter:
 
     def export(self, objs):
         entries = []
+        for obj in sorted(objs, key=lambda o: o.name):
+            if obj.type == "LIGHT" and not is_lamp(obj) and obj.madnight.export:
+                self.warn("%s was left out, only point lights go in a level and it's a %s light" % (obj.name, obj.data.type.lower()))
         for obj in level_objects(self.context, objs):
             if obj.type == "EMPTY" and obj.instance_type == "COLLECTION":
                 self.warn("%s is a collection instance and was left out, use Object > Apply > Make Instances Real" % obj.name)
                 continue
-            entries.append(self.entry(obj))
+            entries.append(self.light(obj) if obj.type == "LIGHT" else self.entry(obj))
 
         with open(self.filepath, "w", encoding="utf-8") as f:
             json.dump({"version": 1, "textures": self.textures, "meshes": list(self.meshes.values()),
@@ -739,9 +797,12 @@ def register():
                     "your disk. HALL is short for TEXTURES/HALL.TIM. Empty takes the name of the image",
     )
     bpy.types.TOPBAR_MT_file_export.append(menu_func_export)
+    global light_reach
+    light_reach = bpy.types.SpaceView3D.draw_handler_add(draw_light_reach, (), "WINDOW", "POST_VIEW")
 
 
 def unregister():
+    bpy.types.SpaceView3D.draw_handler_remove(light_reach, "WINDOW")
     bpy.types.TOPBAR_MT_file_export.remove(menu_func_export)
     del bpy.types.Material.madnight_texture
     del bpy.types.Object.madnight
