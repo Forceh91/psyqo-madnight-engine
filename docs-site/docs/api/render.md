@@ -332,9 +332,11 @@ Things to know:
 - **Lighting is worked out once per object.** For each game object the renderer picks the 3 closest lights in range (`MAX_POINT_LIGHTS_PER_OBJECT`), measured from the centre of the mesh's bounding sphere, and works out one direction and one strength per light for the whole object. Faces then differ only by which way they point. That's right for small objects, but a big mesh lit by a nearby light gets the same strength on every face, near or far. Split large level geometry into chunks around the size of your light radius if you want a light to fall off across it, or use an [advanced point light](#advanced-point-lights).
 - **Meshes need normals.** A face with no normals only gets ambient. Tick Normals when exporting the OBJ; `obj-to-meshbin.py` warns when they're missing.
 - **The radius can be up to 256 units.** A bigger one counts as 256.
-- **Lights outlive scenes**, like the rest of `Lighting`. Call `DestroyAllPointLights()` when a scene ends if the next one shouldn't keep them.
+- **Lights outlive scenes**, like the rest of `Lighting`. Call `DestroyAllPointLights()` when a scene ends if the next one shouldn't keep them. Loading a [level file](../guides/levelbin.md) does it for you, so create your own lights after that.
 - **Pointers can go stale.** `DestroyPointLight` nulls the pointer you pass it, but `DestroyAllPointLights` can't reach your copies, and a freed slot is reused by the next `CreatePointLight`. Drop your pointers when you destroy everything.
 - Subdivided faces are lit at their original corners; the pieces in between take the blended colour.
+
+If you never change or destroy a light, pass `nullptr` in place of `&lamp`.
 
 `GetPointLights()` returns all 8 slots, unused ones included, so check `active` before using one.
 

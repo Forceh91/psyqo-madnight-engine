@@ -132,4 +132,5 @@ Then, if the entry goes on, `lodCount` times a colour. Files from before v2.5.0 
 | name | string | | Can have length 0. |
 
 There are at most 8 in a level, because the engine has room for 8 at once. Lights your game makes
-itself take from the same 8.
+itself take from the same 8. Loading a level removes every light that was there before, so make
+your own after it.
