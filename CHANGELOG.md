@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.5.0](https://github.com/Forceh91/psyqo-madnight-engine/compare/v2.4.0...v2.5.0) (2027-01-02)
+
+
+### Features
+
+* **blender:** warn about what an advanced light costs ([#261](https://github.com/Forceh91/psyqo-madnight-engine/issues/261)) ([c9b21d6](https://github.com/Forceh91/psyqo-madnight-engine/commit/c9b21d68e34fc36815a996481f1a6a843788d40a))
+* **level:** add support for point lights ([#262](https://github.com/Forceh91/psyqo-madnight-engine/issues/262)) ([ec1bc02](https://github.com/Forceh91/psyqo-madnight-engine/commit/ec1bc02522d505eaffda4b14ef3eb58eb1e83976))
+* **lighting:** advanced point lights, lit at every corner of a face ([#257](https://github.com/Forceh91/psyqo-madnight-engine/issues/257)) ([0088e5c](https://github.com/Forceh91/psyqo-madnight-engine/commit/0088e5c451cd3dcc4c9dc58a08ce83d9e26620bb))
+* **lod:** draw a LOD in one colour instead of with the texture ([#255](https://github.com/Forceh91/psyqo-madnight-engine/issues/255)) ([f380c82](https://github.com/Forceh91/psyqo-madnight-engine/commit/f380c826ad678de5cd78f97140fa1a0f9461b133))
+* **tools:** point lights in the level file, from Blender ([#260](https://github.com/Forceh91/psyqo-madnight-engine/issues/260)) ([f1006dc](https://github.com/Forceh91/psyqo-madnight-engine/commit/f1006dc645d33a34b40df7aeb7ad54fbd9470a1f))
+
+
+### Bug Fixes
+
+* **lighting:** point lights work on objects close to them, and cost half as much ([#259](https://github.com/Forceh91/psyqo-madnight-engine/issues/259)) ([01150fe](https://github.com/Forceh91/psyqo-madnight-engine/commit/01150fe02e9643ebf163fd5d24242d1fd384b42d))
+
 ## [2.4.0](https://github.com/Forceh91/psyqo-madnight-engine/compare/v2.3.1...v2.4.0) (2027-01-01)
 
 
