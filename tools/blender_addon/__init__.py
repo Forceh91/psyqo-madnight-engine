@@ -888,7 +888,10 @@ class MADNIGHT_PT_object(MadnightStep, bpy.types.Panel):
             arm = obj.find_armature()
             if arm and deform_bones(arm) > MAX_BONES:
                 problems.append("%s has %d bones that deform, a mesh can have %d" % (obj.name, deform_bones(arm), MAX_BONES))
-        lamps = sum(o.type == "LIGHT" and o.madnight.export for o in listed_objects(context))
+            if obj.type == "LIGHT" and not exporter.is_lamp(obj):
+                problems.append("%s is a %s light, and only point lights go in a level. Change its type or untick it"
+                                % (obj.name, obj.data.type.lower()))
+        lamps = sum(exporter.is_lamp(o) and o.madnight.export for o in listed_objects(context))
         if lamps > levelbin.MAX_POINT_LIGHTS:
             problems.append("There are %d lamps, and the engine has room for %d" % (lamps, levelbin.MAX_POINT_LIGHTS))
         return problems

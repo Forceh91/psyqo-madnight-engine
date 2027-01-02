@@ -469,6 +469,9 @@ def draw_object_settings(layout, obj):
     layout.use_property_split = True
     settings = obj.madnight
     layout.active = settings.export
+    if obj.type == "LIGHT" and not is_lamp(obj):
+        layout.label(text="Only point lights go in a level", icon="INFO")
+        return
     if obj.type == "LIGHT":
         layout.prop(obj.data, "color", text="Colour")
         layout.prop(settings, "light_radius")
@@ -517,7 +520,7 @@ class MadnightObjectPanel(bpy.types.Panel):
 
     @classmethod
     def poll(cls, context):
-        return context.object and (context.object.type in {"MESH", "EMPTY"} or is_lamp(context.object))
+        return context.object and context.object.type in {"MESH", "EMPTY", "LIGHT"}
 
     def draw_header(self, context):
         self.layout.prop(context.object.madnight, "export", text="")
@@ -593,13 +596,14 @@ def object_textures(obj, folder):
 
 
 def level_objects(context, objs, turned_off=False):
-    # the ones that go in a level, and with turned_off also those with their checkbox off. LODs are part
-    # of another object, and the shapes for blender_colbin.py aren't drawn
+    # the ones that go in a level. turned_off is for the add-on's list: it adds those with their checkbox off, and
+    # the lights that can't go in one. LODs are part of another object, and the shapes for blender_colbin.py aren't drawn
     lods = {lod for o in context.scene.objects for lod in (o.madnight.lod1, o.madnight.lod2) if lod}
     collision = {o for c in bpy.data.collections if c.name.lower() == "col" for o in c.all_objects}
     return [o for o in sorted(objs, key=lambda o: o.name)
-            if (o.type in {"MESH", "EMPTY"} or is_lamp(o)) and (o.madnight.export or turned_off) and o not in lods
-            and o not in collision and not o.name.lower().startswith("col_")]
+            if o.type in {"MESH", "EMPTY", "LIGHT"}
+            and (turned_off or o.madnight.export and (o.type != "LIGHT" or is_lamp(o)))
+            and o not in lods and o not in collision and not o.name.lower().startswith("col_")]
 
 
 class LevelExporter:
