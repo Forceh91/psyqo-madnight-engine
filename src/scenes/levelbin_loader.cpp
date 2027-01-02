@@ -62,9 +62,12 @@ psyqo::Coroutine<> LevelBinLoader::LoadLevel(const eastl::string_view& name) {
 
 	ptr += sizeof(LevelBinHeader);
 
-	uint16_t loadedCount = 0;
+	// point lights are left lingering after a hard load and if we're loading a new level we should probably ditch them
 	auto& lightingInstance = Lighting::instance();
+	lightingInstance.DestroyAllPointLights();
+
 	// header verified, now we can load the rest of the file
+	uint16_t loadedCount = 0;
 	for (auto i = 0; i < level.header.count; i++) {
 		// the type and size come first, with some unused padding in-between
 		auto type = static_cast<LevelBinType>(*ptr++);
