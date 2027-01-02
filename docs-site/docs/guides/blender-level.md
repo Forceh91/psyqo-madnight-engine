@@ -183,7 +183,7 @@ Add a lamp with Shift+A > Light > Point and move it where you want it. It's in t
 
 - **Colour** is how bright it is too. A darker colour is a weaker lamp, and the Power in Blender's own settings does nothing.
 - **Radius** is how far the light reaches, in Blender units. Select the lamp and you see it as circles. The light is strongest at the lamp and fades to nothing there.
-- **Advanced** lights every corner of a face on its own, so you get a pool of light on the floor. Untick it for a lamp that your game moves or flickers, because that's a lot faster. [Advanced point lights](../api/render.md#advanced-point-lights) has the difference in milliseconds.
+- **Advanced** lights every corner of a face on its own, so you get a pool of light on the floor. Untick it for a lamp that your game moves or flickers, because that's a lot faster. It also takes memory for every face it reaches. [Advanced point lights](../api/render.md#advanced-point-lights) has the difference in milliseconds.
 
 A level can have 8 lamps, and at most 3 of each kind light the same object. Only point lights work. The add-on warns you about suns, spots and areas, and you can untick one that you only use in Blender.
 

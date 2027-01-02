@@ -451,7 +451,8 @@ class MadnightObjectSettings(bpy.types.PropertyGroup):
                                    "lamp to nothing here", min=0.25, max=256.0, default=4.0)
     light_advanced: BoolProperty(
         name="Advanced", description="Light every corner of a face on its own, for a pool of light on walls and floors. "
-                                     "Turn it off for a lamp that moves or flickers", default=True)
+                                     "It takes memory for every face it reaches, and a lot of time in "
+                                     "each frame where the lamp moves or changes", default=True)
 
 
 def is_lamp(obj):
@@ -476,6 +477,12 @@ def draw_object_settings(layout, obj):
         layout.prop(obj.data, "color", text="Colour")
         layout.prop(settings, "light_radius")
         layout.prop(settings, "light_advanced")
+        if settings.light_advanced:
+            column = layout.column(align=True)
+            column.scale_y = 0.85
+            column.label(text="Only for lamps that stay put.", icon="ERROR")
+            column.label(text="Slow if it moves or flickers,", icon="BLANK1")
+            column.label(text="and it takes more memory", icon="BLANK1")
         return
     layout.prop(settings, "tag")
     if settings.tag == "NUMBER":
